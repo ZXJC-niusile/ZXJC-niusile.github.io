@@ -1,4 +1,420 @@
 ---
-import HomeView from '../components/views/HomeView.astro';
+const siteOrigin = Astro.site?.toString().replace(/\/$/, '') || 'https://zxjc-niusile.github.io';
 ---
-<HomeView locale="zh" />
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=2" />
+    <title>松鹤猫院 · ZXJC — Personal Digital Space</title>
+    <meta name="theme-color" content="#000000" />
+    <meta
+      name="description"
+      content="松鹤猫院（ZXJC / ZXJC-niusile）个人数字空间入口：交互式彩色烟雾流体与 Matrix 数字雨落地页，连接科研、工程作品集、开源观测站、文章阅读室、生活与双语学术简历。"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="canonical" href={`${siteOrigin}/`} />
+    <link rel="alternate" hreflang="zh-CN" href={`${siteOrigin}/`} />
+    <link rel="alternate" hreflang="en" href={`${siteOrigin}/en/`} />
+    <link rel="alternate" hreflang="x-default" href={`${siteOrigin}/`} />
+    <meta property="og:site_name" content="松鹤猫院 · ZXJC" />
+    <meta property="og:title" content="松鹤猫院 · ZXJC — Personal Digital Space" />
+    <meta
+      property="og:description"
+      content="松鹤猫院（ZXJC / ZXJC-niusile）个人数字空间：科研、软件工程、开源贡献与个人田野笔记。"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={`${siteOrigin}/`} />
+    <meta property="og:image" content={`${siteOrigin}/img/avatar.jpg`} />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@500;600;700&display=swap"
+    />
+    <link rel="stylesheet" href="/landing/style.css" />
+    <style>
+      html,
+      body {
+        overflow: hidden;
+        background: #000 !important;
+      }
+
+      .content-main {
+        background: #000 !important;
+      }
+
+      .content-main #card {
+        position: relative;
+        z-index: 10;
+      }
+
+      #matrixBg {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        border: none;
+        z-index: 1;
+      }
+
+      /* Refined typography on Smoke Intro while preserving exact fluid & curtain behavior */
+      .content-title {
+        font-family: 'Noto Serif SC', 'Instrument Serif', Georgia, serif !important;
+        letter-spacing: 0.06em !important;
+        font-weight: 600 !important;
+      }
+
+      .content-subtitle {
+        font-family: 'JetBrains Mono', ui-monospace, monospace !important;
+        letter-spacing: 0.14em !important;
+      }
+
+      /* Non-intrusive direct access & language bar (accessible & skippable) */
+      .landing-topbar {
+        position: fixed;
+        top: 18px;
+        right: 20px;
+        z-index: 40;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-family: 'JetBrains Mono', ui-monospace, monospace;
+      }
+
+      .landing-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        background: rgba(10, 12, 16, 0.56);
+        backdrop-filter: blur(10px);
+        color: rgba(255, 255, 255, 0.92) !important;
+        font-size: 12px;
+        line-height: 1.2;
+        letter-spacing: 0.06em;
+        transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+      }
+
+      .landing-pill:hover,
+      .landing-pill:focus-visible {
+        border-color: rgba(255, 255, 255, 0.72);
+        background: rgba(20, 24, 32, 0.84);
+        color: #fff !important;
+        outline: 2px solid #fff;
+        outline-offset: 2px;
+      }
+
+      /* Responsive upgrade for the 7-section Matrix portal card */
+      #card .card-inner {
+        width: min(92vw, 760px) !important;
+        padding: 36px 28px 28px !important;
+        border-radius: 20px;
+        background: rgba(6, 10, 8, 0.58);
+        border: 1px solid rgba(255, 255, 255, 0.14) !important;
+        backdrop-filter: blur(8px);
+      }
+
+      #card .card-inner header {
+        margin-bottom: 28px !important;
+      }
+
+      #card .card-inner header h1 {
+        font-family: 'Noto Serif SC', Georgia, serif;
+        font-weight: 600 !important;
+        letter-spacing: 0.06em;
+      }
+
+      #card .card-inner header h2 {
+        font-family: 'JetBrains Mono', ui-monospace, monospace;
+        margin-top: 8px;
+      }
+
+      #card .card-inner ul {
+        display: grid !important;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 10px 6px;
+        padding-bottom: 14px !important;
+      }
+
+      #card .card-inner ul li {
+        width: auto !important;
+        height: auto !important;
+      }
+
+      #card .card-inner ul li a {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 7px;
+        padding: 10px 6px;
+        border-radius: 12px;
+        color: #d4d8dc !important;
+        font-family: 'JetBrains Mono', ui-monospace, monospace;
+        font-size: 12px !important;
+        border: 1px solid transparent;
+        transition: all 0.2s ease;
+      }
+
+      #card .card-inner ul li a:hover,
+      #card .card-inner ul li a:focus-visible {
+        color: #ffffff !important;
+        border-color: rgba(255, 255, 255, 0.28);
+        background: rgba(255, 255, 255, 0.08);
+        text-shadow: 0 0 8px rgba(130, 255, 180, 0.45);
+        outline: none;
+      }
+
+      #card .card-inner ul li a.portal-primary {
+        color: #ffffff !important;
+        border-color: rgba(200, 75, 49, 0.55);
+        background: rgba(200, 75, 49, 0.18);
+      }
+
+      .card-footer-meta {
+        margin-top: 12px;
+        padding-top: 14px;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        font-family: 'JetBrains Mono', ui-monospace, monospace;
+        font-size: 11px;
+        color: rgba(220, 226, 230, 0.72);
+      }
+
+      .card-footer-meta a {
+        color: rgba(240, 244, 248, 0.88) !important;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
+      @media screen and (max-width: 720px) {
+        #card .card-inner {
+          padding: 26px 16px 20px !important;
+        }
+        #card .card-inner ul {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+      }
+
+      @media screen and (max-width: 440px) {
+        #card .card-inner ul {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <nav class="landing-topbar" aria-label="快速入口">
+      <a class="landing-pill" href="/home/">直达展厅首页 →</a>
+      <a class="landing-pill" href="/en/" hreflang="en">EN</a>
+    </nav>
+
+    <main>
+      <!-- Stage 1: Restored Interactive Colorful Smoke WebGL Fluid Intro -->
+      <div class="content content-intro">
+        <div class="content-inner">
+          <canvas id="background" aria-label="交互式彩色烟雾流体背景画布"></canvas>
+          <div class="wrap fade">
+            <h1 class="content-title">松鹤猫院</h1>
+            <h2
+              class="content-subtitle"
+              original-content="ZXJC · RESEARCH · ENGINEERING · OPEN SOURCE · LIFE"
+            >
+              &nbsp;
+            </h2>
+            <a class="enter" role="button" tabindex="0">PRESS START</a>
+            <div class="arrow arrow-1"></div>
+            <div class="arrow arrow-2"></div>
+          </div>
+        </div>
+        <div
+          class="shape-wrap"
+          set:html={`<svg class="shape" width="100%" height="100vh" preserveAspectRatio="none" viewBox="0 0 1440 800" xmlns:pathdata="http://www.codrops.com/"><path d="M -44,-50 C -52.71,28.52 15.86,8.186 184,14.69 383.3,22.39 462.5,12.58 638,14 835.5,15.6 987,6.4 1194,13.86 1661,30.68 1652,-36.74 1582,-140.1 1512,-243.5 15.88,-589.5 -44,-50 Z" pathdata:id="M -44,-50 C -137.1,117.4 67.86,445.5 236,452 435.3,459.7 500.5,242.6 676,244 873.5,245.6 957,522.4 1154,594 1593,753.7 1793,226.3 1582,-126 1371,-478.3 219.8,-524.2 -44,-50 Z"></path></svg>`}
+        />
+      </div>
+
+      <!-- Stage 2: Restored Rezmason Matrix WebGL Digital Rain Portal -->
+      <div class="content content-main" style="background:#000 !important;">
+        <iframe
+          id="matrixBg"
+          src="/matrix/?skipIntro=true"
+          title="Matrix digital rain background effect"
+        ></iframe>
+
+        <div id="card">
+          <div class="card-inner fade">
+            <header>
+              <img
+                src="/img/avatar.jpg"
+                width="96"
+                height="96"
+                alt="松鹤猫院 avatar"
+              />
+              <h1>松鹤猫院</h1>
+              <h2 id="signature">I've got a long way to go</h2>
+            </header>
+
+            <ul aria-label="全站导航入口">
+              <li>
+                <a href="/home/" class="portal-primary" aria-label="Home 展厅首页">
+                  <span class="icon-svg" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" role="img" focusable="false">
+                      <path d="M3 10.5L12 3l9 7.5"></path>
+                      <path d="M5 9.5V20h14V9.5"></path>
+                    </svg>
+                  </span>
+                  <span>home</span>
+                </a>
+              </li>
+              <li>
+                <a href="/projects/" aria-label="Projects 项目作品集">
+                  <span class="icon-svg" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" role="img" focusable="false">
+                      <rect x="3" y="3" width="7" height="7"></rect>
+                      <rect x="14" y="3" width="7" height="7"></rect>
+                      <rect x="14" y="14" width="7" height="7"></rect>
+                      <rect x="3" y="14" width="7" height="7"></rect>
+                    </svg>
+                  </span>
+                  <span>projects</span>
+                </a>
+              </li>
+              <li>
+                <a href="/research/" aria-label="Research 科研与论文">
+                  <span class="icon-svg" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" role="img" focusable="false">
+                      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                    </svg>
+                  </span>
+                  <span>research</span>
+                </a>
+              </li>
+              <li>
+                <a href="/open-source/" aria-label="Open Source 开源观测站">
+                  <span class="icon-svg" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" role="img" focusable="false">
+                      <circle cx="18" cy="18" r="3"></circle>
+                      <circle cx="6" cy="6" r="3"></circle>
+                      <path d="M13 6h3a2 2 0 0 1 2 2v7"></path>
+                      <line x1="6" y1="9" x2="6" y2="21"></line>
+                    </svg>
+                  </span>
+                  <span>oss</span>
+                </a>
+              </li>
+              <li>
+                <a href="/writing/" aria-label="Writing 技术文章">
+                  <span class="icon-svg" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" role="img" focusable="false">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                      <polyline points="14 2 14 8 20 8"></polyline>
+                      <line x1="16" y1="13" x2="8" y2="13"></line>
+                      <line x1="16" y1="17" x2="8" y2="17"></line>
+                    </svg>
+                  </span>
+                  <span>writing</span>
+                </a>
+              </li>
+              <li>
+                <a href="/life/" aria-label="Life 生活与近况">
+                  <span class="icon-svg" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" role="img" focusable="false">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
+                      <line x1="9" y1="9" x2="9.01" y2="9"></line>
+                      <line x1="15" y1="9" x2="15.01" y2="9"></line>
+                    </svg>
+                  </span>
+                  <span>life</span>
+                </a>
+              </li>
+              <li>
+                <a href="/cv/" aria-label="Academic CV 学术简历">
+                  <span class="icon-svg" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" role="img" focusable="false">
+                      <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+                      <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+                    </svg>
+                  </span>
+                  <span>cv</span>
+                </a>
+              </li>
+            </ul>
+
+            <div class="card-footer-meta">
+              <span>བཀྲ་ཤིས་བདེ་ལེགས · ZXJC-niusile</span>
+              <a href="/en/">English Edition ↗</a>
+              <a href="https://github.com/ZXJC-niusile" target="_blank" rel="noopener noreferrer">
+                GitHub ↗
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <script is:inline src="/landing/anime.min.js"></script>
+      <script is:inline>
+        window.$ = (selector) => document.querySelector(selector);
+        const getOriginalContent = (selector) => $(selector).getAttribute('original-content');
+        window.subtitle = getOriginalContent('.content-subtitle');
+        window.signature = "I've got a long way to go";
+        window.config = {
+          SIM_RESOLUTION: 128,
+          DYE_RESOLUTION: 1024,
+          CAPTURE_RESOLUTION: 512,
+          DENSITY_DISSIPATION: 1,
+          VELOCITY_DISSIPATION: 0.2,
+          PRESSURE: 0.8,
+          PRESSURE_ITERATIONS: 20,
+          CURL: 30,
+          SPLAT_RADIUS: 0.25,
+          SPLAT_FORCE: 6000,
+          SHADING: true,
+          COLORFUL: true,
+          COLOR_UPDATE_SPEED: 10,
+          PAUSED: false,
+          BACK_COLOR: { r: 30, g: 31, b: 33 },
+          TRANSPARENT: false,
+          BLOOM: true,
+          BLOOM_ITERATIONS: 8,
+          BLOOM_RESOLUTION: 256,
+          BLOOM_INTENSITY: 0.4,
+          BLOOM_THRESHOLD: 0.8,
+          BLOOM_SOFT_KNEE: 0.7,
+          SUNRAYS: true,
+          SUNRAYS_RESOLUTION: 196,
+          SUNRAYS_WEIGHT: 1.0,
+        };
+      </script>
+      <script is:inline src="/landing/main.js"></script>
+      <script is:inline src="/landing/background.js"></script>
+      <script is:inline>
+        // Keyboard accessibility: Enter/Space triggers curtain reveal; reduced-motion skips straight to Matrix card
+        document.querySelector('.enter')?.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            if (typeof window.loadAll === 'function') window.loadAll();
+          }
+        });
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+              if (typeof window.loadAll === 'function') window.loadAll();
+            }, 50);
+          });
+        }
+      </script>
+    </main>
+  </body>
+</html>

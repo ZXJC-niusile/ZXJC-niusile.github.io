@@ -1,6 +1,11 @@
 # 松鹤猫院 (ZXJC) — Content & Architecture Maintenance Guide
 
-This website is built with **Astro 5 + TypeScript + React Islands + Tailwind CSS v4 + MDX + KaTeX + Shiki + Mermaid + Pagefind** for zero-server static hosting on **GitHub Pages**.
+This website is built with **Astro 5 + TypeScript + React Islands + Tailwind CSS v4 + Three.js GPGPU Particles + Custom GLSL + MDX + KaTeX + Shiki + Mermaid + Pagefind** for zero-server static hosting on **GitHub Pages**.
+
+### Route Architecture Overview
+- **`/` (`src/pages/index.astro`)**: Restored two-stage **Colorful Smoke WebGL Fluid (`public/landing/`) + SVG Liquid Wave Curtain + Matrix Digital Rain (`public/matrix/`)** portal landing page, updated with **松鹤猫院 · ZXJC** branding, keyboard accessibility, direct bypass pill (`直达展厅首页 → /home/`), and 7-section portal cards.
+- **`/home/` & `/en/home/` (plus `/en/`)**: Studio Home (`HomeView.astro`) featuring the interactive GLSL discrete graph-flow lattice canvas, Selected Works exhibition plates, Research/Open Source diptych, Beyond the Screen, and Connect monolith.
+- **Interactive Page Particles (`src/scripts/particles/`)**: Restored Three.js + `PoissonDiskSampling` GPGPU FBO particle ring overlay (`#particles-container`), bundled locally without external CDN dependencies. Automatically adapts between light-surface and dark-surface (`observatory`) palettes, pauses when the tab is hidden, respects `prefers-reduced-motion`, and stays disabled on formal Academic CV (`/cv/`, `/en/cv/`) and `@media print`.
 
 All sections reuse a single source of truth under `src/data/` and `src/content/` so updates stay synchronized across Home, Projects, Research, Open Source, Writing, Life, and the bilingual Academic CV.
 

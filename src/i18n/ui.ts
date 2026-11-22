@@ -66,7 +66,7 @@ export function getAlternateUrl(pathname: string, target: Locale): string {
   const stripped = isEn ? clean.replace(/^\/en/, '') || '/' : clean;
 
   if (target === 'zh') {
-    return stripped;
+    return stripped === '/' ? '/home/' : stripped;
   }
   return stripped === '/' ? '/en/' : `/en${stripped}`;
 }

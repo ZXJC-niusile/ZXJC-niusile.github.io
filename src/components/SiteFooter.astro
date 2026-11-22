@@ -20,7 +20,7 @@ const isDark = surface === 'observatory';
   <div class="studio-shell py-14 md:py-16">
     <div class="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-[var(--hairline)]">
       <div class="md:col-span-5 space-y-4">
-        <a href={localizePath('/', locale)} class="inline-flex items-center">
+        <a href={localizePath('/home/', locale)} class="inline-flex items-center">
           <BrandMark compact darkSurface={isDark} />
         </a>
         <p class="text-sm text-[var(--muted)] max-w-md leading-relaxed">
@@ -81,10 +81,18 @@ const isDark = surface === 'observatory';
           </li>
           <li>
             <a
+              href="/"
+              class="studio-link-underline font-mono text-xs text-[var(--muted)] hover:text-[var(--accent)]"
+            >
+              {locale === 'zh' ? '烟雾 × 数字雨落地页 / ↗' : 'Smoke × Matrix Landing / ↗'}
+            </a>
+          </li>
+          <li>
+            <a
               href="/matrix/?skipIntro=true"
               class="studio-link-underline font-mono text-xs text-[var(--muted)] hover:text-[var(--accent)]"
             >
-              {locale === 'zh' ? '历史实验归档 /matrix/ ↗' : 'Legacy WebGL /matrix/ ↗'}
+              {locale === 'zh' ? '独立数字雨画布 /matrix/ ↗' : 'Standalone Matrix /matrix/ ↗'}
             </a>
           </li>
         </ul>

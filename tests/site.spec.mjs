@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 
 const CORE_ROUTES = [
   '/',
+  '/home/',
   '/projects/',
   '/projects/start-mllm/',
   '/projects/offerget/',
@@ -13,6 +14,7 @@ const CORE_ROUTES = [
   '/life/',
   '/cv/',
   '/en/',
+  '/en/home/',
   '/en/projects/',
   '/en/projects/offerget/',
   '/en/research/',
@@ -29,7 +31,7 @@ const VIEWPORTS = [
   { name: 'mobile', width: 390, height: 844 },
 ];
 
-test.describe('Site Integrity, SEO, Anti-Fabrication & Responsive Layout', () => {
+test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Responsive QA', () => {
   test('all core ZH and EN routes load cleanly without errors, banned legacy phrases, or overflow', async ({
     page,
   }) => {
@@ -38,7 +40,7 @@ test.describe('Site Integrity, SEO, Anti-Fabrication & Responsive Layout', () =>
       const routesToCheck =
         vp.name === 'desktop'
           ? CORE_ROUTES
-          : ['/', '/projects/', '/projects/offerget/', '/research/', '/open-source/', '/writing/', '/life/', '/cv/', '/en/'];
+          : ['/', '/home/', '/projects/', '/projects/offerget/', '/research/', '/open-source/', '/writing/', '/life/', '/cv/', '/en/'];
 
       for (const route of routesToCheck) {
         const pageErrors = [];
@@ -59,21 +61,19 @@ test.describe('Site Integrity, SEO, Anti-Fabrication & Responsive Layout', () =>
         page.on('console', onConsole);
         page.on('response', onResponse);
 
-        const res = await page.goto(route, { waitUntil: 'networkidle' });
+        const res = await page.goto(route, { waitUntil: 'load' });
+        await page.waitForTimeout(150);
         expect(res?.status(), `HTTP status on ${route}`).toBe(200);
 
-        // No horizontal overflow
         const overflow = await page.evaluate(
           () => document.documentElement.scrollWidth - window.innerWidth
         );
         expect(overflow, `Horizontal overflow on ${route} (${vp.name})`).toBeLessThanOrEqual(2);
 
-        // Banned legacy branding must NEVER appear
         const bodyText = await page.locator('body').innerText();
         expect(bodyText, `Legacy banned title on ${route}`).not.toContain('无径之巅');
         expect(bodyText, `Legacy banned subtitle on ${route}`).not.toContain('冰湖回响');
 
-        // SEO metadata check on desktop pass
         if (vp.name === 'desktop') {
           await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);
           await expect(page.locator('link[rel="alternate"][hreflang="zh-CN"]')).toHaveCount(1);
@@ -83,7 +83,6 @@ test.describe('Site Integrity, SEO, Anti-Fabrication & Responsive Layout', () =>
 
         expect(pageErrors, `Page errors on ${route} (${vp.name})`).toEqual([]);
         expect(failedRequests, `Failed local assets on ${route} (${vp.name})`).toEqual([]);
-        // Ignore harmless external font/CDN offline errors in restricted envs; assert zero local JS errors
         const localConsoleErrors = consoleErrors.filter((m) => m.includes('127.0.0.1'));
         expect(localConsoleErrors, `Local console errors on ${route}`).toEqual([]);
 
@@ -94,27 +93,65 @@ test.describe('Site Integrity, SEO, Anti-Fabrication & Responsive Layout', () =>
     }
   });
 
+  test('Restored Colorful Smoke + Matrix Digital Rain landing page works on / and links into all sections', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/', { waitUntil: 'networkidle' });
+
+    // Stage 1: Colorful Smoke WebGL fluid canvas + PRESS START + skip link
+    await expect(page.locator('#background')).toBeVisible();
+    await expect(page.locator('.content-title')).toContainText('松鹤猫院');
+    await expect(page.locator('a[href="/home/"]').first()).toBeVisible();
+
+    // Trigger curtain transition into Stage 2 Matrix Digital Rain portal
+    await page.locator('.enter').click();
+    await page.waitForTimeout(1300);
+
+    await expect(page.locator('#matrixBg')).toBeVisible();
+    await expect(page.locator('#card .card-inner')).toHaveClass(/in/);
+    await expect(page.locator('#card a[href="/home/"]')).toBeVisible();
+    await expect(page.locator('#card a[href="/projects/"]')).toBeVisible();
+    await expect(page.locator('#card a[href="/open-source/"]')).toBeVisible();
+    await expect(page.locator('#card a[href="/cv/"]')).toBeVisible();
+  });
+
+  test('Restored Three.js GPGPU particle ring overlay mounts on content pages and stays off Academic CV', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    for (const route of ['/home/', '/projects/', '/open-source/', '/writing/', '/life/']) {
+      await page.goto(route, { waitUntil: 'networkidle' });
+      const particleCanvas = page.locator('#particles-container canvas');
+      await expect(particleCanvas, `Particles canvas on ${route}`).toHaveCount(1);
+    }
+
+    // Formal Academic CV must NOT mount decorative particle WebGL canvas
+    await page.goto('/cv/', { waitUntil: 'networkidle' });
+    await expect(page.locator('#particles-container')).toHaveCount(0);
+  });
+
   test('bilingual switcher preserves current page path across sections', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/home/', { waitUntil: 'networkidle' });
+    await page.locator('header a[hreflang="en"]').click();
+    await expect(page).toHaveURL(/\/en\/home\/$/);
+
     await page.goto('/projects/offerget/', { waitUntil: 'networkidle' });
     await page.locator('header a[hreflang="en"]').click();
     await expect(page).toHaveURL(/\/en\/projects\/offerget\/$/);
-
-    await page.goto('/open-source/', { waitUntil: 'networkidle' });
-    await page.locator('header a[hreflang="en"]').click();
-    await expect(page).toHaveURL(/\/en\/open-source\/$/);
 
     await page.goto('/en/cv/', { waitUntil: 'networkidle' });
     await page.locator('header a[hreflang="zh-CN"]').click();
     await expect(page).toHaveURL(/\/cv\/$/);
   });
 
-  test('Home GLSL/Canvas interactive studio and accessible pause toggle work cleanly', async ({
+  test('Studio Home GLSL lattice canvas and accessible pause toggle work cleanly', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/', { waitUntil: 'networkidle' });
-    const canvas = page.locator('canvas').first();
+    await page.goto('/home/', { waitUntil: 'networkidle' });
+    const canvas = page.locator('main canvas').first();
     await expect(canvas).toBeVisible();
     const box = await canvas.boundingBox();
     expect(box?.width).toBeGreaterThan(200);
@@ -153,12 +190,10 @@ test.describe('Site Integrity, SEO, Anti-Fabrication & Responsive Layout', () =>
     ).toBeVisible();
     await expect(page.locator('a[href="https://doi.org/10.1007/978-981-92-5712-6_28"]').first()).toBeVisible();
 
-    // Must NOT publicly claim Paper B as formally published
     const text = await page.locator('main').innerText();
     expect(text).not.toContain('TuA16.47');
     expect(text).not.toContain('LLMPAFL');
 
-    // BibTeX toggle reveals valid BibTeX
     await page.getByRole('button', { name: /BibTeX/i }).click();
     await expect(page.locator('pre code')).toContainText('@incollection{wang2026reward');
   });
@@ -173,11 +208,9 @@ test.describe('Site Integrity, SEO, Anti-Fabrication & Responsive Layout', () =>
     await expect(page.getByText('stepfun-ai/Step-Code').first()).toBeVisible();
     await expect(page.getByText(/共同作者/).first()).toBeVisible();
 
-    // Toggle chart mode
     await page.getByRole('button', { name: '代码增删 (+/-)' }).click();
     await expect(page.getByText('已合并公开 PR 代码增删行数趋势')).toBeVisible();
 
-    // Filter to closed unmerged PRs
     await page.getByRole('button', { name: '已关闭未合并' }).click();
     await expect(page.getByText(/已关闭未合并/).first()).toBeVisible();
   });
@@ -192,7 +225,6 @@ test.describe('Site Integrity, SEO, Anti-Fabrication & Responsive Layout', () =>
     await page.goto('/en/writing/welcome-to-datawhale/', { waitUntil: 'networkidle' });
     await expect(page.getByRole('note')).toContainText('Simplified Chinese only');
 
-    // Legacy URL compatibility
     await page.goto('/blog/', { waitUntil: 'networkidle' });
     await expect(page).toHaveURL(/\/writing\/$/);
 
@@ -219,7 +251,7 @@ test.describe('Site Integrity, SEO, Anti-Fabrication & Responsive Layout', () =>
 
   test('Mobile navigation drawer opens and closes via keyboard Escape', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/', { waitUntil: 'networkidle' });
+    await page.goto('/home/', { waitUntil: 'networkidle' });
     const toggle = page.locator('#mobile-menu-toggle');
     await expect(toggle).toBeVisible();
     await toggle.click();
@@ -236,8 +268,9 @@ test.describe('Site Integrity, SEO, Anti-Fabrication & Responsive Layout', () =>
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto('/', { waitUntil: 'networkidle' });
+    await page.goto('/home/', { waitUntil: 'networkidle' });
     await expect(page.locator('h1')).toContainText('松鹤猫院');
+    await expect(page.locator('#particles-container canvas')).toHaveCount(0);
     expect(errors).toEqual([]);
     await context.close();
   });

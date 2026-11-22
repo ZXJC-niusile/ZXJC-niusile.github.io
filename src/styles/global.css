@@ -456,7 +456,27 @@
   transition: opacity 0.7s var(--ease-expo), transform 0.7s var(--ease-expo);
 }
 
+/* Restored Three.js GPGPU interactive particle ring overlay */
+#particles-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 30;
+  pointer-events: none;
+}
+
+#particles-container canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  #particles-container {
+    display: none !important;
+  }
   html {
     scroll-behavior: auto;
   }
@@ -490,6 +510,7 @@
   }
 
   .no-print,
+  #particles-container,
   header[data-site-header],
   footer[data-site-footer] {
     display: none !important;

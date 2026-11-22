@@ -130,5 +130,17 @@ const jsonLdPayload = structuredData ?? defaultPersonSchema;
     </main>
 
     <SiteFooter locale={locale} surface={surface} />
+
+    {
+      surface !== 'document' && (
+        <>
+          <div id="particles-container" aria-hidden="true" />
+          <script>
+            import { initParticleEffect } from '../scripts/particles/particles-effect.js';
+            initParticleEffect();
+          </script>
+        </>
+      )
+    }
   </body>
 </html>
