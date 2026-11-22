@@ -1,0 +1,59 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { NAV_ITEMS } from '../i18n/ui';
+---
+
+<BaseLayout
+  title="404 — 页面未找到 · Page Not Found"
+  description="所请求的页面不存在或已迁移。返回松鹤猫院首页或浏览其他栏目。"
+  locale="zh"
+  surface="studio"
+  noindex={true}
+>
+  <section class="py-24 md:py-32">
+    <div class="studio-shell max-w-3xl space-y-8">
+      <div class="space-y-3">
+        <p class="eyebrow text-[var(--accent)]">ERROR 404 // NOT FOUND</p>
+        <h1 class="display-serif text-5xl sm:text-6xl text-[var(--ink)] leading-tight">
+          此坐标暂无记录
+        </h1>
+        <p class="text-base text-[var(--muted)] leading-relaxed">
+          你访问的链接可能已随网站重构迁移或不再存在。可返回松鹤猫院首页，或从下方直接进入对应栏目。
+          <span class="block mt-1 font-mono text-xs">
+            The requested route does not exist or has moved. Return home or choose a section below.
+          </span>
+        </p>
+      </div>
+
+      <div class="flex flex-wrap gap-3">
+        <a
+          href="/"
+          class="px-5 py-2.5 rounded-full bg-[var(--surface-dark)] text-white text-sm font-medium hover:bg-[var(--accent)] transition-colors"
+        >
+          返回中文首页 →
+        </a>
+        <a
+          href="/en/"
+          class="px-5 py-2.5 rounded-full border border-[var(--hairline-strong)] bg-[var(--surface)] text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)] transition-colors"
+        >
+          English Home →
+        </a>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-6 border-t border-[var(--hairline)]">
+        {
+          NAV_ITEMS.map((item) => (
+            <a
+              href={item.href.zh}
+              class="p-4 rounded-2xl border border-[var(--hairline)] bg-[var(--surface)] hover:border-[var(--accent)] transition-colors"
+            >
+              <div class="font-mono text-xs text-[var(--muted)]">{item.index}</div>
+              <div class="text-sm font-semibold text-[var(--ink)] mt-1">{item.label.zh}</div>
+              <div class="font-mono text-[0.7rem] text-[var(--muted)]">{item.label.en}</div>
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+</BaseLayout>

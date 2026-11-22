@@ -1,0 +1,77 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import WritingSearch, { type SearchablePost } from '../writing/WritingSearch';
+import { localizePath, type Locale } from '../../i18n/ui';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const isZh = locale === 'zh';
+
+const rawPosts = await getCollection('writing', ({ data }) => !data.draft);
+rawPosts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+
+const posts: SearchablePost[] = rawPosts.map((entry) => {
+  const plain = (entry.body || '').replace(/[#>*`_\-\[\]()]/g, ' ').replace(/\s+/g, ' ').trim();
+  const cjkChars = (plain.match(/[\u4e00-\u9fff]/g) || []).length;
+  const latinWords = plain.replace(/[\u4e00-\u9fff]/g, ' ').split(/\s+/).filter(Boolean).length;
+  const readingMinutes = Math.max(1, Math.ceil(cjkChars / 320 + latinWords / 220));
+  const iso = entry.data.date.toISOString().slice(0, 10);
+
+  return {
+    slug: entry.id,
+    href: localizePath(`/writing/${entry.id}/`, locale),
+    title: entry.data.title,
+    description: entry.data.description,
+    date: iso,
+    year: iso.slice(0, 4),
+    lang: entry.data.lang,
+    categories: entry.data.categories,
+    tags: entry.data.tags,
+    readingMinutes,
+    bodySnippet: plain.slice(0, 800),
+  };
+});
+
+const title = isZh ? '技术文章与笔记 · Writing' : 'Writing — Technical Essays & Notes';
+const description = isZh
+  ? '松鹤猫院 / ZXJC 技术写作平台：基于 Astro MDX、KaTeX、Shiki、Mermaid 与 Pagefind 构建的长期阅读空间。'
+  : 'Technical reading room of 松鹤猫院 / ZXJC powered by Astro MDX, KaTeX, Shiki, Mermaid, and Pagefind static full-text search.';
+---
+
+<BaseLayout title={title} description={description} locale={locale} surface="editorial">
+  <!-- Editorial Reading Room Masthead -->
+  <section class="border-b border-[var(--hairline)] py-14 md:py-20">
+    <div class="studio-shell grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+      <div class="lg:col-span-8 space-y-4">
+        <p class="eyebrow text-[var(--accent)]">04 // MODERN EDITORIAL READING ROOM</p>
+        <h1 class="display-serif text-5xl md:text-6xl text-[var(--ink)] leading-[1.06]">
+          {isZh ? '技术文章、学习笔记与归档' : 'Technical Writing & Notes'}
+        </h1>
+        <p class="text-base text-[var(--muted)] max-w-2xl leading-relaxed">
+          {isZh
+            ? '彻底脱离 Hexo 构建的长期写作平台。已完整迁移原有文章并保留历史路径兼容性；支持 MDX、KaTeX 数学公式、Shiki 代码高亮、Mermaid 流程图与 Pagefind 静态全文检索。不以虚构文章充数，只收录真实沉淀。'
+            : 'A Hexo-free long-term technical reading space supporting MDX, KaTeX math, Shiki highlighting, Mermaid diagrams, and Pagefind static search. Migrates authentic legacy posts with path compatibility and adds no fabricated filler articles.'}
+        </p>
+      </div>
+
+      <div class="lg:col-span-4 flex flex-wrap lg:justify-end gap-1.5 font-mono text-[0.7rem]">
+        {['MDX', 'KaTeX', 'Shiki', 'Mermaid', 'Pagefind', 'React Islands'].map((cap) => (
+          <span class="px-2.5 py-1 rounded-md border border-[var(--hairline)] bg-[var(--surface)] text-[var(--muted)]">
+            {cap}
+          </span>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Search + Categorized Archive -->
+  <section class="py-14 md:py-20">
+    <div class="studio-shell">
+      <WritingSearch client:load posts={posts} locale={locale} />
+    </div>
+  </section>
+</BaseLayout>

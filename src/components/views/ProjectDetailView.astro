@@ -1,0 +1,263 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProjectVisual from '../projects/ProjectVisual';
+import { PROJECTS, type ProjectEntry } from '../../data/projects';
+import { getRepoMeta } from '../../data/github';
+import { UI_STRINGS, localizePath, type Locale } from '../../i18n/ui';
+
+interface Props {
+  project: ProjectEntry;
+  locale: Locale;
+}
+
+const { project, locale } = Astro.props;
+const isZh = locale === 'zh';
+const t = UI_STRINGS[locale];
+const repoMeta = getRepoMeta(project.repoFullName);
+
+const currentIdx = PROJECTS.findIndex((p) => p.slug === project.slug);
+const prevProject = currentIdx > 0 ? PROJECTS[currentIdx - 1] : null;
+const nextProject = currentIdx < PROJECTS.length - 1 ? PROJECTS[currentIdx + 1] : null;
+
+const title = `${project.name} — ${isZh ? '项目详情' : 'Project Case Study'}`;
+const description = project.tagline[locale];
+
+const softwareSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareSourceCode',
+  name: project.name,
+  description: project.tagline[locale],
+  codeRepository: project.githubUrl,
+  programmingLanguage: project.primaryTech,
+  author: {
+    '@type': 'Person',
+    name: 'Jiancuo Zhaxi',
+    alternateName: 'ZXJC-niusile',
+  },
+};
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  locale={locale}
+  surface="gallery"
+  structuredData={softwareSchema}
+>
+  <article>
+    <!-- Top Case Study Masthead -->
+    <section class="border-b border-[var(--hairline)] py-12 md:py-16">
+      <div class="studio-shell space-y-8">
+        <a
+          href={localizePath('/projects/', locale)}
+          class="inline-flex items-center gap-2 font-mono text-xs text-[var(--muted)] hover:text-[var(--ink)]"
+        >
+          <span aria-hidden="true">←</span>
+          <span>{t.backToProjects}</span>
+        </a>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+          <div class="lg:col-span-8 space-y-4">
+            <div class="flex flex-wrap items-center gap-2.5 font-mono text-xs text-[var(--muted)]">
+              <span class="px-2.5 py-0.5 rounded-full border border-[var(--hairline-strong)] text-[var(--ink)]">
+                PROJECT {project.index}
+              </span>
+              <span>{project.role[locale]}</span>
+              <span>·</span>
+              <span>{project.period}</span>
+            </div>
+            <h1 class="display-serif text-5xl md:text-6xl text-[var(--ink)] leading-[1.05]">
+              {project.name}
+            </h1>
+            <p class="text-lg md:text-xl text-[var(--ink-secondary)] leading-relaxed max-w-3xl">
+              {project.tagline[locale]}
+            </p>
+          </div>
+
+          <!-- Verified Direct Action Links (only rendered when real URL exists) -->
+          <div class="lg:col-span-4 flex flex-wrap lg:justify-end gap-2.5">
+            {project.githubUrl && (
+              <a
+                href={project.githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--surface-dark)] text-white text-sm font-medium hover:bg-[var(--accent)] transition-colors"
+              >
+                <span>{t.sourceCode}</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            )}
+            {project.docsUrl && (
+              <a
+                href={project.docsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[var(--hairline-strong)] bg-[var(--surface)] text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)] transition-colors"
+              >
+                <span>{t.documentation}</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            )}
+            {project.demoUrl && (
+              <a
+                href={project.demoUrl}
+                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[var(--hairline-strong)] bg-[var(--surface)] text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)] transition-colors"
+              >
+                <span>{t.liveDemo}</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            )}
+          </div>
+        </div>
+
+        <!-- Metadata Specification Strip -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 pt-6 border-t border-[var(--hairline)] font-mono text-xs">
+          <div>
+            <div class="text-[var(--muted)] uppercase">{isZh ? '状态' : 'Status'}</div>
+            <div class="text-[var(--ink)] mt-1 font-medium">{project.status[locale]}</div>
+          </div>
+          <div>
+            <div class="text-[var(--muted)] uppercase">{isZh ? '我的角色' : 'Role'}</div>
+            <div class="text-[var(--ink)] mt-1 font-medium">{project.role[locale]}</div>
+          </div>
+          <div>
+            <div class="text-[var(--muted)] uppercase">{isZh ? '仓库快照' : 'Repo Snapshot'}</div>
+            <div class="text-[var(--ink)] mt-1 font-medium">
+              {repoMeta
+                ? `★ ${repoMeta.stars} · ⑂ ${repoMeta.forks} · ${repoMeta.primaryLanguage}`
+                : project.license || (isZh ? '站点静态归档' : 'Static Archive')}
+            </div>
+          </div>
+          <div>
+            <div class="text-[var(--muted)] uppercase">{isZh ? '开源协议' : 'License'}</div>
+            <div class="text-[var(--ink)] mt-1 font-medium">
+              {project.license || repoMeta?.license || (isZh ? '见上游仓库声明' : 'See repository')}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Visual Showcase / Authentic Diagrams or Interactive Architecture Schematic -->
+    <section class="border-b border-[var(--hairline)] py-12 md:py-16 bg-[var(--bg-subtle)]">
+      <div class="studio-shell">
+        <ProjectVisual client:load project={project} locale={locale} />
+      </div>
+    </section>
+
+    <!-- Problem -> Solution & Technical Deep Dive -->
+    <section class="border-b border-[var(--hairline)] py-16 md:py-20">
+      <div class="studio-shell grid grid-cols-1 lg:grid-cols-12 gap-12">
+        <div class="lg:col-span-7 space-y-10">
+          <div class="space-y-3">
+            <p class="eyebrow">01 // {isZh ? '项目概览' : 'OVERVIEW'}</p>
+            <p class="text-base md:text-[1.06rem] leading-[1.85] text-[var(--ink-secondary)]">
+              {project.overview[locale]}
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="rounded-2xl border border-[var(--hairline)] bg-[var(--surface)] p-6 space-y-3">
+              <p class="eyebrow text-[var(--accent)]">02 // {isZh ? '核心问题' : 'THE PROBLEM'}</p>
+              <p class="text-sm leading-relaxed text-[var(--ink-secondary)]">
+                {project.problem[locale]}
+              </p>
+            </div>
+            <div class="rounded-2xl border border-[var(--hairline)] bg-[var(--surface)] p-6 space-y-3">
+              <p class="eyebrow text-[var(--accent-2)]">03 // {isZh ? '工程方案' : 'THE SOLUTION'}</p>
+              <p class="text-sm leading-relaxed text-[var(--ink-secondary)]">
+                {project.solution[locale]}
+              </p>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <p class="eyebrow">04 // {isZh ? '核心工程亮点' : 'KEY ENGINEERING HIGHLIGHTS'}</p>
+            <div class="space-y-3">
+              {
+                project.highlights.map((item, idx) => (
+                  <div class="rounded-2xl border border-[var(--hairline)] bg-[var(--surface)] p-5 flex gap-4">
+                    <span class="font-mono text-xs text-[var(--accent)] pt-1">0{idx + 1}</span>
+                    <div class="space-y-1">
+                      <h2 class="text-base font-semibold text-[var(--ink)]">{item.title[locale]}</h2>
+                      <p class="text-sm text-[var(--muted)] leading-relaxed">
+                        {item.detail[locale]}
+                      </p>
+                    </div>
+                  </div>
+                ))
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- Sticky Technical Stack Sidebar -->
+        <aside class="lg:col-span-5">
+          <div class="lg:sticky lg:top-24 rounded-3xl border border-[var(--hairline-strong)] bg-[var(--surface)] p-7 space-y-6">
+            <div class="space-y-3">
+              <p class="eyebrow">{isZh ? '代表性技术栈' : 'REPRESENTATIVE STACK'}</p>
+              <div class="flex flex-wrap gap-2">
+                {project.primaryTech.map((tech) => (
+                  <span class="font-mono text-xs px-3 py-1.5 rounded-lg border border-[var(--hairline)] bg-[var(--bg)] text-[var(--ink)]">
+                    {tech}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div class="pt-5 border-t border-[var(--hairline)] space-y-3">
+              <p class="eyebrow">{isZh ? '架构模块流转' : 'PIPELINE BREAKDOWN'}</p>
+              <ol class="space-y-2.5">
+                {project.architectureStages.map((st) => (
+                  <li class="flex items-start gap-3 text-sm">
+                    <span class="font-mono text-xs px-2 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--muted)] mt-0.5">
+                      {st.step}
+                    </span>
+                    <div>
+                      <div class="font-medium text-[var(--ink)]">{st.label[locale]}</div>
+                      <div class="font-mono text-xs text-[var(--muted)]">{st.tech}</div>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Previous / Next Project Navigation -->
+    <section class="py-12">
+      <div class="studio-shell grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {
+          prevProject ? (
+            <a
+              href={localizePath(`/projects/${prevProject.slug}/`, locale)}
+              class="p-6 rounded-2xl border border-[var(--hairline)] bg-[var(--surface)] hover:border-[var(--accent)] transition-colors"
+            >
+              <div class="font-mono text-xs text-[var(--muted)]">
+                ← {isZh ? '上一个作品' : 'Previous Project'}
+              </div>
+              <div class="display-serif text-2xl text-[var(--ink)] mt-1">{prevProject.name}</div>
+            </a>
+          ) : (
+            <div />
+          )
+        }
+        {
+          nextProject && (
+            <a
+              href={localizePath(`/projects/${nextProject.slug}/`, locale)}
+              class="p-6 rounded-2xl border border-[var(--hairline)] bg-[var(--surface)] hover:border-[var(--accent)] transition-colors sm:text-right"
+            >
+              <div class="font-mono text-xs text-[var(--muted)]">
+                {isZh ? '下一个作品' : 'Next Project'} →
+              </div>
+              <div class="display-serif text-2xl text-[var(--ink)] mt-1">{nextProject.name}</div>
+            </a>
+          )
+        }
+      </div>
+    </section>
+  </article>
+</BaseLayout>

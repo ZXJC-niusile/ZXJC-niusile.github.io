@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="12" fill="#141517"/>
+  <rect x="6" y="6" width="52" height="52" rx="8" stroke="#F5F3EE" stroke-opacity="0.22" stroke-width="1.5"/>
+  <!-- Architectural grid seal mark: abstract modular monogram for 松鹤猫院 / ZXJC -->
+  <path d="M18 20H46L18 44H46" stroke="#F5F3EE" stroke-width="3.2" stroke-linecap="square" stroke-linejoin="miter"/>
+  <circle cx="46" cy="20" r="3.5" fill="#C84B31"/>
+  <line x1="18" y1="32" x2="34" y2="32" stroke="#C84B31" stroke-width="2.4" stroke-linecap="square"/>
+</svg>

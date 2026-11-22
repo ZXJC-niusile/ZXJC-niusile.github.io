@@ -1,3 +1,0 @@
-User-agent: *
-Allow: /
-Sitemap: https://zxjc-niusile.github.io/sitemap.xml

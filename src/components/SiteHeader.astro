@@ -1,0 +1,188 @@
+---
+import BrandMark from './BrandMark.astro';
+import {
+  NAV_ITEMS,
+  UI_STRINGS,
+  getAlternateUrl,
+  localizePath,
+  type Locale,
+} from '../i18n/ui';
+
+interface Props {
+  locale: Locale;
+  currentPath: string;
+  surface: string;
+}
+
+const { locale, currentPath, surface } = Astro.props;
+const t = UI_STRINGS[locale];
+const homeHref = localizePath('/', locale);
+const targetLocale: Locale = locale === 'zh' ? 'en' : 'zh';
+const alternateHref = getAlternateUrl(currentPath, targetLocale);
+const isDark = surface === 'observatory';
+
+function isNavActive(href: string): boolean {
+  const normCurrent = currentPath.endsWith('/') ? currentPath : `${currentPath}/`;
+  return normCurrent === href || normCurrent.startsWith(href);
+}
+---
+
+<header
+  data-site-header
+  class="sticky top-0 z-50 border-b border-[var(--hairline)] backdrop-blur-md transition-colors duration-300"
+  style="background-color: var(--nav-bg);"
+>
+  <div class="studio-shell flex h-16 items-center justify-between gap-4">
+    <a
+      href={homeHref}
+      aria-label={t.homeAria}
+      class="inline-flex items-center shrink-0 focus-visible:outline-none"
+    >
+      <BrandMark darkSurface={isDark} />
+    </a>
+
+    <!-- Desktop Global Navigation (6 sections; Brand Mark is Home) -->
+    <nav aria-label={t.navAria} class="hidden lg:flex items-center gap-1">
+      {
+        NAV_ITEMS.map((item) => {
+          const href = item.href[locale];
+          const active = isNavActive(href);
+          return (
+            <a
+              href={href}
+              aria-current={active ? 'page' : undefined}
+              class:list={[
+                'group relative inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[0.86rem] font-medium transition-colors duration-200',
+                active
+                  ? 'text-[var(--ink)] bg-[var(--accent-soft)]'
+                  : 'text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--bg-subtle)]',
+              ]}
+            >
+              <span class="font-mono text-[0.65rem] opacity-55">{item.index}</span>
+              <span>{item.label[locale]}</span>
+              {active && (
+                <span
+                  aria-hidden="true"
+                  class="w-1.5 h-1.5 rounded-full bg-[var(--accent)] ml-0.5"
+                />
+              )}
+            </a>
+          );
+        })
+      }
+    </nav>
+
+    <div class="flex items-center gap-2">
+      <a
+        href={alternateHref}
+        aria-label={t.switchLangAria}
+        hreflang={targetLocale === 'zh' ? 'zh-CN' : 'en'}
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--hairline-strong)] font-mono text-[0.72rem] tracking-[0.08em] text-[var(--ink)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors"
+      >
+        <span class={locale === 'zh' ? 'font-semibold' : 'opacity-45'}>中</span>
+        <span class="opacity-35">/</span>
+        <span class={locale === 'en' ? 'font-semibold' : 'opacity-45'}>EN</span>
+      </a>
+
+      <!-- Mobile Menu Button -->
+      <button
+        type="button"
+        id="mobile-menu-toggle"
+        aria-controls="mobile-nav-drawer"
+        aria-expanded="false"
+        aria-label={t.menuOpen}
+        class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border border-[var(--hairline-strong)] text-[var(--ink)] hover:border-[var(--accent)] transition-colors cursor-pointer"
+      >
+        <svg id="icon-menu-open" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="4" y1="8" x2="20" y2="8" />
+          <line x1="4" y1="16" x2="20" y2="16" />
+        </svg>
+        <svg id="icon-menu-close" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="6" y1="6" x2="18" y2="18" />
+          <line x1="18" y1="6" x2="6" y2="18" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Responsive Mobile Navigation Drawer -->
+  <div
+    id="mobile-nav-drawer"
+    hidden
+    class="lg:hidden border-t border-[var(--hairline)] bg-[var(--bg)]"
+  >
+    <div class="studio-shell py-5 flex flex-col gap-1.5">
+      {
+        NAV_ITEMS.map((item) => {
+          const href = item.href[locale];
+          const active = isNavActive(href);
+          return (
+            <a
+              href={href}
+              aria-current={active ? 'page' : undefined}
+              class:list={[
+                'flex items-center justify-between px-4 py-3 rounded-xl border transition-colors',
+                active
+                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--ink)]'
+                  : 'border-transparent hover:border-[var(--hairline)] text-[var(--ink-secondary)]',
+              ]}
+            >
+              <span class="flex items-center gap-3">
+                <span class="font-mono text-xs text-[var(--muted)]">{item.index}</span>
+                <span class="text-base font-medium">{item.label[locale]}</span>
+              </span>
+              <span class="font-mono text-xs text-[var(--muted)]" aria-hidden="true">→</span>
+            </a>
+          );
+        })
+      }
+      <div class="mt-3 pt-3 border-t border-[var(--hairline)] flex items-center justify-between px-2">
+        <a
+          href="https://github.com/ZXJC-niusile"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="font-mono text-xs text-[var(--muted)] hover:text-[var(--ink)]"
+        >
+          github.com/ZXJC-niusile ↗
+        </a>
+        <a
+          href={alternateHref}
+          class="font-mono text-xs text-[var(--accent)]"
+        >
+          {t.switchLangAria} →
+        </a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<script is:inline>
+  (() => {
+    const btn = document.getElementById('mobile-menu-toggle');
+    const drawer = document.getElementById('mobile-nav-drawer');
+    const openIcon = document.getElementById('icon-menu-open');
+    const closeIcon = document.getElementById('icon-menu-close');
+    if (!btn || !drawer) return;
+
+    const setOpen = (open) => {
+      btn.setAttribute('aria-expanded', String(open));
+      drawer.hidden = !open;
+      if (openIcon && closeIcon) {
+        openIcon.classList.toggle('hidden', open);
+        closeIcon.classList.toggle('hidden', !open);
+      }
+    };
+
+    btn.addEventListener('click', () => {
+      const next = btn.getAttribute('aria-expanded') !== 'true';
+      setOpen(next);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && btn.getAttribute('aria-expanded') === 'true') {
+        setOpen(false);
+        btn.focus();
+      }
+    });
+  })();
+</script>

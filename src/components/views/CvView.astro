@@ -1,0 +1,361 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE_PROFILE } from '../../data/profile';
+import { PUBLISHED_PUBLICATIONS } from '../../data/publications';
+import { FEATURED_PROJECTS, OTHER_PROJECTS } from '../../data/projects';
+import { CURATED_CONTRIBUTIONS } from '../../data/contributions';
+import { getAlternateUrl, localizePath, type Locale } from '../../i18n/ui';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const isZh = locale === 'zh';
+const currentPath = Astro.url.pathname;
+const altLocale: Locale = isZh ? 'en' : 'zh';
+const altHref = getAlternateUrl(currentPath, altLocale);
+
+const title = isZh
+  ? '学术简历 · Academic CV — 扎西建措 (Jiancuo Zhaxi)'
+  : 'Academic CV — Jiancuo Zhaxi (ZXJC)';
+const description = isZh
+  ? '扎西建措 (Jiancuo Zhaxi / ZXJC) 正式学术简历：教育背景、研究兴趣、已发表论文、工程项目与开源贡献，支持中英切换与浏览器打印导出 PDF。'
+  : 'Formal bilingual Academic CV of Jiancuo Zhaxi (ZXJC): Education, Research Interests, Published Works, Selected Engineering Projects, Open-Source Contributions, and Print-Ready PDF layout.';
+
+const selectedProjects = [...FEATURED_PROJECTS, ...OTHER_PROJECTS];
+---
+
+<BaseLayout title={title} description={description} locale={locale} surface="document">
+  <!-- Non-Printing Document Utility Bar -->
+  <div class="no-print border-b border-zinc-200 bg-zinc-50">
+    <div class="studio-shell py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 font-mono text-xs text-zinc-600">
+        <span class="w-2 h-2 rounded-full bg-zinc-900" />
+        <span>
+          {isZh
+            ? '正式学术文档模式 · 仅包含经核验的公开学术与工程记录'
+            : 'Formal Document Mode · Verified Public Academic & Engineering Records Only'}
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <a
+          href={altHref}
+          class="px-3.5 py-1.5 rounded-md border border-zinc-300 bg-white font-mono text-xs text-zinc-800 hover:border-zinc-900 transition-colors"
+        >
+          {isZh ? 'Switch to English CV' : '切换中文学术简历'}
+        </a>
+        <button
+          type="button"
+          id="cv-print-btn"
+          class="cursor-pointer px-4 py-1.5 rounded-md bg-zinc-900 text-white font-mono text-xs hover:bg-zinc-700 transition-colors"
+        >
+          {isZh ? '打印 / 另存为 PDF' : 'Print / Save PDF'}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Formal Academic CV Sheet (Pure Document, Zero WebGL, Zero Decorative Animations) -->
+  <div class="py-10 md:py-14 px-4 sm:px-6">
+    <article
+      class="cv-sheet max-w-[840px] mx-auto bg-white text-[#111111] border border-zinc-200 p-7 sm:p-12 md:p-14 space-y-8"
+    >
+      <!-- Header: Name & Contact -->
+      <header class="pb-6 border-b-2 border-zinc-900 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+          <h1 class="display-serif text-3xl sm:text-4xl font-semibold text-zinc-950 tracking-tight">
+            {isZh ? '扎西建措' : 'Jiancuo Zhaxi'}
+            <span class="text-lg sm:text-xl font-normal text-zinc-600 ml-2">
+              {isZh ? '(Jiancuo Zhaxi · ZXJC)' : '(扎西建措 · ZXJC)'}
+            </span>
+          </h1>
+          <span class="font-mono text-xs text-zinc-600">
+            {SITE_PROFILE.location[locale]}
+          </span>
+        </div>
+
+        <p class="text-sm text-zinc-700">
+          {SITE_PROFILE.affiliation.degree[locale]} · {SITE_PROFILE.affiliation.institution[locale]}
+        </p>
+
+        <div class="flex flex-wrap gap-x-5 gap-y-1.5 text-xs font-mono text-zinc-700 pt-1">
+          <a
+            href={`mailto:${SITE_PROFILE.contact.academicEmail}`}
+            class="underline decoration-zinc-400 underline-offset-2 hover:text-black"
+          >
+            {SITE_PROFILE.contact.academicEmail}
+          </a>
+          <a
+            href={`mailto:${SITE_PROFILE.contact.personalEmail}`}
+            class="underline decoration-zinc-400 underline-offset-2 hover:text-black"
+          >
+            {SITE_PROFILE.contact.personalEmail}
+          </a>
+          <a
+            href={SITE_PROFILE.contact.githubUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="underline decoration-zinc-400 underline-offset-2 hover:text-black"
+          >
+            github.com/ZXJC-niusile
+          </a>
+          <a
+            href={SITE_PROFILE.contact.websiteUrl}
+            class="underline decoration-zinc-400 underline-offset-2 hover:text-black"
+          >
+            zxjc-niusile.github.io
+          </a>
+        </div>
+      </header>
+
+      <!-- Education -->
+      <section class="cv-section space-y-3">
+        <h2 class="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-900 border-b border-zinc-300 pb-1.5">
+          {isZh ? '教育背景 / Education' : 'Education'}
+        </h2>
+        {
+          SITE_PROFILE.education.map((edu) => (
+            <div class="cv-entry flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 text-sm">
+              <div>
+                <div class="font-semibold text-zinc-950">{edu.institution[locale]}</div>
+                <div class="text-zinc-700">{edu.degree[locale]}</div>
+              </div>
+              <div class="font-mono text-xs text-zinc-600 sm:text-right">
+                <div>{edu.status[locale]}</div>
+                <div>{edu.location[locale]}</div>
+              </div>
+            </div>
+          ))
+        }
+      </section>
+
+      <!-- Research Interests -->
+      <section class="cv-section space-y-2.5">
+        <h2 class="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-900 border-b border-zinc-300 pb-1.5">
+          {isZh ? '研究兴趣 / Research Interests' : 'Research Interests'}
+        </h2>
+        <ul class="list-disc pl-5 space-y-1 text-sm text-zinc-800">
+          {SITE_PROFILE.researchInterests.map((ri) => <li>{ri[locale]}</li>)}
+        </ul>
+      </section>
+
+      <!-- Publications (Strictly Formally Published Only) -->
+      {
+        PUBLISHED_PUBLICATIONS.length > 0 && (
+          <section class="cv-section space-y-3">
+            <h2 class="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-900 border-b border-zinc-300 pb-1.5">
+              {isZh ? '正式发表论文 / Publications' : 'Publications'}
+            </h2>
+            <ol class="space-y-4 text-sm text-zinc-800">
+              {PUBLISHED_PUBLICATIONS.map((pub, idx) => (
+                <li class="cv-entry space-y-1">
+                  <div class="font-semibold text-zinc-950">
+                    [{idx + 1}]{' '}
+                    {pub.doiUrl ? (
+                      <a
+                        href={pub.doiUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="underline decoration-zinc-400 underline-offset-2 hover:text-black"
+                      >
+                        {pub.title}
+                      </a>
+                    ) : (
+                      pub.title
+                    )}
+                  </div>
+                  <div class="text-zinc-700">
+                    {pub.authors.map((a, i) => (
+                      <>
+                        {a.isSelf ? (
+                          <strong class="font-semibold text-zinc-950 underline underline-offset-2">
+                            {a.name}
+                          </strong>
+                        ) : (
+                          <span>{a.name}</span>
+                        )}
+                        {i < pub.authors.length - 1 ? ', ' : '.'}
+                      </>
+                    ))}
+                  </div>
+                  <div class="text-zinc-700 italic">
+                    {pub.venue}, pp. {pub.pages}, {pub.publisher}, {pub.year}.
+                  </div>
+                  <div class="text-xs text-zinc-600 flex flex-wrap gap-x-4 gap-y-1">
+                    <span>
+                      {isZh ? '个人贡献：' : 'Contribution: '}
+                      {pub.contribution[locale]}
+                    </span>
+                    {pub.doi && pub.doiUrl && (
+                      <a
+                        href={pub.doiUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="font-mono underline decoration-zinc-400 underline-offset-2 text-zinc-800"
+                      >
+                        DOI: {pub.doi}
+                      </a>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )
+      }
+
+      <!-- Optional Research Experience (auto-hidden when empty) -->
+      {
+        SITE_PROFILE.researchExperience.length > 0 && (
+          <section class="cv-section space-y-3">
+            <h2 class="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-900 border-b border-zinc-300 pb-1.5">
+              {isZh ? '科研经历 / Research Experience' : 'Research Experience'}
+            </h2>
+            {SITE_PROFILE.researchExperience.map((exp) => (
+              <div class="cv-entry text-sm space-y-0.5">
+                <div class="flex justify-between font-semibold text-zinc-950">
+                  <span>{exp.org[locale]} — {exp.role[locale]}</span>
+                  <span class="font-mono text-xs text-zinc-600">{exp.period}</span>
+                </div>
+                <p class="text-zinc-700">{exp.summary[locale]}</p>
+              </div>
+            ))}
+          </section>
+        )
+      }
+
+      <!-- Selected Projects -->
+      <section class="cv-section space-y-3">
+        <h2 class="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-900 border-b border-zinc-300 pb-1.5">
+          {isZh ? '代表性工程与开源项目 / Selected Projects' : 'Selected Projects'}
+        </h2>
+        <div class="space-y-3.5 text-sm">
+          {
+            selectedProjects.map((proj) => (
+              <div class="cv-entry space-y-0.5">
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                  <div class="font-semibold text-zinc-950">
+                    <a
+                      href={localizePath(`/projects/${proj.slug}/`, locale)}
+                      class="underline decoration-zinc-400 underline-offset-2 hover:text-black"
+                    >
+                      {proj.name}
+                    </a>
+                    <span class="font-normal text-zinc-600 ml-2 text-xs">
+                      — {proj.role[locale]}
+                    </span>
+                  </div>
+                  <div class="font-mono text-xs text-zinc-600 flex items-center gap-3">
+                    {proj.githubUrl && (
+                      <a
+                        href={proj.githubUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="underline decoration-zinc-400 underline-offset-2"
+                      >
+                        GitHub
+                      </a>
+                    )}
+                    <span>{proj.period}</span>
+                  </div>
+                </div>
+                <p class="text-zinc-700 leading-relaxed">{proj.tagline[locale]}</p>
+              </div>
+            ))
+          }
+        </div>
+      </section>
+
+      <!-- Open Source Contributions -->
+      <section class="cv-section space-y-3">
+        <h2 class="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-900 border-b border-zinc-300 pb-1.5">
+          {isZh ? '开源社区贡献 / Open Source Contributions' : 'Open Source Contributions'}
+        </h2>
+        <ul class="space-y-2.5 text-sm text-zinc-800">
+          {
+            CURATED_CONTRIBUTIONS.map((c) => (
+              <li class="cv-entry space-y-0.5">
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                  <div>
+                    <a
+                      href={c.prUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="font-semibold text-zinc-950 underline decoration-zinc-400 underline-offset-2 hover:text-black"
+                    >
+                      {c.repo}
+                      {c.prNumber ? ` (#${c.prNumber})` : ''}
+                    </a>
+                    <span class="font-mono text-xs text-zinc-600 ml-2">
+                      [
+                      {c.authorRole === 'co-author'
+                        ? isZh
+                          ? '共同作者 · 已合并'
+                          : 'Co-author · Merged'
+                        : c.authorRole === 'lead'
+                          ? isZh
+                            ? '项目负责人'
+                            : 'Project Lead'
+                          : isZh
+                            ? '已合并'
+                            : 'Merged'}
+                      ]
+                    </span>
+                  </div>
+                  <span class="font-mono text-xs text-zinc-600">{c.date}</span>
+                </div>
+                <p class="text-zinc-700 leading-relaxed">{c.summary[locale]}</p>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+
+      <!-- Technical Skills -->
+      <section class="cv-section space-y-2.5">
+        <h2 class="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-900 border-b border-zinc-300 pb-1.5">
+          {isZh ? '技术栈 / Technical Skills' : 'Technical Skills'}
+        </h2>
+        <div class="space-y-1.5 text-sm">
+          {
+            SITE_PROFILE.technicalSkills.map((grp) => (
+              <div class="cv-entry flex flex-col sm:flex-row gap-1 sm:gap-3">
+                <span class="font-semibold text-zinc-950 sm:w-40 shrink-0">
+                  {grp.group[locale]}:
+                </span>
+                <span class="text-zinc-700">{grp.items.join(', ')}</span>
+              </div>
+            ))
+          }
+        </div>
+      </section>
+
+      <!-- Optional Honors / Awards (auto-hidden when empty) -->
+      {
+        SITE_PROFILE.honors.length > 0 && (
+          <section class="cv-section space-y-2.5">
+            <h2 class="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-900 border-b border-zinc-300 pb-1.5">
+              {isZh ? '荣誉与奖项 / Honors & Awards' : 'Honors & Awards'}
+            </h2>
+            <ul class="space-y-1.5 text-sm text-zinc-800">
+              {SITE_PROFILE.honors.map((h) => (
+                <li class="cv-entry flex justify-between gap-4">
+                  <span>{h.title[locale]}</span>
+                  <span class="font-mono text-xs text-zinc-600">{h.year}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+    </article>
+  </div>
+
+  <script is:inline>
+    document.getElementById('cv-print-btn')?.addEventListener('click', () => {
+      window.print();
+    });
+  </script>
+</BaseLayout>
