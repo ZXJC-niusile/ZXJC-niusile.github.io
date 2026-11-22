@@ -53,6 +53,31 @@ const siteOrigin = Astro.site?.toString().replace(/\/$/, '') || 'https://zxjc-ni
         border: none;
         z-index: 1;
       }
+
+      #card .card-inner {
+        width: min(92vw, 760px) !important;
+      }
+
+      #card .card-inner ul {
+        display: flex !important;
+        justify-content: center !important;
+        align-items: center;
+        gap: clamp(20px, 3.6vw, 48px);
+        flex-wrap: wrap;
+      }
+
+      #card .card-inner ul li {
+        width: auto !important;
+        flex: 0 0 auto;
+      }
+
+      #card .card-inner ul li a {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+      }
     </style>
   </head>
 
