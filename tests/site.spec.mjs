@@ -99,10 +99,10 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/', { waitUntil: 'networkidle' });
 
-    // Stage 1: Colorful Smoke WebGL fluid canvas + PRESS START + skip link
+    // Stage 1: Colorful Smoke WebGL fluid canvas + PRESS START
     await expect(page.locator('#background')).toBeVisible();
     await expect(page.locator('.content-title')).toContainText('松鹤猫院');
-    await expect(page.locator('a[href="/home/"]').first()).toBeVisible();
+    await expect(page.locator('.landing-topbar')).toHaveCount(0);
 
     // Trigger curtain transition into Stage 2 Matrix Digital Rain portal
     await page.locator('.enter').click();
