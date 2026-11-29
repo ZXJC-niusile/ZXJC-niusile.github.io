@@ -1,4 +1,6 @@
 {
   "model": null,
-  "note": "Drop your exported GLB at public/models/me.glb and set \"model\": \"/models/me.glb\" to replace the sculptural preview bust automatically."
+  "brainModel": null,
+  "translucentHeadOnBrainFocus": true,
+  "note": "Place your Meshy/Blender GLB at public/models/me.glb (and optional public/models/brain.glb), then set \"model\": \"/models/me.glb\"."
 }

@@ -2,11 +2,27 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { HOME_3D_CHAPTERS, type Home3DChapter } from '../../data/home3d';
+import {
+  HOME_3D_CHAPTERS,
+  ORGAN_HOTSPOTS,
+  SOCIAL_STICKERS,
+  type Home3DChapter,
+} from '../../data/home3d';
 import { localizePath } from '../../i18n/ui';
 
 interface Props {
   locale: 'zh' | 'en';
+}
+
+interface ProjectedHotspot {
+  id: string;
+  x: number;
+  y: number;
+  visible: boolean;
+  organLabel: string;
+  pageLabel: string;
+  href: string;
+  accent: string;
 }
 
 /**
@@ -21,16 +37,14 @@ function createArgentinaJerseyTexture(): THREE.CanvasTexture {
   if (ctx) {
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, 512, 512);
-    // Iconic Argentina sky-blue vertical stripes
     ctx.fillStyle = '#6CB4EE';
     const stripeW = 46;
     for (let x = 0; x < 512; x += stripeW * 2) {
       ctx.fillRect(x, 0, stripeW, 512);
     }
-    // Subtle dark navy collar trim at top edge
     ctx.fillStyle = '#1B2A4A';
     ctx.fillRect(0, 0, 512, 26);
-    // Gold crest dot + #10 badge on front center-chest region
+    // Gold AFA crest accent + #10 chest number
     ctx.fillStyle = '#D4AF37';
     ctx.beginPath();
     ctx.arc(312, 138, 12, 0, Math.PI * 2);
@@ -49,13 +63,68 @@ function createArgentinaJerseyTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Builds an authored matte-clay sculptural studio bust placeholder wearing an
- * Argentina #10 jersey with independent rotatable eyes (`eye_L`, `eye_R`)
- * so the user can preview the full 3D orbit, eye-tracking, and anatomical HUD immediately.
+ * Builds a sculpted 3D cerebral hemisphere with organic gyri ridges
+ * so the Left Brain (Research) and Right Brain (Projects & OSS) are clearly visible
+ * through the translucent frosted-glass cranium.
  */
-function createSculpturalPlaceholderBust(): {
+function createBrainHemisphere(
+  side: -1 | 1,
+  baseColor: number,
+  emissiveColor: number,
+  disposables: Array<{ dispose: () => void }>
+): { group: THREE.Group; mat: THREE.MeshStandardMaterial } {
+  const group = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({
+    color: baseColor,
+    emissive: emissiveColor,
+    emissiveIntensity: 0.24,
+    roughness: 0.42,
+    metalness: 0.08,
+  });
+  disposables.push(mat);
+
+  // Core cerebral lobe volume
+  const coreGeo = new THREE.SphereGeometry(0.145, 28, 22);
+  const core = new THREE.Mesh(coreGeo, mat);
+  core.scale.set(0.76, 0.88, 1.18);
+  core.position.set(side * 0.108, 0.54, 0.01);
+  group.add(core);
+  disposables.push(coreGeo);
+
+  // Sculpted cortical gyri folds wrapping the hemisphere
+  const foldSpecs: Array<[number, number, number, number, number, number, number]> = [
+    [side * 0.125, 0.62, 0.07, 0.052, 0.022, 0.4, 0.3],
+    [side * 0.145, 0.56, 0.02, 0.056, 0.021, 1.1, -0.4],
+    [side * 0.12, 0.59, -0.07, 0.052, 0.021, -0.6, 0.5],
+    [side * 0.135, 0.48, 0.06, 0.048, 0.019, 0.8, 0.2],
+    [side * 0.13, 0.49, -0.05, 0.05, 0.02, -0.9, -0.2],
+    [side * 0.075, 0.635, 0.01, 0.046, 0.019, 0.1, 1.2],
+  ];
+
+  for (const [x, y, z, r, tube, rx, ry] of foldSpecs) {
+    const foldGeo = new THREE.TorusGeometry(r, tube, 12, 24, Math.PI * 1.45);
+    const fold = new THREE.Mesh(foldGeo, mat);
+    fold.position.set(x, y, z);
+    fold.rotation.set(rx, ry, side * 0.35);
+    group.add(fold);
+    disposables.push(foldGeo);
+  }
+
+  return { group, mat };
+}
+
+/**
+ * Builds the designer-toy 3D bust featuring:
+ * - Translucent frosted-glass upper cranium revealing glowing 3D Left & Right Brain hemispheres
+ * - Sculpted Ears (Experience), Trackable Eyes (Life)
+ * - Argentina #10 striped football jersey
+ */
+function createTranslucentArtToyBust(): {
   group: THREE.Group;
   eyes: THREE.Object3D[];
+  leftBrainMat: THREE.MeshStandardMaterial;
+  rightBrainMat: THREE.MeshStandardMaterial;
+  craniumMat: THREE.MeshPhysicalMaterial;
   dispose: () => void;
 } {
   const group = new THREE.Group();
@@ -66,11 +135,20 @@ function createSculpturalPlaceholderBust(): {
     roughness: 0.72,
     metalness: 0.02,
   });
-  const clayHair = new THREE.MeshStandardMaterial({
-    color: 0x1d1f24,
-    roughness: 0.84,
-    metalness: 0.04,
+
+  // Translucent frosted crystal-resin upper skull dome (reveals 3D Left & Right Brain inside!)
+  const craniumMat = new THREE.MeshPhysicalMaterial({
+    color: 0xf4f1ea,
+    roughness: 0.14,
+    metalness: 0.02,
+    transmission: 0.76,
+    thickness: 0.45,
+    ior: 1.44,
+    transparent: true,
+    opacity: 0.56,
+    depthWrite: false,
   });
+
   const jerseyTex = createArgentinaJerseyTexture();
   const jerseyMat = new THREE.MeshStandardMaterial({
     map: jerseyTex,
@@ -91,8 +169,12 @@ function createSculpturalPlaceholderBust(): {
     color: 0x1e2024,
     roughness: 0.85,
   });
+  const earInnerMat = new THREE.MeshStandardMaterial({
+    color: 0xd6a687,
+    roughness: 0.78,
+  });
 
-  disposables.push(claySkin, clayHair, jerseyTex, jerseyMat, scleraMat, irisMat, browMat);
+  disposables.push(claySkin, craniumMat, jerseyTex, jerseyMat, scleraMat, irisMat, browMat, earInnerMat);
 
   // Torso / Shoulders in Argentina #10 jersey
   const torsoGeo = new THREE.CylinderGeometry(0.42, 0.62, 0.92, 48, 1);
@@ -100,12 +182,9 @@ function createSculpturalPlaceholderBust(): {
   torso.position.set(0, -0.58, -0.02);
   torso.scale.set(1.16, 1, 0.72);
   torso.rotation.y = -Math.PI * 0.5;
-  torso.castShadow = true;
-  torso.receiveShadow = true;
   group.add(torso);
   disposables.push(torsoGeo);
 
-  // Shoulder cap rounding
   const shoulderGeo = new THREE.SphereGeometry(0.46, 36, 24);
   const shoulders = new THREE.Mesh(shoulderGeo, jerseyMat);
   shoulders.position.set(0, -0.18, -0.02);
@@ -121,34 +200,71 @@ function createSculpturalPlaceholderBust(): {
   group.add(neck);
   disposables.push(neckGeo);
 
-  // Stylized Head
-  const headGeo = new THREE.SphereGeometry(0.38, 48, 40);
-  const head = new THREE.Mesh(headGeo, claySkin);
-  head.position.set(0, 0.36, 0.03);
-  head.scale.set(0.92, 1.08, 0.95);
-  head.castShadow = true;
-  head.receiveShadow = true;
-  group.add(head);
-  disposables.push(headGeo);
+  // Lower Face (opaque matte-clay jaw/cheeks/eyes zone up to brow line)
+  const lowerHeadGeo = new THREE.SphereGeometry(
+    0.38,
+    48,
+    36,
+    0,
+    Math.PI * 2,
+    Math.PI * 0.42,
+    Math.PI * 0.58
+  );
+  const lowerHead = new THREE.Mesh(lowerHeadGeo, claySkin);
+  lowerHead.position.set(0, 0.36, 0.03);
+  lowerHead.scale.set(0.92, 1.08, 0.95);
+  group.add(lowerHead);
+  disposables.push(lowerHeadGeo);
 
-  // Stylized Hair Cap
-  const hairGeo = new THREE.SphereGeometry(0.405, 44, 32, 0, Math.PI * 2, 0, Math.PI * 0.58);
-  const hair = new THREE.Mesh(hairGeo, clayHair);
-  hair.position.set(0, 0.41, 0.0);
-  hair.scale.set(0.95, 1.06, 0.99);
-  hair.rotation.x = -0.22;
-  group.add(hair);
-  disposables.push(hairGeo);
+  // Inner Cranial Base Rim (clean sculptural separation ring between clay face and crystal skull dome)
+  const rimGeo = new THREE.TorusGeometry(0.345, 0.012, 12, 48);
+  const rimMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.15 });
+  const rim = new THREE.Mesh(rimGeo, rimMat);
+  rim.position.set(0, 0.465, 0.03);
+  rim.rotation.x = Math.PI * 0.5;
+  rim.scale.set(0.92, 0.95, 1);
+  group.add(rim);
+  disposables.push(rimGeo, rimMat);
 
-  // Ears (Anatomical Anchor 01: Experience)
-  const earGeo = new THREE.SphereGeometry(0.082, 24, 20);
-  const earL = new THREE.Mesh(earGeo, claySkin);
-  earL.position.set(-0.355, 0.32, 0.0);
-  earL.scale.set(0.55, 1.15, 0.75);
-  const earR = earL.clone();
-  earR.position.x = 0.355;
-  group.add(earL, earR);
-  disposables.push(earGeo);
+  // Sculpted 3D Left Brain (Research — Analytical Cobalt) & Right Brain (Projects/OSS — Creative Coral/Teal)
+  const leftBrain = createBrainHemisphere(-1, 0x60a5fa, 0x1d4ed8, disposables);
+  const rightBrain = createBrainHemisphere(1, 0x34d399, 0x0f766e, disposables);
+  group.add(leftBrain.group, rightBrain.group);
+
+  // Translucent Frosted Glass Cranium Dome (rendered over the brains so you can see right through!)
+  const upperDomeGeo = new THREE.SphereGeometry(
+    0.388,
+    48,
+    32,
+    0,
+    Math.PI * 2,
+    0,
+    Math.PI * 0.46
+  );
+  const upperDome = new THREE.Mesh(upperDomeGeo, craniumMat);
+  upperDome.position.set(0, 0.36, 0.03);
+  upperDome.scale.set(0.93, 1.1, 0.96);
+  upperDome.renderOrder = 2;
+  group.add(upperDome);
+  disposables.push(upperDomeGeo);
+
+  // Sculpted Ears with inner helix detail (Anchor 01: Experience)
+  const earGeo = new THREE.SphereGeometry(0.084, 24, 20);
+  const earInnerGeo = new THREE.TorusGeometry(0.04, 0.012, 10, 20, Math.PI * 1.35);
+
+  const makeEar = (side: -1 | 1) => {
+    const earGrp = new THREE.Group();
+    const outer = new THREE.Mesh(earGeo, claySkin);
+    outer.scale.set(0.55, 1.18, 0.78);
+    const inner = new THREE.Mesh(earInnerGeo, earInnerMat);
+    inner.position.set(side * 0.025, 0, 0.01);
+    inner.rotation.y = side * Math.PI * 0.45;
+    earGrp.add(outer, inner);
+    earGrp.position.set(side * 0.355, 0.31, 0.0);
+    return earGrp;
+  };
+  group.add(makeEar(-1), makeEar(1));
+  disposables.push(earGeo, earInnerGeo);
 
   // Nose
   const noseGeo = new THREE.CapsuleGeometry(0.036, 0.07, 8, 16);
@@ -158,7 +274,7 @@ function createSculpturalPlaceholderBust(): {
   group.add(nose);
   disposables.push(noseGeo);
 
-  // Independent Trackable Eyes (Anatomical Anchor 04: Life)
+  // Independent Trackable Eyes (Anchor 04: Life)
   const eyeGeo = new THREE.SphereGeometry(0.056, 24, 20);
   const pupilGeo = new THREE.SphereGeometry(0.029, 20, 16);
   const catchGeo = new THREE.SphereGeometry(0.009, 10, 10);
@@ -187,15 +303,15 @@ function createSculpturalPlaceholderBust(): {
   // Eyebrows
   const browGeo = new THREE.CapsuleGeometry(0.016, 0.095, 6, 12);
   const browL = new THREE.Mesh(browGeo, browMat);
-  browL.position.set(-0.125, 0.46, 0.345);
+  browL.position.set(-0.125, 0.45, 0.345);
   browL.rotation.z = Math.PI * 0.5 + 0.08;
   const browR = new THREE.Mesh(browGeo, browMat);
-  browR.position.set(0.125, 0.46, 0.345);
+  browR.position.set(0.125, 0.45, 0.345);
   browR.rotation.z = Math.PI * 0.5 - 0.08;
   group.add(browL, browR);
   disposables.push(browGeo);
 
-  // Subtle smile arc
+  // Subtle confident smile
   const mouthGeo = new THREE.TorusGeometry(0.068, 0.012, 10, 24, Math.PI * 0.72);
   const mouthMat = new THREE.MeshStandardMaterial({ color: 0x9b5a4a, roughness: 0.65 });
   const mouth = new THREE.Mesh(mouthGeo, mouthMat);
@@ -208,11 +324,14 @@ function createSculpturalPlaceholderBust(): {
   return {
     group,
     eyes: [eyeL, eyeR],
+    leftBrainMat: leftBrain.mat,
+    rightBrainMat: rightBrain.mat,
+    craniumMat,
     dispose: () => disposables.forEach((d) => d.dispose()),
   };
 }
 
-function easeDwell(t: number, dwell = 0.28): number {
+function easeDwell(t: number, dwell = 0.26): number {
   const half = dwell * 0.5;
   if (t <= half) return 0;
   if (t >= 1 - half) return 1;
@@ -226,20 +345,21 @@ export default function Home3DStage({ locale }: Props) {
   const trackRef = useRef<HTMLDivElement | null>(null);
 
   const [activeIdx, setActiveIdx] = useState(0);
+  const [hoveredHotspot, setHoveredHotspot] = useState<string | null>(null);
   const [loadingPct, setLoadingPct] = useState(100);
   const [isLoaded, setIsLoaded] = useState(false);
   const [usingPlaceholder, setUsingPlaceholder] = useState(true);
   const [paused, setPaused] = useState(false);
-  const [reticlePos, setReticlePos] = useState<{ x: number; y: number; visible: boolean }>({
-    x: 50,
-    y: 50,
-    visible: false,
-  });
+  const [hotspots2D, setHotspots2D] = useState<ProjectedHotspot[]>([]);
 
   const pausedRef = useRef(false);
+  const hoveredRef = useRef<string | null>(null);
   useEffect(() => {
     pausedRef.current = paused;
   }, [paused]);
+  useEffect(() => {
+    hoveredRef.current = hoveredHotspot;
+  }, [hoveredHotspot]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -273,12 +393,11 @@ export default function Home3DStage({ locale }: Props) {
 
     const scene = new THREE.Scene();
 
-    // Studio RoomEnvironment IBL for realistic matte-clay / PBR shading
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environment = envTex;
 
-    // Warm sage-stone editorial sphere backdrop
+    // Warm studio sage-to-linen radial backdrop
     const bgGeo = new THREE.SphereGeometry(24, 32, 24);
     const bgMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
@@ -308,22 +427,20 @@ export default function Home3DStage({ locale }: Props) {
         }
       `,
     });
-    const bgSphere = new THREE.Mesh(bgGeo, bgMat);
-    scene.add(bgSphere);
+    scene.add(new THREE.Mesh(bgGeo, bgMat));
 
-    // Studio three-point lighting
-    const hemi = new THREE.HemisphereLight(0xfff9ee, 0x7b867d, 0.85);
+    const hemi = new THREE.HemisphereLight(0xfff9ee, 0x7b867d, 0.9);
     scene.add(hemi);
 
     const keyLight = new THREE.DirectionalLight(0xfff4e0, 1.55);
     keyLight.position.set(2.8, 3.6, 4.2);
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0xcbe0ff, 0.62);
+    const fillLight = new THREE.DirectionalLight(0xcbe0ff, 0.65);
     fillLight.position.set(-3.2, 1.4, 2.2);
     scene.add(fillLight);
 
-    const rimLight = new THREE.DirectionalLight(0xffe7c4, 0.55);
+    const rimLight = new THREE.DirectionalLight(0xffe7c4, 0.6);
     rimLight.position.set(0.2, 2.5, -3.2);
     scene.add(rimLight);
 
@@ -334,22 +451,21 @@ export default function Home3DStage({ locale }: Props) {
       60
     );
 
-    // Model state
-    let subjectRoot = new THREE.Group();
+    const subjectRoot = new THREE.Group();
     scene.add(subjectRoot);
-    let placeholderCleanup: (() => void) | null = null;
-    let trackedEyes: THREE.Object3D[] = [];
+
+    const placeholder = createTranslucentArtToyBust();
+    subjectRoot.add(placeholder.group);
+    let placeholderCleanup: (() => void) | null = placeholder.dispose;
+    let trackedEyes: THREE.Object3D[] = placeholder.eyes;
+    let leftBrainMat: THREE.MeshStandardMaterial | null = placeholder.leftBrainMat;
+    let rightBrainMat: THREE.MeshStandardMaterial | null = placeholder.rightBrainMat;
+    let customHeadMats: THREE.MeshStandardMaterial[] = [];
     let bakedMixer: THREE.AnimationMixer | null = null;
     let bakedCamera: THREE.PerspectiveCamera | null = null;
     let bakedDuration = 0;
 
-    // Mount sculptural placeholder immediately so first paint is never empty
-    const placeholder = createSculpturalPlaceholderBust();
-    subjectRoot.add(placeholder.group);
-    trackedEyes = placeholder.eyes;
-    placeholderCleanup = placeholder.dispose;
-
-    // Check manifest.json for custom `me.glb` (zero 404 console noise when not yet provided)
+    // Optional drop-in loader for `public/models/me.glb` (and optional `brain.glb`)
     (async () => {
       try {
         const res = await fetch('/models/manifest.json', { cache: 'no-cache' });
@@ -357,7 +473,11 @@ export default function Home3DStage({ locale }: Props) {
           setIsLoaded(true);
           return;
         }
-        const manifest = (await res.json()) as { model?: string | null };
+        const manifest = (await res.json()) as {
+          model?: string | null;
+          brainModel?: string | null;
+          translucentHeadOnBrainFocus?: boolean;
+        };
         if (!manifest?.model) {
           setIsLoaded(true);
           return;
@@ -370,10 +490,11 @@ export default function Home3DStage({ locale }: Props) {
           (gltf) => {
             if (disposed) return;
 
-            // Replace placeholder with user's real 3D model
             subjectRoot.clear();
             placeholderCleanup?.();
             placeholderCleanup = null;
+            leftBrainMat = null;
+            rightBrainMat = null;
 
             const model = gltf.scene;
             const box = new THREE.Box3().setFromObject(model);
@@ -386,16 +507,33 @@ export default function Home3DStage({ locale }: Props) {
             model.position.set(-center.x * scale, -center.y * scale + 0.05, -center.z * scale);
             subjectRoot.add(model);
 
-            // Auto-detect trackable eye meshes (`/eye/i`)
             const detectedEyes: THREE.Object3D[] = [];
+            const headMats: THREE.MeshStandardMaterial[] = [];
             model.traverse((obj) => {
               if (/eye/i.test(obj.name) && obj.type !== 'Bone') {
                 detectedEyes.push(obj);
               }
+              if ((obj as THREE.Mesh).isMesh && manifest.translucentHeadOnBrainFocus) {
+                const m = (obj as THREE.Mesh).material;
+                if (m && !Array.isArray(m) && (m as THREE.MeshStandardMaterial).isMeshStandardMaterial) {
+                  headMats.push(m as THREE.MeshStandardMaterial);
+                }
+              }
             });
             trackedEyes = detectedEyes;
+            customHeadMats = headMats;
 
-            // Auto-detect baked CameraAction if exported from Blender / intro3d.com
+            // Mount sculpted 3D Left & Right Brain inside the user's bust if no separate brain.glb is supplied
+            if (!manifest.brainModel) {
+              const brainDisposables: Array<{ dispose: () => void }> = [];
+              const lb = createBrainHemisphere(-1, 0x60a5fa, 0x1d4ed8, brainDisposables);
+              const rb = createBrainHemisphere(1, 0x34d399, 0x0f766e, brainDisposables);
+              subjectRoot.add(lb.group, rb.group);
+              leftBrainMat = lb.mat;
+              rightBrainMat = rb.mat;
+              placeholderCleanup = () => brainDisposables.forEach((d) => d.dispose());
+            }
+
             if (gltf.cameras?.length > 0 && gltf.animations?.length > 0) {
               const camClip =
                 gltf.animations.find((a) => /camera/i.test(a.name)) || gltf.animations[0];
@@ -417,16 +555,13 @@ export default function Home3DStage({ locale }: Props) {
               setLoadingPct(Math.min(99, Math.round((progress.loaded / progress.total) * 100)));
             }
           },
-          () => {
-            setIsLoaded(true);
-          }
+          () => setIsLoaded(true)
         );
       } catch {
         setIsLoaded(true);
       }
     })();
 
-    // Pointer & scroll state
     const pointerTarget = { x: 0, y: 0 };
     const pointerSmooth = { x: 0, y: 0 };
     const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
@@ -473,14 +608,13 @@ export default function Home3DStage({ locale }: Props) {
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize);
 
-    // Pre-allocated math objects (zero per-frame GC churn)
     const camPos = new THREE.Vector3();
     const lookTarget = new THREE.Vector3();
     const posA = new THREE.Vector3();
     const posB = new THREE.Vector3();
     const lookA = new THREE.Vector3();
     const lookB = new THREE.Vector3();
-    const anchorVec = new THREE.Vector3();
+    const projVec = new THREE.Vector3();
     const eyeTarget = new THREE.Vector3();
     const tempQuat = new THREE.Quaternion();
     const tempMatrix = new THREE.Matrix4();
@@ -488,7 +622,7 @@ export default function Home3DStage({ locale }: Props) {
 
     let lastTs = performance.now();
     let elapsed = 0;
-    let reticleTick = 0;
+    let hotspotTick = 0;
 
     const animate = (ts: number) => {
       if (disposed) return;
@@ -526,14 +660,12 @@ export default function Home3DStage({ locale }: Props) {
           camPos.lerpVectors(posA, posB, localT);
           lookTarget.lerpVectors(lookA, lookB, localT);
 
-          // Mobile pullback so 3D portrait stays cleanly framed above bottom text card
           if (isMobile) {
             camPos.sub(lookTarget).multiplyScalar(1.26).add(lookTarget);
-            camPos.y -= 0.08;
+            camPos.y -= 0.06;
             lookTarget.y -= 0.14;
           }
 
-          // Subtle cursor orbital parallax (max ~4 deg)
           if (!reducedMotion && !isCoarsePointer) {
             const offset = camPos.clone().sub(lookTarget);
             const rotY = -pointerSmooth.x * 0.075;
@@ -549,15 +681,39 @@ export default function Home3DStage({ locale }: Props) {
           camera.lookAt(lookTarget);
         }
 
-        // Subtle organic idle breathing on bust
         if (!reducedMotion) {
           subjectRoot.position.y = Math.sin(elapsed * 1.45) * 0.014;
           subjectRoot.rotation.y = Math.sin(elapsed * 0.65) * 0.025;
         }
 
-        // 3D Eye-tracking (automatically works on placeholder eyes AND Blender `/eye/i` meshes)
+        // Dynamic Left/Right Brain illumination when active or hovered
+        const activeId = HOME_3D_CHAPTERS[lastActiveIdx]?.id;
+        const hov = hoveredRef.current;
+        if (leftBrainMat) {
+          const targetEmissive = activeId === 'research' || hov === 'research' ? 0.85 : 0.22;
+          leftBrainMat.emissiveIntensity += (targetEmissive - leftBrainMat.emissiveIntensity) * 0.12;
+        }
+        if (rightBrainMat) {
+          const targetEmissive = activeId === 'projects' || hov === 'projects' ? 0.85 : 0.22;
+          rightBrainMat.emissiveIntensity += (targetEmissive - rightBrainMat.emissiveIntensity) * 0.12;
+        }
+        // Smooth X-ray translucency on custom opaque `me.glb` when focusing on Left/Right Brain
+        if (customHeadMats.length > 0) {
+          const wantXray =
+            activeId === 'research' ||
+            activeId === 'projects' ||
+            hov === 'research' ||
+            hov === 'projects';
+          const targetOp = wantXray ? 0.36 : 1.0;
+          for (const m of customHeadMats) {
+            m.transparent = targetOp < 0.99;
+            m.opacity += (targetOp - m.opacity) * 0.1;
+          }
+        }
+
+        // 3D Eye-tracking
         if (!reducedMotion && !isCoarsePointer && trackedEyes.length > 0 && window.innerWidth > 640) {
-          eyeTarget.set(pointerSmooth.x * 1.15, 0.36 + pointerSmooth.y * 0.65, 2.2);
+          eyeTarget.set(pointerSmooth.x * 1.15, 0.37 + pointerSmooth.y * 0.65, 2.2);
           for (const eye of trackedEyes) {
             const worldPos = new THREE.Vector3();
             eye.getWorldPosition(worldPos);
@@ -569,22 +725,28 @@ export default function Home3DStage({ locale }: Props) {
 
         renderer.render(scene, camera);
 
-        // Update 2D projected anatomical HUD reticle (~20fps for lightweight React updates)
-        reticleTick++;
-        if (reticleTick % 3 === 0) {
-          const activeCh = HOME_3D_CHAPTERS[lastActiveIdx];
-          if (activeCh && activeCh.id !== 'hero') {
-            anchorVec.set(...activeCh.reticleAnchor).project(camera);
-            const rx = (anchorVec.x * 0.5 + 0.5) * 100;
-            const ry = (-anchorVec.y * 0.5 + 0.5) * 100;
-            setReticlePos({
-              x: Math.max(12, Math.min(88, rx)),
-              y: Math.max(14, Math.min(84, ry)),
-              visible: anchorVec.z < 1,
-            });
-          } else {
-            setReticlePos((prev) => (prev.visible ? { ...prev, visible: false } : prev));
-          }
+        // Project all 4 clickable white pulsing organ hotspots onto 2D viewport coordinates (~20fps)
+        hotspotTick++;
+        if (hotspotTick % 3 === 1) {
+          subjectRoot.updateMatrixWorld(true);
+          const projected: ProjectedHotspot[] = ORGAN_HOTSPOTS.map((hs) => {
+            projVec.set(...hs.anchor3D).applyMatrix4(subjectRoot.matrixWorld).project(camera);
+            const x = (projVec.x * 0.5 + 0.5) * 100;
+            const y = (-projVec.y * 0.5 + 0.5) * 100;
+            const inFront = projVec.z > -1 && projVec.z < 1;
+            const inBounds = x >= 4 && x <= 96 && y >= 6 && y <= 94;
+            return {
+              id: hs.id,
+              x,
+              y,
+              visible: inFront && inBounds,
+              organLabel: hs.organLabel[locale],
+              pageLabel: hs.pageLabel[locale],
+              href: localizePath(hs.href, locale),
+              accent: hs.accent,
+            };
+          });
+          setHotspots2D(projected);
         }
       }
 
@@ -593,7 +755,6 @@ export default function Home3DStage({ locale }: Props) {
       }
     };
 
-    // Draw initial frame immediately
     animate(performance.now());
     if (!reducedMotion) {
       rafId = requestAnimationFrame(animate);
@@ -615,7 +776,7 @@ export default function Home3DStage({ locale }: Props) {
         container.removeChild(renderer.domElement);
       }
     };
-  }, []);
+  }, [locale]);
 
   const scrollToChapter = (id: Home3DChapter['id']) => {
     document.getElementById(`chapter-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -626,7 +787,7 @@ export default function Home3DStage({ locale }: Props) {
   return (
     <div ref={trackRef} className="relative w-full">
       {/* =================================================================
-          FIXED FULLSCREEN 3D PORTRAIT STAGE
+          STICKY FULLSCREEN 3D PORTRAIT STAGE + CLICKABLE WHITE ORGAN DOTS
          ================================================================= */}
       <div className="sticky top-16 h-[calc(100vh-4rem)] w-full overflow-hidden">
         <div
@@ -634,70 +795,120 @@ export default function Home3DStage({ locale }: Props) {
           className="absolute inset-0 w-full h-full"
           aria-label={
             isZh
-              ? '松鹤猫院 3D 个人形象互动舞台'
-              : 'Interactive 3D portrait narrative stage for 松鹤猫院 / ZXJC'
+              ? '松鹤猫院 3D 透明颅顶与器官交互舞台'
+              : 'Interactive 3D translucent cranium portrait stage for 松鹤猫院 / ZXJC'
           }
         />
 
-        {/* Subtle editorial HUD chrome corners */}
-        <div className="pointer-events-none absolute inset-4 sm:inset-6 flex flex-col justify-between z-10 font-mono text-[0.68rem] tracking-[0.14em] uppercase text-[#141517]/70">
+        {/* Clickable White Pulsing Hotspot Circles on 3D Organs (Ear / Left Brain / Right Brain / Eyes) */}
+        <div className="pointer-events-none absolute inset-0 z-20">
+          {hotspots2D.map((hs) => {
+            if (!hs.visible) return null;
+            const isActive = activeChapter.id === hs.id || hoveredHotspot === hs.id;
+            return (
+              <a
+                key={hs.id}
+                href={hs.href}
+                onMouseEnter={() => setHoveredHotspot(hs.id)}
+                onMouseLeave={() => setHoveredHotspot(null)}
+                onFocus={() => setHoveredHotspot(hs.id)}
+                onBlur={() => setHoveredHotspot(null)}
+                aria-label={`${hs.organLabel} — ${hs.pageLabel}`}
+                style={{
+                  left: `${hs.x}%`,
+                  top: `${hs.y}%`,
+                  transform: 'translate(-50%, -50%)',
+                }}
+                className="pointer-events-auto group absolute flex items-center justify-center focus-visible:outline-none"
+              >
+                {/* Pulsing White Outer Ring */}
+                <span
+                  aria-hidden="true"
+                  className={`absolute w-8 h-8 rounded-full border border-white/80 transition-transform duration-300 ${
+                    isActive ? 'scale-125 opacity-95 animate-ping' : 'scale-100 opacity-60 group-hover:scale-125'
+                  }`}
+                />
+                {/* Crisp White Circle Indicator */}
+                <span
+                  aria-hidden="true"
+                  className={`relative flex items-center justify-center rounded-full border-2 border-white bg-white/25 backdrop-blur-[2px] shadow-[0_0_16px_rgba(255,255,255,0.75)] transition-all duration-200 ${
+                    isActive ? 'w-5 h-5 scale-110' : 'w-4 h-4 group-hover:w-5 group-hover:h-5'
+                  }`}
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                </span>
+
+                {/* Floating Label Tooltip (shown on hover/focus or when chapter is active) */}
+                <span
+                  className={`pointer-events-none absolute left-full ml-3 whitespace-nowrap rounded-full px-3 py-1 font-mono text-[0.68rem] tracking-[0.06em] shadow-md border transition-all duration-200 ${
+                    isActive
+                      ? 'opacity-100 translate-x-0 bg-[#141517]/88 text-[#F5F3EE] border-white/25'
+                      : 'opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 bg-[#141517]/88 text-[#F5F3EE] border-white/25'
+                  }`}
+                >
+                  <span className="font-semibold">{hs.organLabel}</span>
+                  <span className="mx-1.5 opacity-45">·</span>
+                  <span className="text-sky-300">{hs.pageLabel} ↗</span>
+                </span>
+              </a>
+            );
+          })}
+
+          {/* Reserved decorative social stickers (Douyin / Bilibili / YouTube) */}
+          {SOCIAL_STICKERS.map((st) => (
+            <a
+              key={st.id}
+              href={st.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="pointer-events-auto hidden"
+            >
+              {st.label[locale]}
+            </a>
+          ))}
+        </div>
+
+        {/* Subtle Editorial HUD Chrome Corners */}
+        <div className="pointer-events-none absolute inset-4 sm:inset-6 flex flex-col justify-between z-10 font-mono text-[0.68rem] tracking-[0.14em] uppercase text-[#141517]/75">
           <div className="flex items-start justify-between gap-4">
-            <div className="flex items-center gap-2 bg-[#F5F3EE]/70 backdrop-blur-sm px-2.5 py-1 rounded-full border border-black/10">
-              <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: activeChapter.accent }} />
+            <div className="flex items-center gap-2 bg-[#F5F3EE]/75 backdrop-blur-sm px-2.5 py-1 rounded-full border border-black/10">
+              <span
+                className="w-1.5 h-1.5 rounded-full"
+                style={{ backgroundColor: activeChapter.accent }}
+              />
               <span>{activeChapter.anatomicalCode}</span>
             </div>
 
-            <div className="hidden sm:flex items-center gap-2 bg-[#F5F3EE]/70 backdrop-blur-sm px-2.5 py-1 rounded-full border border-black/10">
-              <span>{usingPlaceholder ? (isZh ? '3D 预览人偶 · 待替换为 me.glb' : '3D Preview Bust · Ready for me.glb') : '3D PORTRAIT · LIVE'}</span>
+            <div className="hidden sm:flex items-center gap-2 bg-[#F5F3EE]/75 backdrop-blur-sm px-2.5 py-1 rounded-full border border-black/10">
+              <span>
+                {usingPlaceholder
+                  ? isZh
+                    ? '透明脑壳 3D 预览 · 支持替换为 me.glb'
+                    : 'Translucent 3D Preview · Ready for me.glb'
+                  : '3D PORTRAIT · LIVE'}
+              </span>
             </div>
           </div>
 
           <div className="flex items-end justify-between gap-4">
-            <span className="hidden sm:inline-block bg-[#F5F3EE]/70 backdrop-blur-sm px-2.5 py-1 rounded-full border border-black/10">
-              {isZh ? '松鹤猫院 · ZXJC · 北京' : '松鹤猫院 · ZXJC · BEIJING'}
+            <span className="hidden sm:inline-block bg-[#F5F3EE]/75 backdrop-blur-sm px-2.5 py-1 rounded-full border border-black/10">
+              {isZh ? '点击白色圆点直达各页 · 滚动沿轴体漫游' : 'Click white dots to jump · Scroll along axis'}
             </span>
             <button
               type="button"
               onClick={() => setPaused((p) => !p)}
               aria-pressed={paused}
-              className="pointer-events-auto cursor-pointer bg-[#F5F3EE]/88 hover:bg-white px-3 py-1 rounded-full border border-black/15 text-[#141517] transition-colors"
+              className="pointer-events-auto cursor-pointer bg-[#F5F3EE]/90 hover:bg-white px-3 py-1 rounded-full border border-black/15 text-[#141517] transition-colors"
             >
               {paused ? (isZh ? '继续动效' : 'Resume') : isZh ? '暂停动效' : 'Pause'}
             </button>
           </div>
         </div>
 
-        {/* Dynamic Projected 3D Anatomical Reticle Callout */}
-        {reticlePos.visible && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute z-10 hidden md:flex items-center gap-2 transition-[left,top] duration-150 ease-out"
-            style={{
-              left: `${reticlePos.x}%`,
-              top: `${reticlePos.y}%`,
-              transform: 'translate(-12px, -50%)',
-            }}
-          >
-            <span
-              className="w-6 h-6 rounded-full border-2 flex items-center justify-center bg-white/25 backdrop-blur-[2px]"
-              style={{ borderColor: activeChapter.accent }}
-            >
-              <span
-                className="w-1.5 h-1.5 rounded-full"
-                style={{ backgroundColor: activeChapter.accent }}
-              />
-            </span>
-            <span className="w-10 h-px bg-[#141517]/55" />
-            <span className="font-mono text-[0.68rem] tracking-[0.12em] uppercase px-2.5 py-1 rounded bg-[#141517]/82 text-[#F5F3EE] whitespace-nowrap shadow-sm">
-              {activeChapter.organTag[locale]}
-            </span>
-          </div>
-        )}
-
-        {/* Right-edge Chapter Rail */}
+        {/* Right-edge Vertical Timeline Spine Navigation */}
         <nav
-          aria-label={isZh ? '3D 章节跳转' : '3D chapter navigation'}
-          className="hidden md:flex flex-col gap-2.5 absolute right-6 top-1/2 -translate-y-1/2 z-20"
+          aria-label={isZh ? '3D 轴体章节导航' : '3D timeline axis navigation'}
+          className="hidden md:flex flex-col items-end gap-3 absolute right-6 top-1/2 -translate-y-1/2 z-20"
         >
           {HOME_3D_CHAPTERS.map((ch, idx) => {
             const active = idx === activeIdx;
@@ -710,7 +921,7 @@ export default function Home3DStage({ locale }: Props) {
                 aria-current={active ? 'step' : undefined}
               >
                 <span
-                  className={`transition-opacity px-2 py-0.5 rounded bg-[#F5F3EE]/85 border border-black/10 text-[#141517] ${
+                  className={`transition-opacity px-2 py-0.5 rounded bg-[#F5F3EE]/88 border border-black/10 text-[#141517] ${
                     active ? 'opacity-100 font-semibold' : 'opacity-0 group-hover:opacity-100'
                   }`}
                 >
@@ -718,7 +929,9 @@ export default function Home3DStage({ locale }: Props) {
                 </span>
                 <span
                   className={`block rounded-full transition-all ${
-                    active ? 'w-3 h-3 bg-[#141517]' : 'w-2 h-2 bg-[#141517]/35 group-hover:bg-[#141517]/70'
+                    active
+                      ? 'w-3 h-3 bg-[#141517] ring-4 ring-white/60'
+                      : 'w-2 h-2 bg-[#141517]/35 group-hover:bg-[#141517]/75'
                   }`}
                 />
               </button>
@@ -736,7 +949,7 @@ export default function Home3DStage({ locale }: Props) {
       </div>
 
       {/* =================================================================
-          SCROLLABLE NARRATIVE CHAPTERS OVER THE STICKY 3D STAGE
+          SCROLLABLE TIMELINE AXIS OVERLAY (轴体简介)
          ================================================================= */}
       <div className="relative z-10 -mt-[calc(100vh-4rem)] pointer-events-none">
         {HOME_3D_CHAPTERS.map((ch, idx) => {
@@ -747,8 +960,8 @@ export default function Home3DStage({ locale }: Props) {
                 id={`chapter-${ch.id}`}
                 className="min-h-[calc(100vh-4rem)] flex flex-col justify-end pb-12 sm:pb-16 px-4 sm:px-8"
               >
-                <div className="studio-shell flex flex-col items-center text-center space-y-4 pointer-events-auto">
-                  <div className="max-w-2xl rounded-3xl bg-[#F5F3EE]/82 backdrop-blur-md border border-black/12 px-6 py-6 sm:px-9 sm:py-7 shadow-[0_20px_50px_-24px_rgba(20,21,23,0.28)] space-y-3">
+                <div className="studio-shell flex flex-col items-center text-center pointer-events-auto">
+                  <div className="max-w-2xl rounded-3xl bg-[#F5F3EE]/82 backdrop-blur-md border border-black/12 px-6 py-5 sm:px-9 sm:py-6 shadow-[0_20px_50px_-24px_rgba(20,21,23,0.28)] space-y-2.5">
                     <p className="font-mono text-[0.7rem] tracking-[0.16em] uppercase text-[#5C5F66]">
                       བཀྲ་ཤིས་བདེ་ལེགས · {ch.organTag[locale]}
                     </p>
@@ -756,25 +969,25 @@ export default function Home3DStage({ locale }: Props) {
                       {ch.title[locale]}
                       <span className="italic text-[#C84B31] text-[0.55em] ml-3">/ ZXJC</span>
                     </h1>
-                    <p className="text-sm sm:text-base font-medium text-[#141517]">
+                    <p className="text-sm sm:text-[0.95rem] font-medium text-[#141517]">
                       {ch.subtitle[locale]}
                     </p>
                     <p className="text-xs sm:text-sm text-[#4A4E57] leading-relaxed">
                       {ch.summary[locale]}
                     </p>
-                    <div className="pt-2 flex flex-wrap items-center justify-center gap-2.5">
+                    <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
                       <button
                         type="button"
                         onClick={() => scrollToChapter('experience')}
-                        className="cursor-pointer inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#141517] text-[#F5F3EE] text-xs font-mono tracking-[0.08em] hover:bg-[#C84B31] transition-colors"
+                        className="cursor-pointer inline-flex items-center gap-2 px-5 py-2 rounded-full bg-[#141517] text-[#F5F3EE] text-xs font-mono tracking-[0.08em] hover:bg-[#C84B31] transition-colors"
                       >
-                        <span>{isZh ? '向下滚动开始漫游 ↓' : 'Scroll to Explore ↓'}</span>
+                        <span>{isZh ? '沿轴体向下漫游 ↓' : 'Scroll Timeline Axis ↓'}</span>
                       </button>
                       <a
                         href={localizePath('/projects/', locale)}
-                        className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-black/15 bg-white/80 text-[#141517] text-xs font-mono hover:border-[#141517] transition-colors"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-black/15 bg-white/80 text-[#141517] text-xs font-mono hover:border-[#141517] transition-colors"
                       >
-                        <span>{isZh ? '直接看项目 →' : 'Projects →'}</span>
+                        <span>{isZh ? '精选作品 →' : 'Projects →'}</span>
                       </a>
                     </div>
                   </div>
@@ -783,75 +996,85 @@ export default function Home3DStage({ locale }: Props) {
             );
           }
 
-          // Alternate card placement left/right on desktop so 3D bust stays clearly visible
           const alignRight = idx % 2 === 1;
 
           return (
             <section
               key={ch.id}
               id={`chapter-${ch.id}`}
-              className="min-h-[92vh] flex items-end md:items-center py-14 px-4 sm:px-8"
+              className="min-h-[90vh] flex items-end md:items-center py-14 px-4 sm:px-8"
             >
               <div
-                className={`studio-shell flex ${
-                  alignRight ? 'justify-end' : 'justify-start'
-                }`}
+                className={`studio-shell flex ${alignRight ? 'justify-end' : 'justify-start'}`}
               >
-                <article className="pointer-events-auto w-full max-w-lg rounded-3xl bg-[#F5F3EE]/88 backdrop-blur-md border border-black/12 p-6 sm:p-8 shadow-[0_24px_60px_-24px_rgba(20,21,23,0.3)] space-y-5">
-                  <div className="flex items-center justify-between gap-2 font-mono text-xs">
-                    <span
-                      className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-white"
-                      style={{ backgroundColor: ch.accent }}
-                    >
-                      <span>{ch.index}</span>
-                      <span>{ch.organTag[locale]}</span>
-                    </span>
-                    <span className="text-[#62666F]">{ch.anatomicalCode.split('//')[0]}</span>
-                  </div>
+                {/* Vertical Spine Axis + Narrative Card */}
+                <div className="pointer-events-auto relative pl-6 sm:pl-8 w-full max-w-lg">
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-1.5 top-2 bottom-2 w-px bg-gradient-to-b from-transparent via-[#141517]/35 to-transparent"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-0 top-8 w-3.5 h-3.5 rounded-full border-2 border-white shadow-sm"
+                    style={{ backgroundColor: ch.accent }}
+                  />
 
-                  <div className="space-y-2">
-                    <h2 className="display-serif text-3xl sm:text-4xl text-[#141517] leading-tight">
-                      {ch.title[locale]}
-                    </h2>
-                    <p className="text-sm font-medium text-[#2E323A]">{ch.subtitle[locale]}</p>
-                    <p className="text-sm text-[#525660] leading-relaxed">{ch.summary[locale]}</p>
-                  </div>
-
-                  {ch.bullets.length > 0 && (
-                    <ul className="space-y-2.5 pt-2 border-t border-black/10">
-                      {ch.bullets.map((b, i) => (
-                        <li key={i} className="text-xs sm:text-sm flex flex-col gap-0.5">
-                          <span className="font-mono text-[0.68rem] uppercase tracking-[0.1em] text-[#62666F]">
-                            {b.label[locale]}
-                          </span>
-                          {b.href ? (
-                            <a
-                              href={b.external ? b.href : localizePath(b.href, locale)}
-                              target={b.external ? '_blank' : undefined}
-                              rel={b.external ? 'noopener noreferrer' : undefined}
-                              className="text-[#141517] font-medium hover:text-[#C84B31] underline decoration-black/25 underline-offset-4 transition-colors"
-                            >
-                              {b.value[locale]} {b.external ? '↗' : '→'}
-                            </a>
-                          ) : (
-                            <span className="text-[#141517] font-medium">{b.value[locale]}</span>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-
-                  {ch.cta && (
-                    <div className="pt-2">
-                      <a
-                        href={localizePath(ch.cta.href, locale)}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#141517] text-[#F5F3EE] text-xs font-mono tracking-[0.06em] hover:bg-[#C84B31] transition-colors"
+                  <article className="rounded-3xl bg-[#F5F3EE]/88 backdrop-blur-md border border-black/12 p-6 sm:p-8 shadow-[0_24px_60px_-24px_rgba(20,21,23,0.3)] space-y-4">
+                    <div className="flex items-center justify-between gap-2 font-mono text-xs">
+                      <span
+                        className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-white"
+                        style={{ backgroundColor: ch.accent }}
                       >
-                        <span>{ch.cta.label[locale]}</span>
-                      </a>
+                        <span>{ch.index}</span>
+                        <span>{ch.organTag[locale]}</span>
+                      </span>
+                      <span className="text-[#62666F]">{ch.anatomicalCode.split('//')[0]}</span>
                     </div>
-                  )}
-                </article>
+
+                    <div className="space-y-2">
+                      <h2 className="display-serif text-3xl sm:text-4xl text-[#141517] leading-tight">
+                        {ch.title[locale]}
+                      </h2>
+                      <p className="text-sm font-medium text-[#2E323A]">{ch.subtitle[locale]}</p>
+                      <p className="text-sm text-[#525660] leading-relaxed">{ch.summary[locale]}</p>
+                    </div>
+
+                    {ch.bullets.length > 0 && (
+                      <ul className="space-y-2.5 pt-2 border-t border-black/10">
+                        {ch.bullets.map((b, i) => (
+                          <li key={i} className="text-xs sm:text-sm flex flex-col gap-0.5">
+                            <span className="font-mono text-[0.68rem] uppercase tracking-[0.1em] text-[#62666F]">
+                              {b.label[locale]}
+                            </span>
+                            {b.href ? (
+                              <a
+                                href={b.external ? b.href : localizePath(b.href, locale)}
+                                target={b.external ? '_blank' : undefined}
+                                rel={b.external ? 'noopener noreferrer' : undefined}
+                                className="text-[#141517] font-medium hover:text-[#C84B31] underline decoration-black/25 underline-offset-4 transition-colors"
+                              >
+                                {b.value[locale]} {b.external ? '↗' : '→'}
+                              </a>
+                            ) : (
+                              <span className="text-[#141517] font-medium">{b.value[locale]}</span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
+                    {ch.cta && (
+                      <div className="pt-2">
+                        <a
+                          href={localizePath(ch.cta.href, locale)}
+                          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#141517] text-[#F5F3EE] text-xs font-mono tracking-[0.06em] hover:bg-[#C84B31] transition-colors"
+                        >
+                          <span>{ch.cta.label[locale]}</span>
+                        </a>
+                      </div>
+                    )}
+                  </article>
+                </div>
               </div>
             </section>
           );

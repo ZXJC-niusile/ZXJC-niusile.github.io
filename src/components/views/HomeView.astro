@@ -3,7 +3,10 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import Home3DStage from '../home/Home3DStage';
 import { SITE_PROFILE } from '../../data/profile';
 import { HOME_PROJECTS } from '../../data/projects';
-import { getRepoMeta } from '../../data/github';
+import { PUBLISHED_PUBLICATIONS } from '../../data/publications';
+import { GITHUB_SNAPSHOT, getRepoMeta } from '../../data/github';
+import { CURATED_CONTRIBUTIONS } from '../../data/contributions';
+import { LIFE_DATA } from '../../data/life';
 import { localizePath, type Locale } from '../../i18n/ui';
 
 interface Props {
@@ -17,6 +20,11 @@ const title = isZh
   ? '松鹤猫院 · ZXJC — 3D 个人数字空间'
   : '松鹤猫院 · ZXJC — Interactive 3D Personal Digital Space';
 const description = SITE_PROFILE.heroIntro[locale];
+
+const pStartMllm = HOME_PROJECTS[0];
+const mllmMeta = getRepoMeta(pStartMllm.repoFullName);
+const primaryPaper = PUBLISHED_PUBLICATIONS[0];
+const summary = GITHUB_SNAPSHOT.summary;
 ---
 
 <BaseLayout
@@ -26,80 +34,218 @@ const description = SITE_PROFILE.heroIntro[locale];
   surface="studio"
   disableParticles={true}
 >
-  <!-- Interactive 3D Portrait Narrative Stage (Hero + Ear / Left Cortex / Right Cortex / Eyes) -->
+  <!-- Interactive 3D Translucent Cranium & Organ Hotspot Stage -->
   <Home3DStage client:load locale={locale} />
 
   <!-- =======================================================================
-       WORKS & CONNECT CLOSING BAND (CLEAN TRANSITION OUT OF 3D STAGE)
+       BOTTOM PANORAMA: REPRESENTATIVE HIGHLIGHTS FROM EVERY SECTION
        ======================================================================= -->
-  <section class="relative z-20 bg-[var(--bg)] border-t border-[var(--hairline-strong)] py-20 md:py-24">
-    <div class="studio-shell space-y-12">
+  <section class="relative z-20 bg-[var(--bg)] border-t border-[var(--hairline-strong)] py-20 md:py-28">
+    <div class="studio-shell space-y-14">
+      <!-- Header -->
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div class="space-y-2">
-          <p class="eyebrow">05 // {isZh ? '精选开源作品直达' : 'SELECTED OPEN-SOURCE WORKS'}</p>
+          <p class="eyebrow">SITE PANORAMA // {isZh ? '全站精选代表作一览' : 'REPRESENTATIVE HIGHLIGHTS'}</p>
           <h2 class="display-serif text-4xl md:text-5xl text-[var(--ink)]">
-            {isZh ? '从 3D 叙事进入真实代码与成果' : 'From Narrative into Real Code'}
+            {isZh ? '从 3D 形象直达每个栏目的代表切片' : 'The Best Slice of Every Section'}
           </h2>
         </div>
         <a
           href={localizePath('/projects/', locale)}
           class="studio-link-underline font-mono text-xs uppercase tracking-[0.12em] text-[var(--ink)]"
         >
-          {isZh ? '查看全部项目与开源观测站 →' : 'View all projects & OSS →'}
+          {isZh ? '浏览全部 7 项作品 →' : 'Browse all 7 projects →'}
         </a>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-        {
-          HOME_PROJECTS.map((proj) => {
-            const meta = getRepoMeta(proj.repoFullName);
-            return (
-              <a
-                href={localizePath(`/projects/${proj.slug}/`, locale)}
-                class="group rounded-2xl border border-[var(--hairline-strong)] bg-[var(--surface)] p-6 flex flex-col justify-between gap-5 hover:border-[var(--accent)] hover:-translate-y-0.5 transition-all"
-              >
-                <div class="space-y-3">
-                  <div class="flex items-center justify-between font-mono text-[0.7rem] text-[var(--muted)]">
-                    <span>NO.{proj.index}</span>
-                    {meta && <span>★ {meta.stars}</span>}
-                  </div>
-                  <h3 class="display-serif text-2xl text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors">
-                    {proj.name}
-                  </h3>
-                  <p class="text-xs text-[var(--muted)] leading-relaxed">{proj.tagline[locale]}</p>
-                </div>
-                <span class="font-mono text-xs text-[var(--ink)] group-hover:text-[var(--accent)]">
-                  {isZh ? '进入详情 →' : 'Inspect →'}
+      <!-- 1. Featured Project Representative Spotlight (Start-MLLM + Quick Pills for OfferGet / DobStudio / Skills) -->
+      <div class="rounded-3xl border border-[var(--hairline-strong)] bg-[var(--surface)] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+        <div class="lg:col-span-5 p-7 md:p-9 flex flex-col justify-between gap-6 border-b lg:border-b-0 lg:border-r border-[var(--hairline)]">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between font-mono text-xs text-[var(--muted)]">
+              <span>PROJECTS // {isZh ? '代表开源作品' : 'FLAGSHIP WORK'}</span>
+              {mllmMeta && (
+                <span class="px-2.5 py-0.5 rounded-full bg-[var(--accent-2-soft)] text-[var(--accent-2)]">
+                  ★ {mllmMeta.stars} · 85 PRs
                 </span>
+              )}
+            </div>
+            <h3 class="display-serif text-3xl text-[var(--ink)]">
+              <a href={localizePath(`/projects/${pStartMllm.slug}/`, locale)} class="hover:text-[var(--accent)]">
+                {pStartMllm.name}
               </a>
-            );
-          })
-        }
+            </h3>
+            <p class="text-sm text-[var(--muted)] leading-relaxed">{pStartMllm.tagline[locale]}</p>
+          </div>
+
+          <div class="space-y-3">
+            <div class="flex flex-wrap gap-1.5 font-mono text-[0.7rem]">
+              {HOME_PROJECTS.slice(1).map((p) => (
+                <a
+                  href={localizePath(`/projects/${p.slug}/`, locale)}
+                  class="px-2.5 py-1 rounded-md border border-[var(--hairline)] bg-[var(--bg)] text-[var(--ink-secondary)] hover:border-[var(--accent)] hover:text-[var(--ink)] transition-colors"
+                >
+                  {p.name} →
+                </a>
+              ))}
+            </div>
+            <a
+              href={localizePath('/projects/', locale)}
+              class="inline-flex items-center gap-2 text-sm font-semibold text-[var(--ink)] hover:text-[var(--accent)]"
+            >
+              <span>{isZh ? '进入 Projects 作品集 →' : 'Open Projects Gallery →'}</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 bg-white p-6 md:p-8 flex items-center justify-center">
+          <img
+            src="/projects/start-mllm/readme-learning-roadmap.svg"
+            alt={isZh ? 'Start-MLLM 官方多模态学习路线总览图' : 'Official Start-MLLM learning roadmap'}
+            class="w-full h-auto max-h-[260px] object-contain"
+            loading="eager"
+          />
+        </div>
       </div>
 
-      <!-- Compact Connect Strip -->
-      <div class="rounded-3xl border border-[var(--hairline-strong)] bg-[var(--surface)] p-7 md:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-        <div class="space-y-2">
-          <p class="eyebrow">CONNECT // 松鹤猫院 · ZXJC</p>
-          <p class="display-serif text-2xl md:text-3xl text-[var(--ink)]">
-            {isZh
-              ? '欢迎就科研合作、开源项目或工程实践来信交流。'
-              : 'Open to research collaborations, open-source engineering, and thoughtful conversations.'}
-          </p>
+      <!-- 2. Research & Open Source Representative Diptych -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Research Representative Paper -->
+        <div class="lg:col-span-6 rounded-3xl border border-[var(--hairline-strong)] bg-[#FBFBF8] p-7 md:p-8 flex flex-col justify-between gap-6">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between font-mono text-xs text-[var(--muted)]">
+              <span class="text-[var(--accent-2)] font-semibold">RESEARCH // {isZh ? '代表发表' : 'PUBLISHED'}</span>
+              <span>SPRINGER CCIS · VOL. {primaryPaper.volume}</span>
+            </div>
+            <h3 class="display-serif text-2xl text-[#111315] leading-snug">{primaryPaper.title}</h3>
+            <p class="text-xs text-[var(--muted)]">
+              {primaryPaper.authors.map((a, i) => (
+                <>
+                  {a.isSelf ? (
+                    <strong class="text-[var(--ink)] underline decoration-[var(--accent)] underline-offset-4">{a.name}</strong>
+                  ) : (
+                    <span>{a.name}</span>
+                  )}
+                  {i < primaryPaper.authors.length - 1 ? ', ' : ''}
+                </>
+              ))}
+            </p>
+            <p class="text-sm text-[var(--ink-secondary)]">{primaryPaper.contribution[locale]}</p>
+          </div>
+          <div class="pt-4 border-t border-[var(--hairline)] flex flex-wrap items-center justify-between gap-3">
+            {primaryPaper.doiUrl && (
+              <a
+                href={primaryPaper.doiUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-mono text-xs text-[var(--accent-2)] hover:underline"
+              >
+                DOI: {primaryPaper.doi} ↗
+              </a>
+            )}
+            <a href={localizePath('/research/', locale)} class="text-sm font-semibold text-[var(--ink)] hover:text-[var(--accent)]">
+              {isZh ? '进入 Research →' : 'Open Research →'}
+            </a>
+          </div>
         </div>
-        <div class="flex flex-wrap gap-2.5 shrink-0 font-mono text-xs">
-          <a
-            href={`mailto:${SITE_PROFILE.contact.academicEmail}`}
-            class="px-4 py-2.5 rounded-full border border-[var(--hairline-strong)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--accent)] transition-colors"
-          >
-            {SITE_PROFILE.contact.academicEmail}
-          </a>
-          <a
-            href={localizePath('/cv/', locale)}
-            class="px-5 py-2.5 rounded-full bg-[var(--surface-dark)] text-white hover:bg-[var(--accent)] transition-colors"
-          >
-            {isZh ? '双语学术简历 CV →' : 'Academic CV →'}
-          </a>
+
+        <!-- Open Source Representative Telemetry -->
+        <div class="lg:col-span-6 rounded-3xl border border-black/20 bg-[#0A0C10] text-[#F1F5F9] p-7 md:p-8 flex flex-col justify-between gap-6">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between font-mono text-xs">
+              <span class="text-sky-400 font-semibold">OPEN SOURCE // OBSERVATORY</span>
+              <span class="text-emerald-400">{summary.upstreamMergedPrs} MERGED UPSTREAM PRs</span>
+            </div>
+            <div class="space-y-2 font-mono text-xs">
+              {CURATED_CONTRIBUTIONS.slice(0, 3).map((c) => (
+                <a
+                  href={c.prUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 hover:border-sky-400/50 transition-colors"
+                >
+                  <span class="truncate text-slate-200">
+                    <span class="text-sky-300">{c.repo}</span>
+                    {c.prNumber ? ` #${c.prNumber}` : ''}
+                  </span>
+                  <span class="shrink-0 text-emerald-300">{c.authorRole === 'co-author' ? 'co-author' : c.authorRole === 'lead' ? 'lead' : 'merged'}</span>
+                </a>
+              ))}
+            </div>
+          </div>
+          <div class="pt-4 border-t border-white/10 flex items-center justify-between">
+            <span class="font-mono text-xs text-slate-400">
+              {summary.upstreamReposMerged} {isZh ? '个上游仓库' : 'Repos'} · {summary.upstreamOrgsMerged} {isZh ? '个组织' : 'Orgs'}
+            </span>
+            <a href={localizePath('/open-source/', locale)} class="text-sm font-semibold text-sky-300 hover:text-white">
+              {isZh ? '进入开源观测站 →' : 'Enter Observatory →'}
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Writing + Life + Academic CV Representative Trio -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <a
+          href={localizePath('/writing/welcome-to-datawhale/', locale)}
+          class="group rounded-3xl border border-[var(--hairline-strong)] bg-[#FAF9F5] p-6 flex flex-col justify-between gap-5 hover:border-[var(--accent)] transition-colors"
+        >
+          <div class="space-y-2.5">
+            <p class="eyebrow text-[#B45309]">WRITING // {isZh ? '阅读室代表文章' : 'ESSAY'}</p>
+            <h3 class="display-serif text-2xl text-[var(--ink)] group-hover:text-[#B45309] transition-colors">
+              欢迎加入 Datawhale
+            </h3>
+            <p class="text-xs text-[var(--muted)] leading-relaxed">
+              {isZh
+                ? 'MDX · KaTeX · Shiki · Mermaid · Pagefind 全文检索技术阅读平台，已完整保留旧站路径兼容。'
+                : 'Technical reading room with MDX, KaTeX, Shiki, Mermaid & Pagefind search.'}
+            </p>
+          </div>
+          <span class="font-mono text-xs text-[var(--ink)]">{isZh ? '阅读文章 →' : 'Read writing →'}</span>
+        </a>
+
+        <a
+          href={localizePath('/life/', locale)}
+          class="group rounded-3xl border border-[#2D6A4F]/25 bg-[#F1F6F3] p-6 flex flex-col justify-between gap-5 hover:border-[#2D6A4F] transition-colors"
+        >
+          <div class="space-y-2.5">
+            <p class="eyebrow text-[#2D6A4F]">LIFE // NOW {LIFE_DATA.nowLastUpdated}</p>
+            <h3 class="display-serif text-2xl text-[#1A1B19] group-hover:text-[#2D6A4F] transition-colors">
+              {isZh ? '足球、骑行与近况坐标' : 'Football, Cycling & Now'}
+            </h3>
+            <p class="text-xs text-[#3B4A40] leading-relaxed">
+              {LIFE_DATA.nowItems[2]?.detail[locale]}
+            </p>
+          </div>
+          <span class="font-mono text-xs text-[#2D6A4F]">{isZh ? '进入生活笔记 →' : 'Open Life Journal →'}</span>
+        </a>
+
+        <div class="rounded-3xl border border-[var(--hairline-strong)] bg-[var(--surface)] p-6 flex flex-col justify-between gap-5">
+          <div class="space-y-2.5">
+            <p class="eyebrow">ACADEMIC CV & CONNECT</p>
+            <h3 class="display-serif text-2xl text-[var(--ink)]">
+              {isZh ? '双语正式学术简历' : 'Bilingual Academic CV'}
+            </h3>
+            <p class="font-mono text-xs text-[var(--muted)] break-all">
+              {SITE_PROFILE.contact.academicEmail}
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2 font-mono text-xs">
+            <a
+              href={localizePath('/cv/', locale)}
+              class="px-4 py-2 rounded-full bg-[var(--surface-dark)] text-white hover:bg-[var(--accent)] transition-colors"
+            >
+              {isZh ? '打开 CV / 导出 PDF →' : 'Open CV / PDF →'}
+            </a>
+            <a
+              href={SITE_PROFILE.contact.githubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="px-3.5 py-2 rounded-full border border-[var(--hairline-strong)] text-[var(--ink)] hover:border-[var(--accent)]"
+            >
+              GitHub ↗
+            </a>
+          </div>
         </div>
       </div>
     </div>
