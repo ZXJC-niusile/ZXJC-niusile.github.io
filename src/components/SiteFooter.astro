@@ -1,0 +1,107 @@
+---
+import BrandMark from './BrandMark.astro';
+import { NAV_ITEMS, UI_STRINGS, localizePath, type Locale } from '../i18n/ui';
+import { SITE_PROFILE } from '../data/profile';
+
+interface Props {
+  locale: Locale;
+  surface: string;
+}
+
+const { locale, surface } = Astro.props;
+const t = UI_STRINGS[locale];
+const isDark = surface === 'observatory';
+---
+
+<footer
+  data-site-footer
+  class="border-t border-[var(--hairline)] bg-[var(--bg)] text-[var(--ink)]"
+>
+  <div class="studio-shell py-14 md:py-16">
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-[var(--hairline)]">
+      <div class="md:col-span-5 space-y-4">
+        <a href={localizePath('/home/', locale)} class="inline-flex items-center">
+          <BrandMark compact darkSurface={isDark} />
+        </a>
+        <p class="text-sm text-[var(--muted)] max-w-md leading-relaxed">
+          {t.footerTagline}
+        </p>
+        <p class="font-mono text-xs text-[var(--muted)] opacity-80">
+          {SITE_PROFILE.greetingTibetan} · {SITE_PROFILE.location[locale]} · {SITE_PROFILE.motto}
+        </p>
+      </div>
+
+      <div class="md:col-span-4">
+        <p class="eyebrow mb-4">{locale === 'zh' ? '全站栏目' : 'Index'}</p>
+        <ul class="grid grid-cols-2 gap-y-2.5 gap-x-6 text-sm">
+          {
+            NAV_ITEMS.map((item) => (
+              <li>
+                <a
+                  href={item.href[locale]}
+                  class="studio-link-underline text-[var(--ink-secondary)] hover:text-[var(--ink)]"
+                >
+                  <span class="font-mono text-[0.7rem] text-[var(--muted)]">{item.index}</span>
+                  <span>{item.label[locale]}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <div class="md:col-span-3">
+        <p class="eyebrow mb-4">{locale === 'zh' ? '公开连接' : 'Connect'}</p>
+        <ul class="space-y-2.5 text-sm">
+          <li>
+            <a
+              href={SITE_PROFILE.contact.githubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="studio-link-underline text-[var(--ink-secondary)] hover:text-[var(--ink)]"
+            >
+              GitHub / ZXJC-niusile ↗
+            </a>
+          </li>
+          <li>
+            <a
+              href={`mailto:${SITE_PROFILE.contact.academicEmail}`}
+              class="studio-link-underline font-mono text-xs text-[var(--ink-secondary)] hover:text-[var(--ink)]"
+            >
+              {SITE_PROFILE.contact.academicEmail}
+            </a>
+          </li>
+          <li>
+            <a
+              href={`mailto:${SITE_PROFILE.contact.personalEmail}`}
+              class="studio-link-underline font-mono text-xs text-[var(--ink-secondary)] hover:text-[var(--ink)]"
+            >
+              {SITE_PROFILE.contact.personalEmail}
+            </a>
+          </li>
+          <li>
+            <a
+              href="/"
+              class="studio-link-underline font-mono text-xs text-[var(--muted)] hover:text-[var(--accent)]"
+            >
+              {locale === 'zh' ? '烟雾 × 数字雨落地页 / ↗' : 'Smoke × Matrix Landing / ↗'}
+            </a>
+          </li>
+          <li>
+            <a
+              href="/matrix/?skipIntro=true"
+              class="studio-link-underline font-mono text-xs text-[var(--muted)] hover:text-[var(--accent)]"
+            >
+              {locale === 'zh' ? '独立数字雨画布 /matrix/ ↗' : 'Standalone Matrix /matrix/ ↗'}
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[var(--muted)] font-mono">
+      <span>{t.footerBuiltWith}</span>
+      <span>© {new Date().getFullYear()} 松鹤猫院 · ZXJC</span>
+    </div>
+  </div>
+</footer>

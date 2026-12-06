@@ -1,0 +1,277 @@
+---
+import { render, getCollection, type CollectionEntry } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { UI_STRINGS, localizePath, type Locale } from '../../i18n/ui';
+
+interface Props {
+  entry: CollectionEntry<'writing'>;
+  locale: Locale;
+}
+
+const { entry, locale } = Astro.props;
+const isZh = locale === 'zh';
+const t = UI_STRINGS[locale];
+
+const { Content, headings } = await render(entry);
+const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
+
+const plain = (entry.body || '').replace(/[#>*`_\-\[\]()]/g, ' ').replace(/\s+/g, ' ').trim();
+const cjkChars = (plain.match(/[\u4e00-\u9fff]/g) || []).length;
+const latinWords = plain.replace(/[\u4e00-\u9fff]/g, ' ').split(/\s+/).filter(Boolean).length;
+const readingMinutes = Math.max(1, Math.ceil(cjkChars / 320 + latinWords / 220));
+const dateStr = entry.data.date.toISOString().slice(0, 10);
+
+const allPosts = await getCollection('writing', ({ data }) => !data.draft);
+const related = allPosts
+  .filter((p) => p.id !== entry.id)
+  .filter((p) => p.data.tags.some((tag) => entry.data.tags.includes(tag)))
+  .slice(0, 3);
+
+const isUntranslatedFallback = locale === 'en' && entry.data.lang === 'zh';
+
+const articleSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: entry.data.title,
+  description: entry.data.description,
+  datePublished: entry.data.date.toISOString(),
+  inLanguage: entry.data.lang === 'zh' ? 'zh-CN' : 'en',
+  author: {
+    '@type': 'Person',
+    name: 'Jiancuo Zhaxi',
+    alternateName: '松鹤猫院',
+  },
+};
+---
+
+<BaseLayout
+  title={entry.data.title}
+  description={entry.data.description}
+  locale={locale}
+  surface="editorial"
+  ogType="article"
+  publishedTime={entry.data.date.toISOString()}
+  includeKatex={true}
+  structuredData={articleSchema}
+>
+  <!-- Reading Progress Hairline Bar -->
+  <div
+    aria-hidden="true"
+    class="fixed top-16 left-0 right-0 z-40 h-[2px] bg-transparent pointer-events-none"
+  >
+    <div
+      id="reading-progress-bar"
+      class="h-full w-0 bg-[var(--accent)] transition-[width] duration-75"
+    />
+  </div>
+
+  <article data-pagefind-body>
+    <!-- Article Masthead -->
+    <header class="border-b border-[var(--hairline)] py-12 md:py-16">
+      <div class="studio-shell max-w-5xl space-y-6">
+        <a
+          href={localizePath('/writing/', locale)}
+          class="inline-flex items-center gap-2 font-mono text-xs text-[var(--muted)] hover:text-[var(--ink)]"
+        >
+          <span aria-hidden="true">←</span>
+          <span>{t.backToWriting}</span>
+        </a>
+
+        {
+          isUntranslatedFallback && (
+            <div
+              role="note"
+              class="rounded-xl border border-amber-700/25 bg-amber-50 px-4 py-3 text-sm text-amber-950 flex flex-wrap items-center justify-between gap-3"
+            >
+              <span>{t.untranslatedNotice}</span>
+              <a
+                href={`/writing/${entry.id}/`}
+                class="font-mono text-xs underline underline-offset-4 text-amber-900"
+              >
+                阅读中文原文 →
+              </a>
+            </div>
+          )
+        }
+
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center gap-3 font-mono text-xs text-[var(--muted)]">
+            <time datetime={entry.data.date.toISOString()}>{dateStr}</time>
+            <span>·</span>
+            <span>
+              {readingMinutes} {t.readingTimeUnit}
+            </span>
+            {entry.data.categories.map((cat) => (
+              <span class="px-2.5 py-0.5 rounded-full bg-[var(--bg-subtle)] text-[var(--ink-secondary)]">
+                {cat}
+              </span>
+            ))}
+          </div>
+
+          <h1 class="display-serif text-4xl sm:text-5xl text-[var(--ink)] leading-[1.12]">
+            {entry.data.title}
+          </h1>
+
+          <p class="text-base md:text-lg text-[var(--muted)] leading-relaxed max-w-3xl">
+            {entry.data.description}
+          </p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Reading Body + Sticky TOC -->
+    <div class="studio-shell py-12 md:py-16">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+        <div class="lg:col-span-8 lg:col-start-2">
+          <div id="article-prose" class="editorial-prose">
+            <Content />
+          </div>
+
+          <!-- Article Footer Tags & Legacy Attribution -->
+          <footer class="mt-14 pt-8 border-t border-[var(--hairline)] space-y-4">
+            <div class="flex flex-wrap items-center gap-2">
+              {entry.data.tags.map((tag) => (
+                <span class="font-mono text-xs px-3 py-1 rounded-md border border-[var(--hairline)] bg-[var(--surface)] text-[var(--muted)]">
+                  #{tag}
+                </span>
+              ))}
+            </div>
+            {entry.data.legacyPaths.length > 0 && (
+              <p class="font-mono text-[0.72rem] text-[var(--muted)]">
+                {isZh ? '已保留旧站兼容路径：' : 'Legacy permalink preserved: '}
+                {entry.data.legacyPaths.join(', ')}
+              </p>
+            )}
+          </footer>
+
+          <!-- Related Articles -->
+          {
+            related.length > 0 && (
+              <section class="mt-12 pt-8 border-t border-[var(--hairline)] space-y-4">
+                <h2 class="eyebrow">{isZh ? '相关文章' : 'RELATED WRITING'}</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {related.map((item) => (
+                    <a
+                      href={localizePath(`/writing/${item.id}/`, locale)}
+                      class="p-5 rounded-xl border border-[var(--hairline)] bg-[var(--surface)] hover:border-[var(--accent)] transition-colors"
+                    >
+                      <div class="font-mono text-xs text-[var(--muted)]">
+                        {item.data.date.toISOString().slice(0, 10)}
+                      </div>
+                      <div class="font-semibold text-[var(--ink)] mt-1">{item.data.title}</div>
+                    </a>
+                  ))}
+                </div>
+              </section>
+            )
+          }
+        </div>
+
+        <!-- Sticky Table of Contents -->
+        {
+          tocHeadings.length > 0 && (
+            <aside class="hidden lg:block lg:col-span-3 lg:sticky lg:top-24">
+              <nav aria-label={t.tableOfContents} class="border-l border-[var(--hairline)] pl-4 space-y-2.5">
+                <p class="eyebrow">{t.tableOfContents}</p>
+                <ul class="space-y-2 text-xs">
+                  {tocHeadings.map((h) => (
+                    <li class={h.depth === 3 ? 'pl-3' : ''}>
+                      <a
+                        href={`#${h.slug}`}
+                        data-toc-link={h.slug}
+                        class="block text-[var(--muted)] hover:text-[var(--ink)] transition-colors data-[active=true]:text-[var(--accent)] data-[active=true]:font-semibold"
+                      >
+                        {h.text}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            </aside>
+          )
+        }
+      </div>
+    </div>
+  </article>
+
+  <!-- Progressive enhancement: Reading Progress, Code Copy Buttons, TOC Scroll-Spy, Lazy Mermaid -->
+  <script is:inline define:vars={{ copyLabel: t.copyCode, copiedLabel: t.copied }}>
+    (() => {
+      // 1. Reading progress hairline
+      const bar = document.getElementById('reading-progress-bar');
+      const updateProgress = () => {
+        if (!bar) return;
+        const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        const pct = Math.min(100, Math.max(0, (window.scrollY / max) * 100));
+        bar.style.width = `${pct}%`;
+      };
+      window.addEventListener('scroll', updateProgress, { passive: true });
+      updateProgress();
+
+      // 2. Code copy buttons on Shiki blocks
+      document.querySelectorAll('#article-prose pre.astro-code').forEach((pre) => {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-copy-wrap';
+        pre.parentNode?.insertBefore(wrapper, pre);
+        wrapper.appendChild(pre);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'code-copy-btn';
+        btn.textContent = copyLabel;
+        btn.addEventListener('click', async () => {
+          const code = pre.querySelector('code')?.textContent || pre.textContent || '';
+          try {
+            await navigator.clipboard.writeText(code);
+            btn.textContent = copiedLabel;
+            setTimeout(() => {
+              btn.textContent = copyLabel;
+            }, 1800);
+          } catch {}
+        });
+        wrapper.appendChild(btn);
+      });
+
+      // 3. TOC scroll-spy
+      const tocLinks = Array.from(document.querySelectorAll('[data-toc-link]'));
+      if (tocLinks.length > 0 && 'IntersectionObserver' in window) {
+        const headings = tocLinks
+          .map((link) => document.getElementById(link.getAttribute('data-toc-link') || ''))
+          .filter(Boolean);
+        const io = new IntersectionObserver(
+          (entries) => {
+            const visible = entries.find((e) => e.isIntersecting);
+            if (!visible) return;
+            tocLinks.forEach((l) =>
+              l.setAttribute('data-active', String(l.getAttribute('data-toc-link') === visible.target.id))
+            );
+          },
+          { rootMargin: '-80px 0px -65% 0px' }
+        );
+        headings.forEach((h) => io.observe(h));
+      }
+    })();
+  </script>
+
+  <script>
+    const mermaidBlocks = document.querySelectorAll<HTMLElement>('.mermaid-block[data-mermaid]');
+    if (mermaidBlocks.length > 0) {
+      import('mermaid').then(({ default: mermaid }) => {
+        mermaid.initialize({ startOnLoad: false, theme: 'neutral', securityLevel: 'strict' });
+        mermaidBlocks.forEach(async (block, idx) => {
+          const encoded = block.dataset.mermaid;
+          if (!encoded) return;
+          try {
+            const code = new TextDecoder().decode(
+              Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0))
+            );
+            const { svg } = await mermaid.render(`mermaid-svg-${idx}`, code);
+            block.innerHTML = svg;
+          } catch {
+            // Keep source fallback on parse error
+          }
+        });
+      });
+    }
+  </script>
+</BaseLayout>

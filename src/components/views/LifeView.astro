@@ -1,0 +1,235 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { LIFE_DATA } from '../../data/life';
+import { SITE_PROFILE } from '../../data/profile';
+import { localizePath, type Locale } from '../../i18n/ui';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const isZh = locale === 'zh';
+
+const title = isZh ? '生活与田野笔记 · Life' : 'Life — Football, Cycling & Field Notes';
+const description = isZh
+  ? '松鹤猫院 / ZXJC 屏幕之外的个人田野笔记：足球、骑行、个人近况（Now）与真实生活片段。'
+  : 'Personal field notes & visual journal of 松鹤猫院 / ZXJC: football, cycling, and a candid Now status log.';
+---
+
+<BaseLayout title={title} description={description} locale={locale} surface="journal">
+  <!-- Organic Sunlit Journal Masthead -->
+  <section class="border-b border-[var(--hairline)] py-14 md:py-20">
+    <div class="studio-shell grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+      <div class="lg:col-span-8 space-y-5">
+        <p class="eyebrow text-[var(--accent)]">05 // PERSONAL FIELD NOTES · VISUAL JOURNAL</p>
+        <h1 class="display-serif text-5xl md:text-6xl text-[var(--ink)] leading-[1.06]">
+          {isZh ? (
+            <>
+              足球、骑行与<span class="italic text-[#2D6A4F]">屏幕之外</span>的近况
+            </>
+          ) : (
+            <>
+              Football, Cycling & <span class="italic text-[#2D6A4F]">Field Notes</span>
+            </>
+          )}
+        </h1>
+        <p class="text-base text-[var(--muted)] max-w-2xl leading-relaxed">
+          {LIFE_DATA.nowIntro[locale]}
+        </p>
+      </div>
+
+      <div class="lg:col-span-4 flex lg:justify-end">
+        <div class="rounded-3xl border border-[var(--hairline-strong)] bg-[var(--surface)] p-5 flex items-center gap-4 shadow-sm max-w-sm w-full">
+          <img
+            src={SITE_PROFILE.avatar}
+            alt="松鹤猫院 / ZXJC"
+            class="w-16 h-16 rounded-2xl object-cover border border-black/10 shrink-0"
+          />
+          <div class="space-y-1 min-w-0">
+            <div class="font-mono text-xs text-[var(--accent-3)]">
+              {SITE_PROFILE.greetingTibetan}
+            </div>
+            <div class="font-semibold text-sm text-[var(--ink)]">松鹤猫院 · ZXJC</div>
+            <div class="font-mono text-[0.7rem] text-[var(--muted)]">
+              {SITE_PROFILE.location[locale]} · NOW {LIFE_DATA.nowLastUpdated}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODULE 1: NOW (LIGHTWEIGHT STATUS SNAPSHOT) -->
+  <section class="border-b border-[var(--hairline)] py-16 md:py-20">
+    <div class="studio-shell space-y-8">
+      <div class="flex flex-wrap items-baseline justify-between gap-4">
+        <div>
+          <p class="eyebrow text-[#C84B31]">NOW // {LIFE_DATA.nowLastUpdated}</p>
+          <h2 class="display-serif text-3xl md:text-4xl text-[var(--ink)] mt-1">
+            {isZh ? '近况坐标' : 'What I Am Focused On Now'}
+          </h2>
+        </div>
+        <span class="font-mono text-xs text-[var(--muted)]">
+          {isZh ? '按需更新 · 源码维护于 src/data/life.ts' : 'Updated as needed · Maintained in src/data/life.ts'}
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        {
+          LIFE_DATA.nowItems.map((item, idx) => (
+            <div class="rounded-3xl border border-[var(--hairline-strong)] bg-[var(--surface)] p-7 flex flex-col justify-between gap-5">
+              <div class="space-y-3">
+                <div class="flex items-center justify-between font-mono text-xs">
+                  <span class="px-2.5 py-0.5 rounded-full bg-[var(--bg-subtle)] text-[var(--ink-secondary)]">
+                    {item.category[locale]}
+                  </span>
+                  <span class="text-[var(--muted)]">0{idx + 1}</span>
+                </div>
+                <h3 class="display-serif text-2xl text-[var(--ink)] leading-snug">
+                  {item.title[locale]}
+                </h3>
+                <p class="text-sm text-[var(--muted)] leading-relaxed">{item.detail[locale]}</p>
+              </div>
+              {item.href && (
+                <a
+                  href={localizePath(item.href, locale)}
+                  class="studio-link-underline font-mono text-xs text-[var(--ink)] self-start"
+                >
+                  {isZh ? '查看相关栏目 →' : 'Explore section →'}
+                </a>
+              )}
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- MODULE 2 & 3: ASYMMETRIC JOURNAL SPREAD — FOOTBALL & CYCLING -->
+  <section class="py-16 md:py-24">
+    <div class="studio-shell grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <!-- Football Pitch Editorial Spread (7 columns) -->
+      <article class="lg:col-span-7 rounded-3xl border border-[#2D6A4F]/25 bg-[#F1F6F3] overflow-hidden">
+        <!-- Geometric pitch-line inspired header band -->
+        <div class="relative px-7 py-6 bg-[#1B4332] text-[#F1F6F3] overflow-hidden">
+          <svg
+            aria-hidden="true"
+            class="absolute right-4 top-1/2 -translate-y-1/2 w-40 h-28 opacity-20"
+            viewBox="0 0 160 110"
+            fill="none"
+          >
+            <rect x="4" y="4" width="152" height="102" stroke="currentColor" stroke-width="1.5" />
+            <line x1="80" y1="4" x2="80" y2="106" stroke="currentColor" stroke-width="1.5" />
+            <circle cx="80" cy="55" r="22" stroke="currentColor" stroke-width="1.5" />
+            <rect x="4" y="28" width="26" height="54" stroke="currentColor" stroke-width="1.5" />
+            <rect x="130" y="28" width="26" height="54" stroke="currentColor" stroke-width="1.5" />
+          </svg>
+          <div class="relative space-y-1">
+            <p class="font-mono text-[0.7rem] tracking-[0.14em] uppercase text-emerald-200/80">
+              PITCH NOTES // {isZh ? '足球' : 'FOOTBALL'}
+            </p>
+            <h2 class="display-serif text-3xl md:text-4xl text-white">
+              {isZh ? '绿茵观察与比赛随笔' : 'Football & Pitch Journal'}
+            </h2>
+          </div>
+        </div>
+
+        <div class="p-7 md:p-8 space-y-6">
+          {
+            LIFE_DATA.footballEntries.length > 0 ? (
+              <div class="space-y-4">
+                {LIFE_DATA.footballEntries.map((entry) => (
+                  <div class="rounded-2xl border border-[#2D6A4F]/15 bg-white p-5 space-y-2">
+                    <div class="flex items-center justify-between font-mono text-xs text-[#2D6A4F]">
+                      <span>{entry.matchOrSubject}</span>
+                      <span>{entry.date}</span>
+                    </div>
+                    <h3 class="text-lg font-semibold text-[#1A1B19]">{entry.title[locale]}</h3>
+                    <p class="text-sm text-[#4A524C] leading-relaxed">{entry.summary[locale]}</p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div class="rounded-2xl border border-dashed border-[#2D6A4F]/35 bg-white/80 p-6 md:p-7 space-y-4">
+                <div class="flex items-center justify-between font-mono text-xs text-[#2D6A4F]">
+                  <span>{isZh ? '开放田野手账 · 待录入首篇观赛记' : 'Open Pitch Ledger · Awaiting First Match Entry'}</span>
+                  <span>0 ENTRIES</span>
+                </div>
+                <p class="text-sm text-[#344038] leading-relaxed">
+                  {isZh
+                    ? '这里预留给真实的比赛观后感、喜爱的球员与战术片段，以及球场影像记录。遵循“不编造个人经历”的原则，在录入真实观赛图文前保持留白。'
+                    : 'Reserved for real match reflections, favorite players/tactical moments, and pitch photography. Keeping this ledger intentionally honest until real notes are logged.'}
+                </p>
+                <div class="pt-3 border-t border-[#2D6A4F]/15 flex flex-wrap items-center justify-between gap-3">
+                  <span class="text-xs text-[#4A5A50]">
+                    {isZh
+                      ? '足球兴趣已延伸为开源视觉工程：'
+                      : 'Football interest already expressed in code:'}
+                  </span>
+                  <a
+                    href={localizePath('/projects/soccerstack/', locale)}
+                    class="inline-flex items-center gap-1.5 font-mono text-xs px-3 py-1.5 rounded-full bg-[#2D6A4F] text-white hover:bg-[#1B4332] transition-colors"
+                  >
+                    <span>SoccerStack CV Pipeline →</span>
+                  </a>
+                </div>
+              </div>
+            )
+          }
+        </div>
+      </article>
+
+      <!-- Cycling Field Log (5 columns) -->
+      <article class="lg:col-span-5 rounded-3xl border border-[#C26A1B]/25 bg-[#FBF6EE] overflow-hidden">
+        <div class="px-7 py-6 bg-[#9A4E10] text-[#FBF6EE] space-y-1">
+          <p class="font-mono text-[0.7rem] tracking-[0.14em] uppercase text-amber-200/85">
+            ROAD LOG // {isZh ? '骑行' : 'CYCLING'}
+          </p>
+          <h2 class="display-serif text-3xl md:text-4xl text-white">
+            {isZh ? '骑行路线与影像记录' : 'Cycling Routes & Frames'}
+          </h2>
+        </div>
+
+        <div class="p-7 space-y-6">
+          {
+            LIFE_DATA.cyclingEntries.length > 0 ? (
+              <div class="space-y-4">
+                {LIFE_DATA.cyclingEntries.map((ride) => (
+                  <div class="rounded-2xl border border-[#C26A1B]/15 bg-white p-5 space-y-2">
+                    <div class="flex items-center justify-between font-mono text-xs text-[#9A4E10]">
+                      <span>{ride.date}</span>
+                      {ride.distanceKm !== undefined && <span>{ride.distanceKm} km</span>}
+                    </div>
+                    <h3 class="text-lg font-semibold text-[#1A1B19]">{ride.title[locale]}</h3>
+                    <div class="font-mono text-xs text-[#6B5B4B]">{ride.route[locale]}</div>
+                    <p class="text-sm text-[#4D453E] leading-relaxed">{ride.summary[locale]}</p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div class="rounded-2xl border border-dashed border-[#C26A1B]/35 bg-white/85 p-6 space-y-4">
+                <div class="flex items-center justify-between font-mono text-xs text-[#9A4E10]">
+                  <span>{isZh ? '骑行档案已就绪' : 'Ride Schema Ready'}</span>
+                  <span>GPX READY</span>
+                </div>
+                <p class="text-sm text-[#4A4137] leading-relaxed">
+                  {isZh
+                    ? '当前尚未录入公开骑行记录，因此不展示任何虚构里程、海拔或定位信息。数据结构已原生支持日期、路线文字、距离、照片及未来 GPX 轨迹文件扩展。'
+                    : 'No public ride logs published yet—zero fabricated mileage, elevation, or live geolocation. The data schema natively supports dates, routes, distance, photos, and future GPX track files.'}
+                </p>
+                <div class="flex flex-wrap gap-1.5 font-mono text-[0.68rem] text-[#7A5636]">
+                  <span class="px-2 py-1 rounded bg-amber-100/70">date</span>
+                  <span class="px-2 py-1 rounded bg-amber-100/70">route</span>
+                  <span class="px-2 py-1 rounded bg-amber-100/70">distanceKm</span>
+                  <span class="px-2 py-1 rounded bg-amber-100/70">photos</span>
+                  <span class="px-2 py-1 rounded bg-amber-100/70">gpxFile</span>
+                </div>
+              </div>
+            )
+          }
+        </div>
+      </article>
+    </div>
+  </section>
+</BaseLayout>

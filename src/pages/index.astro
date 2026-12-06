@@ -1,0 +1,269 @@
+---
+const siteOrigin = Astro.site?.toString().replace(/\/$/, '') || 'https://zxjc-niusile.github.io';
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <title>松鹤猫院</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=2" />
+    <meta name="theme-color" content="#000" />
+    <meta
+      name="description"
+      content="松鹤猫院（ZXJC / ZXJC-niusile）个人数字空间：科研、软件工程、开源贡献与个人生活记录。"
+    />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+    <link rel="preconnect" href="https://at.alicdn.com" />
+    <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
+    <link rel="dns-prefetch" href="https://at.alicdn.com" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="canonical" href={`${siteOrigin}/`} />
+    <link rel="alternate" hreflang="zh-CN" href={`${siteOrigin}/`} />
+    <link rel="alternate" hreflang="en" href={`${siteOrigin}/en/`} />
+    <link rel="alternate" hreflang="x-default" href={`${siteOrigin}/`} />
+    <meta property="og:site_name" content="松鹤猫院 · ZXJC" />
+    <meta property="og:title" content="松鹤猫院 · ZXJC" />
+    <meta
+      property="og:description"
+      content="松鹤猫院（ZXJC / ZXJC-niusile）个人数字空间：科研、软件工程、开源贡献与个人生活记录。"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={`${siteOrigin}/`} />
+    <meta property="og:image" content={`${siteOrigin}/img/avatar.jpg`} />
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/SimonAKing/font/font.min.css" />
+    <link rel="stylesheet" href="/landing/style.css" />
+    <style>
+      .content-main {
+        background: #000 !important;
+      }
+
+      .content-main #card {
+        position: relative;
+        z-index: 10;
+      }
+
+      #matrixBg {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        border: none;
+        z-index: 1;
+      }
+
+      #card .card-inner {
+        width: min(92vw, 760px) !important;
+      }
+
+      #card .card-inner ul {
+        display: flex !important;
+        justify-content: center !important;
+        align-items: center;
+        gap: clamp(20px, 3.6vw, 48px);
+        flex-wrap: wrap;
+      }
+
+      #card .card-inner ul li {
+        width: auto !important;
+        flex: 0 0 auto;
+      }
+
+      #card .card-inner ul li a {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+
+  <body>
+    <main>
+      <!-- Intro Screen with Fluid Background -->
+      <div class="content content-intro">
+        <div class="content-inner">
+          <canvas id="background"></canvas>
+          <div class="wrap fade">
+            <h2 class="content-title">松鹤猫院</h2>
+            <h3
+              class="content-subtitle"
+              original-content="Research · Engineering · Open Source · Life"
+            >
+              &nbsp;
+            </h3>
+            <a class="enter" role="button" tabindex="0">PRESS START</a>
+            <div class="arrow arrow-1"></div>
+            <div class="arrow arrow-2"></div>
+          </div>
+        </div>
+        <div
+          class="shape-wrap"
+          set:html={`<svg class="shape" width="100%" height="100vh" preserveAspectRatio="none" viewBox="0 0 1440 800" xmlns:pathdata="http://www.codrops.com/"><path d="M -44,-50 C -52.71,28.52 15.86,8.186 184,14.69 383.3,22.39 462.5,12.58 638,14 835.5,15.6 987,6.4 1194,13.86 1661,30.68 1652,-36.74 1582,-140.1 1512,-243.5 15.88,-589.5 -44,-50 Z" pathdata:id="M -44,-50 C -137.1,117.4 67.86,445.5 236,452 435.3,459.7 500.5,242.6 676,244 873.5,245.6 957,522.4 1154,594 1593,753.7 1793,226.3 1582,-126 1371,-478.3 219.8,-524.2 -44,-50 Z"></path></svg>`}
+        />
+      </div>
+
+      <!-- Main Screen with Rezmason Matrix Background (Pure Original Transparent Style) -->
+      <div class="content content-main" style="background:#000 !important;">
+        <iframe
+          id="matrixBg"
+          src="/matrix/?skipIntro=true"
+          title="Matrix digital rain background effect"
+        ></iframe>
+
+        <div id="card">
+          <div class="card-inner fade">
+            <header>
+              <img
+                src="/img/avatar.jpg"
+                width="100"
+                height="100"
+                alt="avatar"
+                onerror="this.style.display='none'"
+              />
+              <h1>松鹤猫院</h1>
+              <h2 id="signature">I've got a long way to go</h2>
+            </header>
+            <ul>
+              <li>
+                <a href="/home/" aria-label="Home">
+                  <span class="icon-svg" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" role="img" focusable="false">
+                      <line x1="22" y1="2" x2="11" y2="13"></line>
+                      <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                  </span>
+                  <span>home</span>
+                </a>
+              </li>
+              <li>
+                <a href="/projects/" aria-label="Projects">
+                  <span class="icon-svg" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" role="img" focusable="false">
+                      <rect x="3" y="3" width="7" height="7"></rect>
+                      <rect x="14" y="3" width="7" height="7"></rect>
+                      <rect x="14" y="14" width="7" height="7"></rect>
+                      <rect x="3" y="14" width="7" height="7"></rect>
+                    </svg>
+                  </span>
+                  <span>projects</span>
+                </a>
+              </li>
+              <li>
+                <a href="/research/" aria-label="Research">
+                  <span class="icon-svg" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" role="img" focusable="false">
+                      <path d="M9 21h6"></path>
+                      <path d="M10 18h4"></path>
+                      <path d="M12 3a7 7 0 0 0-4 12.74V18h8v-2.26A7 7 0 0 0 12 3z"></path>
+                    </svg>
+                  </span>
+                  <span>research</span>
+                </a>
+              </li>
+              <li>
+                <a href="/open-source/" aria-label="Open Source">
+                  <span class="icon-svg" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" role="img" focusable="false">
+                      <circle cx="18" cy="18" r="3"></circle>
+                      <circle cx="6" cy="6" r="3"></circle>
+                      <path d="M13 6h3a2 2 0 0 1 2 2v7"></path>
+                      <line x1="6" y1="9" x2="6" y2="21"></line>
+                    </svg>
+                  </span>
+                  <span>oss</span>
+                </a>
+              </li>
+              <li>
+                <a href="/writing/" aria-label="Writing">
+                  <span class="icon-svg" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" role="img" focusable="false">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                      <polyline points="14 2 14 8 20 8"></polyline>
+                      <line x1="16" y1="13" x2="8" y2="13"></line>
+                      <line x1="16" y1="17" x2="8" y2="17"></line>
+                      <polyline points="10 9 9 9 8 9"></polyline>
+                    </svg>
+                  </span>
+                  <span>writing</span>
+                </a>
+              </li>
+              <li>
+                <a href="/life/" aria-label="Life">
+                  <span class="icon-svg" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" role="img" focusable="false">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
+                      <line x1="9" y1="9" x2="9.01" y2="9"></line>
+                      <line x1="15" y1="9" x2="15.01" y2="9"></line>
+                    </svg>
+                  </span>
+                  <span>life</span>
+                </a>
+              </li>
+              <li>
+                <a href="/cv/" aria-label="Academic CV">
+                  <span class="icon-svg" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" role="img" focusable="false">
+                      <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+                      <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+                    </svg>
+                  </span>
+                  <span>cv</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <script is:inline src="/landing/anime.min.js"></script>
+      <script is:inline>
+        window.$ = (selector) => document.querySelector(selector);
+        const getOriginalContent = (selector) => $(selector).getAttribute('original-content');
+        window.subtitle = getOriginalContent('.content-subtitle');
+        window.signature = "I've got a long way to go";
+        window.config = {
+          SIM_RESOLUTION: 128,
+          DYE_RESOLUTION: 1024,
+          CAPTURE_RESOLUTION: 512,
+          DENSITY_DISSIPATION: 1,
+          VELOCITY_DISSIPATION: 0.2,
+          PRESSURE: 0.8,
+          PRESSURE_ITERATIONS: 20,
+          CURL: 30,
+          SPLAT_RADIUS: 0.25,
+          SPLAT_FORCE: 6000,
+          SHADING: true,
+          COLORFUL: true,
+          COLOR_UPDATE_SPEED: 10,
+          PAUSED: false,
+          BACK_COLOR: { r: 30, g: 31, b: 33 },
+          TRANSPARENT: false,
+          BLOOM: true,
+          BLOOM_ITERATIONS: 8,
+          BLOOM_RESOLUTION: 256,
+          BLOOM_INTENSITY: 0.4,
+          BLOOM_THRESHOLD: 0.8,
+          BLOOM_SOFT_KNEE: 0.7,
+          SUNRAYS: true,
+          SUNRAYS_RESOLUTION: 196,
+          SUNRAYS_WEIGHT: 1.0,
+        };
+      </script>
+      <script is:inline src="/landing/main.js"></script>
+      <script is:inline src="/landing/background.js"></script>
+      <script is:inline>
+        document.querySelector('.enter')?.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            if (typeof window.loadAll === 'function') window.loadAll();
+          }
+        });
+      </script>
+    </main>
+  </body>
+</html>

@@ -1,35 +1,43 @@
 {
-  "name": "hexo-site",
-  "version": "0.0.0",
+  "name": "songhe-maoyuan-site",
+  "version": "3.0.0",
   "private": true,
+  "type": "module",
+  "description": "松鹤猫院 (ZXJC / ZXJC-niusile) — Personal Digital Space built with Astro, TypeScript, React Islands, Tailwind CSS v4, GLSL & GSAP.",
   "scripts": {
-    "build": "hexo generate",
-    "clean": "hexo clean",
-    "rebuild": "hexo clean && hexo generate",
-    "deploy": "hexo deploy",
-    "server": "hexo server"
-  },
-  "hexo": {
-    "version": "8.1.2"
+    "dev": "astro dev",
+    "start": "astro dev",
+    "collect:github": "node scripts/collect-github.mjs",
+    "check": "astro check && tsc --noEmit",
+    "build": "astro build && npx pagefind --site dist",
+    "preview": "astro preview",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
-    "hexo": "^8.1.2",
-    "hexo-deployer-git": "^4.0.0",
-    "hexo-generator-archive": "^2.0.0",
-    "hexo-generator-category": "^2.0.0",
-    "hexo-generator-index": "^4.0.0",
-    "hexo-generator-search": "^2.4.3",
-    "hexo-generator-sitemap": "^3.0.1",
-    "hexo-generator-tag": "^2.0.0",
-    "hexo-renderer-marked": "^7.0.0",
-    "hexo-renderer-stylus": "^3.0.1",
-    "hexo-server": "^3.0.0",
-    "hexo-theme-async": "^2.2.7",
-    "hexo-wordcount": "^6.0.1"
+    "@astrojs/mdx": "^4.3.0",
+    "@astrojs/react": "^4.2.1",
+    "@astrojs/sitemap": "^3.3.0",
+    "@tailwindcss/vite": "^4.1.0",
+    "animejs": "^4.5.0",
+    "astro": "^5.7.0",
+    "gsap": "^3.13.0",
+    "katex": "^0.16.22",
+    "lucide-react": "^0.511.0",
+    "mermaid": "^11.6.0",
+    "poisson-disk-sampling": "^2.3.1",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "rehype-katex": "^7.0.1",
+    "remark-math": "^6.0.0",
+    "tailwindcss": "^4.1.0",
+    "three": "^0.187.0"
   },
   "devDependencies": {
-    "hexo-renderer-ejs": "^2.0.0",
-    "hexo-renderer-less": "^4.0.0",
-    "patch-package": "^8.0.1"
+    "@astrojs/check": "^0.9.4",
+    "@playwright/test": "^1.52.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "pagefind": "^1.3.0",
+    "typescript": "^5.8.0"
   }
 }

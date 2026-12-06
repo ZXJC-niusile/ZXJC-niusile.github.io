@@ -1,0 +1,111 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ObservatoryDashboard from '../oss/ObservatoryDashboard';
+import { GITHUB_SNAPSHOT, formatSnapshotDate } from '../../data/github';
+import { type Locale } from '../../i18n/ui';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const isZh = locale === 'zh';
+const { summary, meta } = GITHUB_SNAPSHOT;
+const updated = formatSnapshotDate(meta.collectedAt, locale);
+
+const title = isZh
+  ? '开源贡献观测站 · Open Source'
+  : 'Open Source Observatory — Verified Contributions & Data Studio';
+const description = isZh
+  ? '松鹤猫院 / ZXJC-niusile 公开开源贡献档案：经 GitHub API 构建期采集核验的上游 PR、组织关系图谱与交互式统计可视化。'
+  : 'Verified open-source contribution observatory for ZXJC-niusile: upstream pull requests, organization-repository topology, and build-time GitHub telemetry.';
+---
+
+<BaseLayout title={title} description={description} locale={locale} surface="observatory">
+  <!-- Deep Carbon Telemetry Hero -->
+  <section class="border-b border-white/10 py-14 md:py-20 bg-[#0A0C10]">
+    <div class="studio-shell space-y-10">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+        <div class="lg:col-span-8 space-y-4">
+          <div class="inline-flex items-center gap-2.5 font-mono text-xs text-sky-400">
+            <span class="w-2 h-2 rounded-full bg-emerald-400" />
+            <span>03 // OPEN SOURCE OBSERVATORY · DEVELOPER DATA STUDIO</span>
+          </div>
+          <h1 class="display-serif text-5xl md:text-6xl text-white leading-[1.06]">
+            {isZh ? '公开开源贡献与上游证据档案' : 'Upstream Contributions & Open-Source Telemetry'}
+          </h1>
+          <p class="text-base text-slate-300 max-w-2xl leading-relaxed">
+            {isZh ? meta.scopeZh : meta.scopeEn}
+          </p>
+        </div>
+
+        <div class="lg:col-span-4 rounded-2xl border border-white/12 bg-[#11151E] p-5 font-mono text-xs space-y-2">
+          <div class="text-slate-400">$ gh-snapshot --user ZXJC-niusile --public-only</div>
+          <div class="text-emerald-300">status: VERIFIED STATIC SNAPSHOT</div>
+          <div class="text-slate-400">
+            updated: <span class="text-white">{updated}</span>
+          </div>
+          <a
+            href="https://github.com/ZXJC-niusile"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-block text-sky-300 hover:text-sky-200 pt-1"
+          >
+            github.com/ZXJC-niusile ↗
+          </a>
+        </div>
+      </div>
+
+      <!-- Key Verified Telemetry Counters -->
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
+        <div class="rounded-2xl border border-white/10 bg-[#11151E] p-5">
+          <div class="font-mono text-3xl font-semibold text-emerald-300">
+            {summary.upstreamMergedPrs}
+          </div>
+          <div class="font-mono text-xs text-slate-400 mt-1.5">
+            {isZh ? '上游已合并 PR' : 'Upstream Merged PRs'}
+          </div>
+        </div>
+        <div class="rounded-2xl border border-white/10 bg-[#11151E] p-5">
+          <div class="font-mono text-3xl font-semibold text-sky-300">
+            {summary.upstreamReposMerged}
+          </div>
+          <div class="font-mono text-xs text-slate-400 mt-1.5">
+            {isZh ? '已合入上游仓库' : 'Upstream Repos Merged'}
+          </div>
+        </div>
+        <div class="rounded-2xl border border-white/10 bg-[#11151E] p-5">
+          <div class="font-mono text-3xl font-semibold text-white">
+            {summary.upstreamOrgsMerged}
+          </div>
+          <div class="font-mono text-xs text-slate-400 mt-1.5">
+            {isZh ? '上游开源组织' : 'Upstream Organizations'}
+          </div>
+        </div>
+        <div class="rounded-2xl border border-white/10 bg-[#11151E] p-5">
+          <div class="font-mono text-3xl font-semibold text-amber-300">
+            {summary.ownMergedPrs}
+          </div>
+          <div class="font-mono text-xs text-slate-400 mt-1.5">
+            {isZh ? '个人原创仓库 PR' : 'Own Repo Merged PRs'}
+          </div>
+        </div>
+        <div class="col-span-2 lg:col-span-1 rounded-2xl border border-white/10 bg-[#11151E] p-5">
+          <div class="font-mono text-3xl font-semibold text-slate-300">
+            {summary.upstreamClosedUnmergedPrs}
+          </div>
+          <div class="font-mono text-xs text-slate-400 mt-1.5">
+            {isZh ? '上游已关闭未合并' : 'Closed Unmerged PRs'}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Interactive Observatory Dashboard -->
+  <section class="py-14 md:py-20 bg-[#0A0C10]">
+    <div class="studio-shell">
+      <ObservatoryDashboard client:load locale={locale} />
+    </div>
+  </section>
+</BaseLayout>
