@@ -40,13 +40,13 @@ const summary = GITHUB_SNAPSHOT.summary;
   <!-- =======================================================================
        BOTTOM PANORAMA: REPRESENTATIVE HIGHLIGHTS FROM EVERY SECTION
        ======================================================================= -->
-  <section class="relative z-20 bg-[var(--bg)] border-t border-[var(--hairline-strong)] py-20 md:py-28">
+  <section id="site-panorama" aria-labelledby="panorama-title" class="relative z-20 bg-[var(--bg)] border-t border-[var(--hairline-strong)] py-20 md:py-28">
     <div class="studio-shell space-y-14">
       <!-- Header -->
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div class="space-y-2">
           <p class="eyebrow">SITE PANORAMA // {isZh ? '全站精选代表作一览' : 'REPRESENTATIVE HIGHLIGHTS'}</p>
-          <h2 class="display-serif text-4xl md:text-5xl text-[var(--ink)]">
+          <h2 id="panorama-title" class="display-serif text-4xl md:text-5xl text-[var(--ink)]">
             {isZh ? '从 3D 形象直达每个栏目的代表切片' : 'The Best Slice of Every Section'}
           </h2>
         </div>
