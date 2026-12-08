@@ -9,3 +9,6 @@ test-results/
 playwright-report/
 .env
 .env.*
+3d-assets/
+meshy-4views/
+style-refs/

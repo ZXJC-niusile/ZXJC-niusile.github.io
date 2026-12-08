@@ -116,17 +116,20 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
     await expect(page.locator('#card a[href="/cv/"]')).toBeVisible();
   });
 
-  test('Restored Three.js GPGPU particle ring overlay mounts on content pages and stays off Academic CV', async ({
+  test('Restored Three.js GPGPU particle ring overlay mounts on content pages and stays off 3D Home & Academic CV', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    for (const route of ['/home/', '/projects/', '/open-source/', '/writing/', '/life/']) {
+    for (const route of ['/projects/', '/open-source/', '/writing/', '/life/']) {
       await page.goto(route, { waitUntil: 'networkidle' });
       const particleCanvas = page.locator('#particles-container canvas');
       await expect(particleCanvas, `Particles canvas on ${route}`).toHaveCount(1);
     }
 
-    // Formal Academic CV must NOT mount decorative particle WebGL canvas
+    // Dedicated 3D Portrait Home (/home/) and Formal Academic CV (/cv/) must NOT mount duplicate particle overlay
+    await page.goto('/home/', { waitUntil: 'networkidle' });
+    await expect(page.locator('#particles-container')).toHaveCount(0);
+
     await page.goto('/cv/', { waitUntil: 'networkidle' });
     await expect(page.locator('#particles-container')).toHaveCount(0);
   });

@@ -19,6 +19,7 @@ interface Props {
   ogType?: 'website' | 'article';
   publishedTime?: string;
   includeKatex?: boolean;
+  disableParticles?: boolean;
   structuredData?: Record<string, unknown> | Array<Record<string, unknown>>;
   noindex?: boolean;
 }
@@ -31,6 +32,7 @@ const {
   ogType = 'website',
   publishedTime,
   includeKatex = false,
+  disableParticles = false,
   structuredData,
   noindex = false,
 } = Astro.props;
@@ -132,7 +134,7 @@ const jsonLdPayload = structuredData ?? defaultPersonSchema;
     <SiteFooter locale={locale} surface={surface} />
 
     {
-      surface !== 'document' && (
+      surface !== 'document' && !disableParticles && (
         <>
           <div id="particles-container" aria-hidden="true" />
           <script>
