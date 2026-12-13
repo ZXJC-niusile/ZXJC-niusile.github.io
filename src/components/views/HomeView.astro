@@ -16,9 +16,12 @@ interface Props {
 const { locale } = Astro.props;
 const isZh = locale === 'zh';
 
+// 暂时隐藏 3D 半身人像舞台（保留全部 3D 代码与配置，待真模型 me.glb 就绪后改为 true 即可一键恢复）
+const ENABLE_HOME_3D_STAGE = false;
+
 const title = isZh
-  ? '松鹤猫院 · ZXJC — 3D 个人数字空间'
-  : '松鹤猫院 · ZXJC — Interactive 3D Personal Digital Space';
+  ? '松鹤猫院 · ZXJC — 个人数字空间'
+  : '松鹤猫院 · ZXJC — Personal Digital Space';
 const description = SITE_PROFILE.heroIntro[locale];
 
 const pStartMllm = HOME_PROJECTS[0];
@@ -32,22 +35,77 @@ const summary = GITHUB_SNAPSHOT.summary;
   description={description}
   locale={locale}
   surface="studio"
-  disableParticles={true}
+  disableParticles={ENABLE_HOME_3D_STAGE}
 >
-  <!-- Interactive 3D Translucent Cranium & Organ Hotspot Stage -->
-  <Home3DStage client:load locale={locale} />
+  {ENABLE_HOME_3D_STAGE ? (
+    <Home3DStage client:load locale={locale} />
+  ) : (
+    <section aria-labelledby="studio-hero-title" class="relative z-10 pt-20 pb-12 md:pt-28 md:pb-16">
+      <div class="studio-shell">
+        <div class="max-w-4xl space-y-6">
+          <div class="flex flex-wrap items-center gap-3 font-mono text-xs text-[var(--muted)]">
+            <span class="px-2.5 py-1 rounded-full border border-[var(--hairline-strong)] bg-[var(--surface)] text-[var(--ink)]">
+              松鹤猫院 · ZXJC
+            </span>
+            <span>{SITE_PROFILE.affiliation.institution[locale]}</span>
+            <span aria-hidden="true">·</span>
+            <span>{SITE_PROFILE.location[locale]}</span>
+          </div>
+
+          <h1 id="studio-hero-title" class="display-serif text-4xl sm:text-5xl md:text-6xl text-[var(--ink)] leading-[1.12] tracking-tight">
+            {isZh
+              ? '多模态大模型、工程系统与开源实践。'
+              : 'Multimodal LLMs, Engineering Systems & Open Source.'}
+          </h1>
+
+          <p class="text-base md:text-lg text-[var(--ink-secondary)] leading-relaxed max-w-2xl">
+            {SITE_PROFILE.heroIntro[locale]}
+          </p>
+
+          <div class="pt-2 flex flex-wrap items-center gap-3 font-mono text-xs">
+            <a
+              href={localizePath('/projects/', locale)}
+              class="px-5 py-2.5 rounded-full bg-[var(--surface-dark)] text-white hover:bg-[var(--accent)] transition-colors"
+            >
+              {isZh ? '作品与开源项目 →' : 'Projects →'}
+            </a>
+            <a
+              href={localizePath('/research/', locale)}
+              class="px-4 py-2.5 rounded-full border border-[var(--hairline-strong)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--accent)] transition-colors"
+            >
+              {isZh ? '科研发表' : 'Research'}
+            </a>
+            <a
+              href={localizePath('/open-source/', locale)}
+              class="px-4 py-2.5 rounded-full border border-[var(--hairline-strong)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--accent)] transition-colors"
+            >
+              {isZh ? '开源观测站' : 'Open Source'}
+            </a>
+            <a
+              href={localizePath('/cv/', locale)}
+              class="px-4 py-2.5 rounded-full border border-[var(--hairline-strong)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--accent)] transition-colors"
+            >
+              {isZh ? '学术简历 CV' : 'Academic CV'}
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  )}
 
   <!-- =======================================================================
        BOTTOM PANORAMA: REPRESENTATIVE HIGHLIGHTS FROM EVERY SECTION
        ======================================================================= -->
-  <section id="site-panorama" aria-labelledby="panorama-title" class="relative z-20 bg-[var(--bg)] border-t border-[var(--hairline-strong)] py-20 md:py-28">
+  <section id="site-panorama" aria-labelledby="panorama-title" class:list={['relative z-20 bg-[var(--bg)] border-t border-[var(--hairline-strong)]', ENABLE_HOME_3D_STAGE ? 'py-20 md:py-28' : 'py-14 md:py-20']}>
     <div class="studio-shell space-y-14">
       <!-- Header -->
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div class="space-y-2">
           <p class="eyebrow">SITE PANORAMA // {isZh ? '全站精选代表作一览' : 'REPRESENTATIVE HIGHLIGHTS'}</p>
           <h2 id="panorama-title" class="display-serif text-4xl md:text-5xl text-[var(--ink)]">
-            {isZh ? '从 3D 形象直达每个栏目的代表切片' : 'The Best Slice of Every Section'}
+            {ENABLE_HOME_3D_STAGE
+              ? (isZh ? '从 3D 形象直达每个栏目的代表切片' : 'The Best Slice of Every Section')
+              : (isZh ? '每个栏目的代表切片' : 'The Best Slice of Every Section')}
           </h2>
         </div>
         <a
