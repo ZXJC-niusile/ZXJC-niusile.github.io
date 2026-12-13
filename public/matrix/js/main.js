@@ -7,10 +7,18 @@ document.addEventListener("touchmove", (e) => e.preventDefault(), {
 });
 
 const isRunningSwiftShader = () => {
-	const gl = document.createElement("canvas").getContext("webgl");
-	const debugInfo = gl.getExtension("WEBGL_debug_renderer_info");
-	const renderer = gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL);
-	return renderer.toLowerCase().includes("swiftshader");
+	try {
+		const probeCanvas = document.createElement("canvas");
+		const gl = probeCanvas.getContext("webgl");
+		if (!gl) return false;
+		const debugInfo = gl.getExtension("WEBGL_debug_renderer_info");
+		const renderer = debugInfo ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) : "";
+		const lose = gl.getExtension("WEBGL_lose_context");
+		if (lose) lose.loseContext();
+		return String(renderer || "").toLowerCase().includes("swiftshader");
+	} catch {
+		return false;
+	}
 };
 
 document.body.onload = async () => {

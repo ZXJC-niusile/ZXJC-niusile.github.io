@@ -30,8 +30,51 @@ const blVert = [1, 0];
 const brVert = [1, 1];
 const quadVertices = [tlVert, trVert, brVert, tlVert, brVert, blVert];
 
+const makeFallbackMath = () => ({
+	mat2: {
+		create: () => new Float32Array([1, 0, 0, 1]),
+		fromScaling: (out, v) => {
+			out[0] = v[0]; out[1] = 0; out[2] = 0; out[3] = v[1];
+			return out;
+		},
+		rotate: (out, a, rad) => {
+			const s = Math.sin(rad), c = Math.cos(rad);
+			const a0 = a[0], a1 = a[1], a2 = a[2], a3 = a[3];
+			out[0] = a0 * c + a2 * s;
+			out[1] = a1 * c + a3 * s;
+			out[2] = a0 * -s + a2 * c;
+			out[3] = a1 * -s + a3 * c;
+			return out;
+		},
+	},
+	mat4: {
+		create: () => new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]),
+		translate: (out, a, v) => {
+			out.set(a);
+			out[12] = a[0] * v[0] + a[4] * v[1] + a[8] * v[2] + a[12];
+			out[13] = a[1] * v[0] + a[5] * v[1] + a[9] * v[2] + a[13];
+			out[14] = a[2] * v[0] + a[6] * v[1] + a[10] * v[2] + a[14];
+			out[15] = a[3] * v[0] + a[7] * v[1] + a[11] * v[2] + a[15];
+			return out;
+		},
+		perspective: (out, fovy, aspect, near, far) => {
+			const f = 1.0 / Math.tan(fovy / 2);
+			const nf = 1 / (near - far);
+			out.fill(0);
+			out[0] = f / aspect;
+			out[5] = f;
+			out[10] = (far + near) * nf;
+			out[11] = -1;
+			out[14] = 2 * far * near * nf;
+			return out;
+		},
+	},
+	vec2: { fromValues: (x, y) => new Float32Array([x, y]) },
+	vec3: { fromValues: (x, y, z) => new Float32Array([x, y, z]) },
+});
+
 export default ({ regl, config }) => {
-	const { mat2, mat4, vec2, vec3 } = glMatrix;
+	const { mat2, mat4, vec2, vec3 } = typeof glMatrix !== "undefined" ? glMatrix : makeFallbackMath();
 
 	// The volumetric mode multiplies the number of columns
 	// to reach the desired density, and then overlaps them

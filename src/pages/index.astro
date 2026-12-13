@@ -13,10 +13,8 @@ const siteOrigin = Astro.site?.toString().replace(/\/$/, '') || 'https://zxjc-ni
       name="description"
       content="松鹤猫院（ZXJC / ZXJC-niusile）个人数字空间：科研、软件工程、开源贡献与个人生活记录。"
     />
-    <link rel="preconnect" href="https://cdn.jsdelivr.net" />
-    <link rel="preconnect" href="https://at.alicdn.com" />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
-    <link rel="dns-prefetch" href="https://at.alicdn.com" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="canonical" href={`${siteOrigin}/`} />
     <link rel="alternate" hreflang="zh-CN" href={`${siteOrigin}/`} />
@@ -32,7 +30,15 @@ const siteOrigin = Astro.site?.toString().replace(/\/$/, '') || 'https://zxjc-ni
     <meta property="og:url" content={`${siteOrigin}/`} />
     <meta property="og:image" content={`${siteOrigin}/img/avatar.jpg`} />
 
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/SimonAKing/font/font.min.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/SimonAKing/font/font.min.css"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/SimonAKing/font/font.min.css" />
+    </noscript>
     <link rel="stylesheet" href="/landing/style.css" />
     <style>
       .content-main {
@@ -106,11 +112,11 @@ const siteOrigin = Astro.site?.toString().replace(/\/$/, '') || 'https://zxjc-ni
         />
       </div>
 
-      <!-- Main Screen with Rezmason Matrix Background (Pure Original Transparent Style) -->
+      <!-- Main Screen with Rezmason Matrix Background (Lazy-mounted on enter so Intro smoke has zero GPU contention) -->
       <div class="content content-main" style="background:#000 !important;">
         <iframe
           id="matrixBg"
-          src="/matrix/?skipIntro=true"
+          data-src="/matrix/?skipIntro=true&fps=40"
           title="Matrix digital rain background effect"
         ></iframe>
 
@@ -228,12 +234,12 @@ const siteOrigin = Astro.site?.toString().replace(/\/$/, '') || 'https://zxjc-ni
         window.signature = "I've got a long way to go";
         window.config = {
           SIM_RESOLUTION: 128,
-          DYE_RESOLUTION: 1024,
+          DYE_RESOLUTION: 768,
           CAPTURE_RESOLUTION: 512,
           DENSITY_DISSIPATION: 1,
           VELOCITY_DISSIPATION: 0.2,
           PRESSURE: 0.8,
-          PRESSURE_ITERATIONS: 20,
+          PRESSURE_ITERATIONS: 12,
           CURL: 30,
           SPLAT_RADIUS: 0.25,
           SPLAT_FORCE: 6000,
@@ -244,13 +250,13 @@ const siteOrigin = Astro.site?.toString().replace(/\/$/, '') || 'https://zxjc-ni
           BACK_COLOR: { r: 30, g: 31, b: 33 },
           TRANSPARENT: false,
           BLOOM: true,
-          BLOOM_ITERATIONS: 8,
+          BLOOM_ITERATIONS: 5,
           BLOOM_RESOLUTION: 256,
           BLOOM_INTENSITY: 0.4,
           BLOOM_THRESHOLD: 0.8,
           BLOOM_SOFT_KNEE: 0.7,
           SUNRAYS: true,
-          SUNRAYS_RESOLUTION: 196,
+          SUNRAYS_RESOLUTION: 128,
           SUNRAYS_WEIGHT: 1.0,
         };
       </script>
