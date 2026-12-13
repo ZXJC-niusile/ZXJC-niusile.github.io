@@ -50,7 +50,7 @@ export class YA {
 
         this.onWindowResize = this.onWindowResize.bind(this);
 
-        this.clock = new THREE.Clock();
+        this.startTime = performance.now();
         this.time = 0;
         this.lastTime = 0;
         this.dt = 0;
@@ -165,8 +165,9 @@ export class YA {
     }
 
     preRender() {
-        this.dt = this.clock.getElapsedTime() - this.lastTime;
-        this.lastTime = this.clock.getElapsedTime();
+        const elapsed = (performance.now() - this.startTime) / 1000;
+        this.dt = elapsed - this.lastTime;
+        this.lastTime = elapsed;
         this.time += this.dt;
 
         this.particles.update();

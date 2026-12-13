@@ -34,7 +34,7 @@ const siteOrigin = Astro.site?.toString().replace(/\/$/, '') || 'https://zxjc-ni
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/gh/SimonAKing/font/font.min.css"
       media="print"
-      onload="this.media='all'"
+      onload="this.setAttribute('media','all')"
     />
     <noscript>
       <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/SimonAKing/font/font.min.css" />
