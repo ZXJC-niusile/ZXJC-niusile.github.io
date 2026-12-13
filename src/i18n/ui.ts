@@ -76,7 +76,7 @@ export const UI_STRINGS = {
     navAria: '主导航',
     homeAria: '返回松鹤猫院首页',
     footerTagline: '松鹤猫院 · ZXJC — 科研、软件工程、开源贡献与个人田野笔记。',
-    footerBuiltWith: '静态构建部署于 GitHub Pages · 数据源自公开可核验记录',
+    footerBuiltWith: 'Built with Astro · Deployed on GitHub Pages',
     footerRights: '内容与代码按各自开源协议或版权声明发布。',
     viewAll: '查看全部',
     readDetails: '进入详情',
@@ -108,8 +108,7 @@ export const UI_STRINGS = {
     homeAria: 'Return to 松鹤猫院 Home',
     footerTagline:
       '松鹤猫院 · ZXJC — Research, software engineering, open-source records, and personal field notes.',
-    footerBuiltWith:
-      'Statically built for GitHub Pages · Grounded strictly in verifiable public records',
+    footerBuiltWith: 'Built with Astro · Deployed on GitHub Pages',
     footerRights: 'Content and source code governed by their respective licenses.',
     viewAll: 'Explore all',
     readDetails: 'Inspect case study',

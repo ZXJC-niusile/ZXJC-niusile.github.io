@@ -158,14 +158,6 @@ export default function ProjectVisual({ project, locale }: Props) {
           </div>
         )}
       </div>
-
-      <div className="px-5 py-2.5 border-t border-white/10 bg-white/[0.015] font-mono text-[0.68rem] text-slate-500 flex items-center justify-between">
-        <span>
-          {locale === 'zh'
-            ? '注：此为基于真实仓库架构绘制的系统示意图，非伪造界面截图。'
-            : 'Note: Explanatory system diagram derived from the actual repository architecture (not a fabricated UI screenshot).'}
-        </span>
-      </div>
     </div>
   );
 }

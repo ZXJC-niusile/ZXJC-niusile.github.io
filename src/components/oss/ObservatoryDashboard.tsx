@@ -149,13 +149,13 @@ export default function ObservatoryDashboard({ locale }: Props) {
               01 // {isZh ? '精选上游开源贡献' : 'Featured Upstream Contributions'}
             </p>
             <h2 id="featured-oss-heading" className="display-serif text-3xl md:text-4xl text-white">
-              {isZh ? '经核验的上游 PR 与核心代码贡献' : 'Verified Upstream Pull Requests & Maintainer Work'}
+              {isZh ? '精选上游 PR 与核心代码贡献' : 'Featured Upstream Pull Requests & Maintainer Work'}
             </h2>
           </div>
-          <p className="font-mono text-xs text-slate-400 max-w-md">
+          <p className="font-mono text-xs text-stone-400 max-w-md">
             {isZh
-              ? '每一条记录均直接核验自 GitHub 公开 PR 状态，严格区分作者、共同作者与未合并 PR。'
-              : 'Every record is verified directly against public GitHub PRs, strictly distinguishing author, co-author, and unmerged states.'}
+              ? '涵盖上游代码修复、文档共建、多模态课程维护与协作开发。'
+              : 'Spanning upstream fixes, documentation, multimodal curriculum maintenance, and collaborative engineering.'}
           </p>
         </div>
 
@@ -205,7 +205,7 @@ export default function ObservatoryDashboard({ locale }: Props) {
                   {/* Diff-style technical summary */}
                   <div className="rounded-xl border border-white/10 bg-[#0A0D14] p-3.5 font-mono text-xs space-y-1.5 overflow-x-auto">
                     <div className="flex items-center justify-between text-[0.66rem] text-slate-500 pb-1.5 border-b border-white/8">
-                      <span>diff --git verified-contribution</span>
+                      <span>diff --git contribution</span>
                       <span>
                         {item.date} · {item.language}
                       </span>
@@ -561,10 +561,10 @@ export default function ObservatoryDashboard({ locale }: Props) {
               )}
             </div>
           </div>
-          <p className="font-mono text-[0.68rem] text-slate-500">
+          <p className="font-mono text-[0.68rem] text-stone-400">
             {isZh
-              ? `数据源：GitHub Public REST API · 统计范围：存在至少 1 个已合并（含经核验共同作者）公开 PR 的上游组织与仓库 · 更新于 ${updatedText}。`
-              : `Source: GitHub Public REST API · Scope: Upstream organizations & repositories with ≥1 verified merged PR (including verified co-authored PR) · Updated ${updatedText}.`}
+              ? `数据源自 GitHub API · 更新于 ${updatedText}`
+              : `GitHub API snapshot · Updated ${updatedText}`}
           </p>
         </div>
 

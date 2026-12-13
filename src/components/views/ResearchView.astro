@@ -14,8 +14,8 @@ const isZh = locale === 'zh';
 
 const title = isZh ? '科研与论文 · Research' : 'Research — Academic Publications';
 const description = isZh
-  ? '扎西建措 (Jiancuo Zhaxi / 松鹤猫院) 正式发表的学术论文、研究方向与可核验引用记录。'
-  : 'Formally published academic research, research interests, and verified bibliographic records by Jiancuo Zhaxi (松鹤猫院 / ZXJC).';
+  ? '扎西建措 (Jiancuo Zhaxi / 松鹤猫院) 的学术发表、研究方向与论文引用。'
+  : 'Academic publications, research interests, and citations by Jiancuo Zhaxi (松鹤猫院 / ZXJC).';
 
 const scholarlySchemas = PUBLISHED_PUBLICATIONS.map((pub) => ({
   '@context': 'https://schema.org',
@@ -47,8 +47,8 @@ const scholarlySchemas = PUBLISHED_PUBLICATIONS.map((pub) => ({
         </h1>
         <p class="text-base text-[var(--muted)] max-w-2xl leading-relaxed">
           {isZh
-            ? '本页遵循严格的学术出版核验准则：仅展示已完成正式发表、具备可公开查证出版记录与 DOI 的论文成果；投稿中、审稿中或尚未确认正式出版记录的条目不予公开展示。'
-            : 'This page follows a strict archival verification policy: only formally published works with independently verifiable publisher records and DOIs are publicly listed. Under-review, unpublished, or pending-DOI manuscripts are omitted.'}
+            ? '聚焦多模态大模型、智能体协作与决策优化，这里整理了已公开发表的论文成果与研究方向。'
+            : 'Exploring multimodal large language models, agent workflows, and decision optimization. Selected publications and research notes below.'}
         </p>
       </div>
       <div class="lg:col-span-4 flex lg:justify-end">
@@ -75,7 +75,7 @@ const scholarlySchemas = PUBLISHED_PUBLICATIONS.map((pub) => ({
               : `Formally Published Papers (${PUBLISHED_PUBLICATIONS.length})`}
           </h2>
           <span class="font-mono text-[0.7rem] text-[var(--muted)]">
-            {isZh ? '数据源：Crossref / 出版商官方记录' : 'Verified via Crossref & Publisher'}
+            {isZh ? '附 DOI 与 BibTeX 引用' : 'DOI & BibTeX included'}
           </span>
         </div>
 

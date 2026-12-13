@@ -28,28 +28,28 @@ const selectedProjects = [...FEATURED_PROJECTS, ...OTHER_PROJECTS];
 
 <BaseLayout title={title} description={description} locale={locale} surface="document">
   <!-- Non-Printing Document Utility Bar -->
-  <div class="no-print border-b border-zinc-200 bg-zinc-50">
+  <div class="no-print border-b border-[var(--hairline)] bg-[var(--bg-subtle)]">
     <div class="studio-shell py-3.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5 font-mono text-xs text-zinc-600">
-        <span class="w-2 h-2 rounded-full bg-zinc-900" />
+      <div class="flex items-center gap-2.5 font-mono text-xs text-[var(--muted)]">
+        <span class="w-2 h-2 rounded-full bg-[var(--accent)]" />
         <span>
           {isZh
-            ? '正式学术文档模式 · 仅包含经核验的公开学术与工程记录'
-            : 'Formal Document Mode · Verified Public Academic & Engineering Records Only'}
+            ? '个人简历 · 支持浏览器直接打印或另存为 PDF'
+            : 'Curriculum Vitae · Print-ready PDF layout'}
         </span>
       </div>
 
       <div class="flex items-center gap-2.5">
         <a
           href={altHref}
-          class="px-3.5 py-1.5 rounded-md border border-zinc-300 bg-white font-mono text-xs text-zinc-800 hover:border-zinc-900 transition-colors"
+          class="px-3.5 py-1.5 rounded-md border border-[var(--hairline-strong)] bg-[var(--surface)] font-mono text-xs text-[var(--ink)] hover:border-[var(--accent)] transition-colors"
         >
-          {isZh ? 'Switch to English CV' : '切换中文学术简历'}
+          {isZh ? 'Switch to English CV' : '切换中文简历'}
         </a>
         <button
           type="button"
           id="cv-print-btn"
-          class="cursor-pointer px-4 py-1.5 rounded-md bg-zinc-900 text-white font-mono text-xs hover:bg-zinc-700 transition-colors"
+          class="cursor-pointer px-4 py-1.5 rounded-md bg-[var(--accent)] text-white font-mono text-xs hover:opacity-90 transition-opacity"
         >
           {isZh ? '打印 / 另存为 PDF' : 'Print / Save PDF'}
         </button>
@@ -57,10 +57,10 @@ const selectedProjects = [...FEATURED_PROJECTS, ...OTHER_PROJECTS];
     </div>
   </div>
 
-  <!-- Formal Academic CV Sheet (Pure Document, Zero WebGL, Zero Decorative Animations) -->
+  <!-- Formal Academic CV Sheet (Warm Paper on Screen, Pure White on Print) -->
   <div class="py-10 md:py-14 px-4 sm:px-6">
     <article
-      class="cv-sheet max-w-[840px] mx-auto bg-white text-[#111111] border border-zinc-200 p-7 sm:p-12 md:p-14 space-y-8"
+      class="cv-sheet max-w-[840px] mx-auto bg-[var(--surface)] text-[var(--ink)] border border-[var(--hairline-strong)] p-7 sm:p-12 md:p-14 space-y-8 rounded-2xl shadow-[var(--shadow-soft)]"
     >
       <!-- Header: Name & Contact -->
       <header class="pb-6 border-b-2 border-zinc-900 space-y-3">

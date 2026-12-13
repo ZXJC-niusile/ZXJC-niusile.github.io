@@ -255,8 +255,8 @@ export const HOME_3D_CHAPTERS: Home3DChapter[] = [
       {
         label: { zh: '田野笔记', en: 'Field Notes' },
         value: {
-          zh: '足球观赛 / 骑行与 GPX / Now 近况（坚持零虚构记录）',
-          en: 'Match reflections / Cycling & GPX / Now status (zero fabricated logs)',
+          zh: '足球观赛 / 骑行路线 / 当下近况',
+          en: 'Match reflections / Cycling routes / Now',
         },
         href: '/life/',
       },

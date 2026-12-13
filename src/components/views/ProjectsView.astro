@@ -20,8 +20,8 @@ const updated = formatSnapshotDate(meta.collectedAt, locale);
 
 const title = isZh ? '项目与开源 · Projects & OSS' : 'Projects & Open Source';
 const description = isZh
-  ? '松鹤猫院 / ZXJC 精选开源工程、工具链作品集与经 GitHub API 核验的上游开源贡献档案。'
-  : 'Selected open-source engineering works, deterministic toolchains, and verified upstream GitHub contributions by 松鹤猫院 / ZXJC.';
+  ? '松鹤猫院 / ZXJC 精选开源工程、工具链作品集与 GitHub 上游开源贡献记录。'
+  : 'Selected open-source engineering works, toolchains, and upstream GitHub contributions by 松鹤猫院 / ZXJC.';
 ---
 
 <BaseLayout title={title} description={description} locale={locale} surface="gallery">
@@ -35,8 +35,8 @@ const description = isZh
         </h1>
         <p class="text-base md:text-lg text-[var(--muted)] max-w-2xl leading-relaxed">
           {isZh
-            ? '每一项作品均源自可公开核验的代码仓库，按项目完整度与展示价值划分为精选主推、其他公开项目与历史实验归档。无界面工具通过真实架构图解呈现，不伪造产品截图。'
-            : 'Every entry links to verifiable public work, structured across Featured Projects, Other Public Projects, and Archived Experiments. Non-GUI tools are represented with explanatory architecture diagrams rather than fabricated mockups.'}
+            ? '这里汇集了我主导或参与构建的开源项目、工程工具链与图形实验，以及在 GitHub 上游社区的开源贡献记录。'
+            : 'Open-source systems, developer toolchains, graphics experiments, and upstream community contributions.'}
         </p>
       </div>
       <div class="lg:col-span-4 flex lg:justify-end">
@@ -400,33 +400,35 @@ const description = isZh
   </section>
 
   <!-- OPEN SOURCE OBSERVATORY (MERGED INTO PROJECTS) -->
-  <section id="open-source" aria-labelledby="oss-title" class="border-t border-white/10 py-16 md:py-24 bg-[#0A0C10] text-[#F1F5F9]">
+  <section id="open-source" aria-labelledby="oss-title" class="border-t border-white/10 py-16 md:py-24 bg-[#171F1B] text-[#F2F5F0]">
     <div class="studio-shell space-y-12">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
         <div class="lg:col-span-8 space-y-4">
-          <div class="inline-flex items-center gap-2.5 font-mono text-xs text-sky-400">
+          <div class="inline-flex items-center gap-2.5 font-mono text-xs text-emerald-300">
             <span class="w-2 h-2 rounded-full bg-emerald-400" />
-            <span>OPEN SOURCE OBSERVATORY // VERIFIED UPSTREAM TELEMETRY</span>
+            <span>OPEN SOURCE // GITHUB ACTIVITY</span>
           </div>
           <h2 id="oss-title" class="display-serif text-4xl md:text-5xl text-white leading-[1.08]">
             {isZh ? '上游开源贡献观测站' : 'Upstream Open-Source Observatory'}
           </h2>
-          <p class="text-base text-slate-300 max-w-2xl leading-relaxed">
-            {isZh ? meta.scopeZh : meta.scopeEn}
+          <p class="text-base text-stone-300 max-w-2xl leading-relaxed">
+            {isZh
+              ? '记录在 GitHub 公开仓库的 PR 合并、参与组织与协作历程，数据每周自动同步更新。'
+              : 'Public GitHub pull requests, upstream organizations, and open-source collaboration history, synced weekly.'}
           </p>
         </div>
 
-        <div class="lg:col-span-4 rounded-2xl border border-white/12 bg-[#11151E] p-5 font-mono text-xs space-y-2">
-          <div class="text-slate-400">$ gh-snapshot --user ZXJC-niusile --public-only</div>
-          <div class="text-emerald-300">status: VERIFIED STATIC SNAPSHOT</div>
-          <div class="text-slate-400">
+        <div class="lg:col-span-4 rounded-2xl border border-white/12 bg-[#1E2823] p-5 font-mono text-xs space-y-2">
+          <div class="text-stone-400">$ gh-snapshot --user ZXJC-niusile</div>
+          <div class="text-emerald-300">status: SYNCED WEEKLY</div>
+          <div class="text-stone-400">
             updated: <span class="text-white">{updated}</span>
           </div>
           <a
             href="https://github.com/ZXJC-niusile"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-block text-sky-300 hover:text-sky-200 pt-1"
+            class="inline-block text-emerald-300 hover:text-emerald-200 pt-1"
           >
             github.com/ZXJC-niusile ↗
           </a>
@@ -434,43 +436,43 @@ const description = isZh
       </div>
 
       <div class="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
-        <div class="rounded-2xl border border-white/10 bg-[#11151E] p-5">
+        <div class="rounded-2xl border border-white/10 bg-[#1E2823] p-5">
           <div class="font-mono text-3xl font-semibold text-emerald-300">
             {summary.upstreamMergedPrs}
           </div>
-          <div class="font-mono text-xs text-slate-400 mt-1.5">
+          <div class="font-mono text-xs text-stone-400 mt-1.5">
             {isZh ? '上游已合并 PR' : 'Upstream Merged PRs'}
           </div>
         </div>
-        <div class="rounded-2xl border border-white/10 bg-[#11151E] p-5">
-          <div class="font-mono text-3xl font-semibold text-sky-300">
+        <div class="rounded-2xl border border-white/10 bg-[#1E2823] p-5">
+          <div class="font-mono text-3xl font-semibold text-teal-200">
             {summary.upstreamReposMerged}
           </div>
-          <div class="font-mono text-xs text-slate-400 mt-1.5">
+          <div class="font-mono text-xs text-stone-400 mt-1.5">
             {isZh ? '已合入上游仓库' : 'Upstream Repos Merged'}
           </div>
         </div>
-        <div class="rounded-2xl border border-white/10 bg-[#11151E] p-5">
+        <div class="rounded-2xl border border-white/10 bg-[#1E2823] p-5">
           <div class="font-mono text-3xl font-semibold text-white">
             {summary.upstreamOrgsMerged}
           </div>
-          <div class="font-mono text-xs text-slate-400 mt-1.5">
+          <div class="font-mono text-xs text-stone-400 mt-1.5">
             {isZh ? '上游开源组织' : 'Upstream Organizations'}
           </div>
         </div>
-        <div class="rounded-2xl border border-white/10 bg-[#11151E] p-5">
+        <div class="rounded-2xl border border-white/10 bg-[#1E2823] p-5">
           <div class="font-mono text-3xl font-semibold text-amber-300">
             {summary.ownMergedPrs}
           </div>
-          <div class="font-mono text-xs text-slate-400 mt-1.5">
+          <div class="font-mono text-xs text-stone-400 mt-1.5">
             {isZh ? '个人原创仓库 PR' : 'Own Repo Merged PRs'}
           </div>
         </div>
-        <div class="col-span-2 lg:col-span-1 rounded-2xl border border-white/10 bg-[#11151E] p-5">
-          <div class="font-mono text-3xl font-semibold text-slate-300">
+        <div class="col-span-2 lg:col-span-1 rounded-2xl border border-white/10 bg-[#1E2823] p-5">
+          <div class="font-mono text-3xl font-semibold text-stone-300">
             {summary.upstreamClosedUnmergedPrs}
           </div>
-          <div class="font-mono text-xs text-slate-400 mt-1.5">
+          <div class="font-mono text-xs text-stone-400 mt-1.5">
             {isZh ? '上游已关闭未合并' : 'Closed Unmerged PRs'}
           </div>
         </div>

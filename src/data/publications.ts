@@ -81,10 +81,6 @@ export const PUBLICATIONS: PublicationEntry[] = [
       zh: '发表于 Springer Nature《Communications in Computer and Information Science》第 3155 卷（第 38 届中国仿真大会 CSC 2026 论文集，第 438–452 页）。论文研究面向生物仿真场景的奖励驱动决策优化方法。',
       en: 'Published in Springer Nature Communications in Computer and Information Science (CCIS), Vol. 3155 (Intelligent Simulation / 38th China Simulation Conference, pp. 438–452). Investigates a reward-driven decision optimization method for biological simulation.',
     },
-    abstractNote: {
-      zh: '注：完整出版商摘要请通过上方正式 Springer DOI 链接查阅（公开书目接口未提供全文摘要，本站不擅自改写或虚构摘要原文）。',
-      en: 'Note: For the verbatim publisher abstract and full text, please consult the official Springer DOI record above (public bibliographic APIs do not expose the full abstract verbatim, and we do not fabricate abstract prose).',
-    },
     keywords: ['Biological Simulation', 'Reward-Driven Optimization', 'Decision Optimization', 'Springer CCIS'],
     bibtex: `@incollection{wang2026reward,
   author    = {Wang, Chenguang and Xia, Qing and Zhaxi, Jiancuo and Li, Shuai},

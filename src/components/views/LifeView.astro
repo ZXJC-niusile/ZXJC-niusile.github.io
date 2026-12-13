@@ -151,15 +151,15 @@ const description = isZh
                 ))}
               </div>
             ) : (
-              <div class="rounded-2xl border border-dashed border-[#2D6A4F]/35 bg-white/80 p-6 md:p-7 space-y-4">
+              <div class="rounded-2xl border border-dashed border-[#2D6A4F]/30 bg-[#FCFBF7] p-6 md:p-7 space-y-4">
                 <div class="flex items-center justify-between font-mono text-xs text-[#2D6A4F]">
-                  <span>{isZh ? '开放田野手账 · 待录入首篇观赛记' : 'Open Pitch Ledger · Awaiting First Match Entry'}</span>
-                  <span>0 ENTRIES</span>
+                  <span>{isZh ? '球场手账' : 'Pitch Notes'}</span>
+                  <span>{isZh ? '即将更新' : 'COMING SOON'}</span>
                 </div>
                 <p class="text-sm text-[#344038] leading-relaxed">
                   {isZh
-                    ? '这里预留给真实的比赛观后感、喜爱的球员与战术片段，以及球场影像记录。遵循“不编造个人经历”的原则，在录入真实观赛图文前保持留白。'
-                    : 'Reserved for real match reflections, favorite players/tactical moments, and pitch photography. Keeping this ledger intentionally honest until real notes are logged.'}
+                    ? '用来记录看过的比赛、喜欢的球员与战术片段，以及踢完球后的随手拍。第一篇观赛笔记整理中。'
+                    : 'A corner for match reflections, favorite players, tactical moments, and pitch snapshots. First notes on the way.'}
                 </p>
                 <div class="pt-3 border-t border-[#2D6A4F]/15 flex flex-wrap items-center justify-between gap-3">
                   <span class="text-xs text-[#4A5A50]">
@@ -208,23 +208,16 @@ const description = isZh
                 ))}
               </div>
             ) : (
-              <div class="rounded-2xl border border-dashed border-[#C26A1B]/35 bg-white/85 p-6 space-y-4">
+              <div class="rounded-2xl border border-dashed border-[#C26A1B]/30 bg-[#FCFBF7] p-6 space-y-4">
                 <div class="flex items-center justify-between font-mono text-xs text-[#9A4E10]">
-                  <span>{isZh ? '骑行档案已就绪' : 'Ride Schema Ready'}</span>
-                  <span>GPX READY</span>
+                  <span>{isZh ? '骑行路线志' : 'Ride Log'}</span>
+                  <span>{isZh ? '整理中' : 'COMING SOON'}</span>
                 </div>
                 <p class="text-sm text-[#4A4137] leading-relaxed">
                   {isZh
-                    ? '当前尚未录入公开骑行记录，因此不展示任何虚构里程、海拔或定位信息。数据结构已原生支持日期、路线文字、距离、照片及未来 GPX 轨迹文件扩展。'
-                    : 'No public ride logs published yet—zero fabricated mileage, elevation, or live geolocation. The data schema natively supports dates, routes, distance, photos, and future GPX track files.'}
+                    ? '记录周末和假期的骑行路线、距离和路上的风景照片，后续也会把喜欢的路线轨迹放上来。'
+                    : 'Weekend routes, distances, and photos from the road—route notes and GPX tracks coming soon.'}
                 </p>
-                <div class="flex flex-wrap gap-1.5 font-mono text-[0.68rem] text-[#7A5636]">
-                  <span class="px-2 py-1 rounded bg-amber-100/70">date</span>
-                  <span class="px-2 py-1 rounded bg-amber-100/70">route</span>
-                  <span class="px-2 py-1 rounded bg-amber-100/70">distanceKm</span>
-                  <span class="px-2 py-1 rounded bg-amber-100/70">photos</span>
-                  <span class="px-2 py-1 rounded bg-amber-100/70">gpxFile</span>
-                </div>
               </div>
             )
           }
