@@ -1,11 +1,8 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ObservatoryDashboard from '../oss/ObservatoryDashboard';
-import {
-  FEATURED_PROJECTS,
-  OTHER_PROJECTS,
-  ARCHIVE_PROJECTS,
-} from '../../data/projects';
+import { PROJECTS } from '../../data/projects';
+import { CURATED_CONTRIBUTIONS } from '../../data/contributions';
 import { GITHUB_SNAPSHOT, formatSnapshotDate, getRepoMeta } from '../../data/github';
 import { localizePath, type Locale } from '../../i18n/ui';
 
@@ -20,462 +17,314 @@ const updated = formatSnapshotDate(meta.collectedAt, locale);
 
 const title = isZh ? '项目与开源 · Projects & OSS' : 'Projects & Open Source';
 const description = isZh
-  ? '松鹤猫院 / ZXJC 精选开源工程、工具链作品集与 GitHub 上游开源贡献记录。'
-  : 'Selected open-source engineering works, toolchains, and upstream GitHub contributions by 松鹤猫院 / ZXJC.';
+  ? '扎西尖措（松鹤猫院 / ZXJC）的个人开源项目与上游社区开源贡献。'
+  : 'Personal open-source projects and upstream community contributions by Jiancuo Zhaxi (松鹤猫院 / ZXJC).';
+
+// Left column: personal projects (ZXJC-niusile repos & personal experiments)
+const personalProjects = PROJECTS.filter((p) => p.slug !== 'start-mllm');
+// Right column flagship: Datawhale community project led by ZXJC
+const startMllm = PROJECTS.find((p) => p.slug === 'start-mllm')!;
+const startMllmMeta = getRepoMeta(startMllm.repoFullName);
 ---
 
 <BaseLayout title={title} description={description} locale={locale} surface="gallery">
-  <!-- Gallery Masthead -->
-  <section class="border-b border-[var(--hairline)] py-14 md:py-20">
+  <!-- Clean Editorial Masthead -->
+  <section class="border-b border-[var(--hairline)] py-12 md:py-16">
     <div class="studio-shell grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-      <div class="lg:col-span-8 space-y-4">
-        <p class="eyebrow">01 // DIGITAL PRODUCT GALLERY</p>
-        <h1 class="display-serif text-5xl md:text-6xl text-[var(--ink)] leading-[1.06]">
-          {isZh ? '工程、工具链与开源造物' : 'Systems, Toolchains & Open-Source Craft'}
+      <div class="lg:col-span-8 space-y-3.5">
+        <p class="eyebrow text-[var(--accent)]">01 // PROJECTS & OPEN SOURCE</p>
+        <h1 class="display-serif text-4xl sm:text-5xl md:text-6xl text-[var(--ink)] leading-[1.08]">
+          {isZh ? '个人项目与开源贡献' : 'Personal Projects & Open Source'}
         </h1>
-        <p class="text-base md:text-lg text-[var(--muted)] max-w-2xl leading-relaxed">
+        <p class="text-base text-[var(--muted)] max-w-2xl leading-relaxed">
           {isZh
-            ? '这里汇集了我主导或参与构建的开源项目、工程工具链与图形实验，以及在 GitHub 上游社区的开源贡献记录。'
-            : 'Open-source systems, developer toolchains, graphics experiments, and upstream community contributions.'}
+            ? '左侧是我主导构建的个人开源作品与工具链，右侧是在社区与科研框架中的上游代码贡献。'
+            : 'Left: personal open-source builds and developer tools. Right: upstream pull requests and community maintenance.'}
         </p>
       </div>
+
       <div class="lg:col-span-4 flex lg:justify-end">
-        <div class="rounded-2xl border border-[var(--hairline)] bg-[var(--surface)] px-5 py-4 font-mono text-xs space-y-1.5">
-          <div class="flex justify-between gap-8">
-            <span class="text-[var(--muted)]">{isZh ? '精选主推' : 'Featured'}</span>
-            <span class="text-[var(--ink)] font-semibold">0{FEATURED_PROJECTS.length}</span>
+        <div class="w-full sm:w-auto grid grid-cols-3 gap-3 rounded-2xl border border-[var(--hairline-strong)] bg-[var(--surface)] px-5 py-4 font-mono text-xs">
+          <div>
+            <div class="text-xl font-semibold text-[var(--ink)]">0{personalProjects.length}</div>
+            <div class="text-[0.68rem] text-[var(--muted)] mt-0.5">{isZh ? '个人项目' : 'Projects'}</div>
           </div>
-          <div class="flex justify-between gap-8">
-            <span class="text-[var(--muted)]">{isZh ? '其他公开工程' : 'Other Public'}</span>
-            <span class="text-[var(--ink)] font-semibold">0{OTHER_PROJECTS.length}</span>
+          <div class="border-l border-[var(--hairline)] pl-3">
+            <div class="text-xl font-semibold text-[var(--accent)]">{summary.upstreamMergedPrs}</div>
+            <div class="text-[0.68rem] text-[var(--muted)] mt-0.5">{isZh ? '上游 PR' : 'Upstream PRs'}</div>
           </div>
-          <div class="flex justify-between gap-8">
-            <span class="text-[var(--muted)]">{isZh ? '历史实验归档' : 'Archive'}</span>
-            <span class="text-[var(--ink)] font-semibold">0{ARCHIVE_PROJECTS.length}</span>
-          </div>
-          <div class="pt-2 mt-1.5 border-t border-[var(--hairline)] flex justify-between gap-8">
-            <a href="#open-source" class="text-[var(--accent)] hover:underline">
-              {isZh ? '↓ 上游开源贡献' : '↓ Upstream OSS'}
-            </a>
-            <span class="text-[var(--ink)] font-semibold">{summary.upstreamMergedPrs} PRs</span>
+          <div class="border-l border-[var(--hairline)] pl-3">
+            <div class="text-xl font-semibold text-[var(--accent-2)]">{summary.upstreamReposMerged}</div>
+            <div class="text-[0.68rem] text-[var(--muted)] mt-0.5">{isZh ? '上游仓库' : 'Repos'}</div>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- TIER 1: FEATURED PROJECTS -->
-  <section class="border-b border-[var(--hairline)] py-16 md:py-20">
-    <div class="studio-shell space-y-10">
-      <div class="flex items-baseline justify-between gap-4">
-        <div>
-          <p class="eyebrow">TIER 01 // FEATURED PROJECTS</p>
-          <h2 class="display-serif text-3xl md:text-4xl text-[var(--ink)] mt-1">
-            {isZh ? '精选主推作品' : 'Featured Works'}
-          </h2>
+  <!-- =======================================================================
+       MAIN 2-COLUMN SPLIT LAYOUT:
+       LEFT (7 cols) = Personal Projects | RIGHT (5 cols) = Open Source
+       ======================================================================= -->
+  <section class="py-12 md:py-16">
+    <div class="studio-shell grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+      <!-- LEFT COLUMN: PERSONAL PROJECTS -->
+      <div class="lg:col-span-7 space-y-6">
+        <div class="flex items-baseline justify-between border-b border-[var(--hairline)] pb-3">
+          <div class="flex items-center gap-2.5">
+            <span class="w-2 h-2 rounded-full bg-[var(--accent)]" aria-hidden="true" />
+            <h2 class="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ink)]">
+              {isZh ? '个人项目 · PERSONAL PROJECTS' : 'PERSONAL PROJECTS'}
+            </h2>
+          </div>
+          <span class="font-mono text-xs text-[var(--muted)]">{personalProjects.length} items</span>
         </div>
-      </div>
 
-      <div class="space-y-8">
-        {
-          FEATURED_PROJECTS.map((project, idx) => {
-            const meta = getRepoMeta(project.repoFullName);
-            const darkFrame = idx % 2 === 1;
-            return (
-              <article
-                class:list={[
-                  'group rounded-3xl border overflow-hidden transition-shadow hover:shadow-[var(--shadow-soft)]',
-                  darkFrame
-                    ? 'bg-[#111318] text-[#F1F5F9] border-black/20'
-                    : 'bg-[var(--surface)] text-[var(--ink)] border-[var(--hairline-strong)]',
-                ]}
-              >
-                <div class="grid grid-cols-1 lg:grid-cols-12">
-                  <div class="lg:col-span-6 p-7 md:p-10 flex flex-col justify-between gap-7">
-                    <div class="space-y-4">
-                      <div
-                        class:list={[
-                          'flex flex-wrap items-center justify-between gap-2 font-mono text-xs',
-                          darkFrame ? 'text-slate-400' : 'text-[var(--muted)]',
-                        ]}
-                      >
-                        <span>
-                          NO.{project.index} · {project.role[locale]}
+        <div class="space-y-5">
+          {
+            personalProjects.map((project, idx) => {
+              const repoMeta = getRepoMeta(project.repoFullName);
+              const isHero = idx < 3;
+              return (
+                <article
+                  class:list={[
+                    'group rounded-3xl border bg-[var(--surface)] transition-all duration-300 hover:shadow-[var(--shadow-soft)] hover:border-[var(--accent)]/45',
+                    isHero ? 'border-[var(--hairline-strong)] p-6 md:p-7' : 'border-[var(--hairline)] p-5 md:p-6',
+                  ]}
+                >
+                  <div class="space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-[var(--muted)]">
+                      <div class="flex items-center gap-2.5">
+                        <span class="px-2 py-0.5 rounded-md bg-[var(--bg-subtle)] text-[var(--ink)] font-semibold">
+                          {project.index}
                         </span>
-                        <span class="flex items-center gap-2">
-                          {meta && (
-                            <span
-                              class:list={[
-                                'px-2 py-0.5 rounded',
-                                darkFrame
-                                  ? 'bg-white/10 text-amber-300'
-                                  : 'bg-[var(--bg-subtle)] text-[var(--ink)]',
-                              ]}
-                            >
-                              ★ {meta.stars} · ⑂ {meta.forks}
-                            </span>
-                          )}
-                          <span>{project.period}</span>
-                        </span>
+                        <span>{project.period}</span>
+                        <span>·</span>
+                        <span>{project.status[locale]}</span>
                       </div>
+                      {repoMeta && (
+                        <span class="px-2.5 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] font-medium">
+                          ★ {repoMeta.stars} · {repoMeta.primaryLanguage}
+                        </span>
+                      )}
+                    </div>
 
-                      <h3 class="display-serif text-3xl md:text-4xl">
-                        <a
-                          href={localizePath(`/projects/${project.slug}/`, locale)}
-                          class="hover:underline underline-offset-4"
-                        >
+                    <div class="space-y-2">
+                      <h3 class="display-serif text-2xl md:text-3xl text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors">
+                        <a href={localizePath(`/projects/${project.slug}/`, locale)}>
                           {project.name}
                         </a>
                       </h3>
-
-                      <p
-                        class:list={[
-                          'text-base leading-relaxed',
-                          darkFrame ? 'text-slate-300' : 'text-[var(--ink-secondary)]',
-                        ]}
-                      >
+                      <p class="text-sm text-[var(--ink-secondary)] leading-relaxed">
                         {project.tagline[locale]}
                       </p>
-
-                      <p
-                        class:list={[
-                          'text-sm leading-relaxed',
-                          darkFrame ? 'text-slate-400' : 'text-[var(--muted)]',
-                        ]}
-                      >
-                        {project.overview[locale]}
-                      </p>
                     </div>
 
-                    <div class="space-y-4">
-                      <div class="flex flex-wrap gap-1.5">
-                        {project.primaryTech.map((tech) => (
-                          <span
-                            class:list={[
-                              'font-mono text-[0.7rem] px-2.5 py-1 rounded-md border',
-                              darkFrame
-                                ? 'border-white/12 bg-white/[0.04] text-slate-200'
-                                : 'border-[var(--hairline)] bg-[var(--bg)] text-[var(--ink-secondary)]',
-                            ]}
-                          >
-                            {tech}
-                          </span>
+                    {isHero && project.architectureStages.length > 0 && (
+                      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                        {project.architectureStages.slice(0, 4).map((st) => (
+                          <div class="rounded-xl border border-[var(--hairline)] bg-[var(--bg)] px-3 py-2.5">
+                            <div class="font-mono text-[0.64rem] text-[var(--accent)]">{st.step}</div>
+                            <div class="text-xs font-medium text-[var(--ink)] mt-0.5 leading-snug">
+                              {st.label[locale]}
+                            </div>
+                          </div>
                         ))}
                       </div>
+                    )}
 
-                      <div
-                        class:list={[
-                          'pt-4 border-t flex flex-wrap items-center justify-between gap-4',
-                          darkFrame ? 'border-white/12' : 'border-[var(--hairline)]',
-                        ]}
+                    <div class="flex flex-wrap gap-1.5">
+                      {project.primaryTech.slice(0, 5).map((tech) => (
+                        <span class="font-mono text-[0.68rem] px-2.5 py-0.5 rounded-full border border-[var(--hairline)] bg-[var(--bg)] text-[var(--muted)]">
+                          {tech}
+                        </span>
+                      ))}
+                    </div>
+
+                    <div class="pt-3.5 border-t border-[var(--hairline)] flex flex-wrap items-center justify-between gap-3 font-mono text-xs">
+                      <a
+                        href={localizePath(`/projects/${project.slug}/`, locale)}
+                        class="studio-link-underline font-semibold text-[var(--ink)] hover:text-[var(--accent)]"
                       >
-                        <a
-                          href={localizePath(`/projects/${project.slug}/`, locale)}
-                          class:list={[
-                            'inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-medium transition-colors',
-                            darkFrame
-                              ? 'bg-white text-[#111318] hover:bg-[#F08A72] hover:text-white'
-                              : 'bg-[var(--surface-dark)] text-white hover:bg-[var(--accent)]',
-                          ]}
-                        >
-                          <span>{isZh ? '查看项目详情' : 'Open Case Study'}</span>
-                          <span aria-hidden="true">→</span>
-                        </a>
-
-                        <div class="flex items-center gap-4 font-mono text-xs">
-                          {project.githubUrl && (
-                            <a
-                              href={project.githubUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              class={darkFrame ? 'text-slate-300 hover:text-white' : 'text-[var(--muted)] hover:text-[var(--ink)]'}
-                            >
-                              GitHub ↗
-                            </a>
-                          )}
-                          {project.docsUrl && (
-                            <a
-                              href={project.docsUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              class={darkFrame ? 'text-sky-300 hover:text-white' : 'text-[var(--accent-2)] hover:underline'}
-                            >
-                              {isZh ? '在线文档 ↗' : 'Docs ↗'}
-                            </a>
-                          )}
-                        </div>
+                        {isZh ? '查看架构与详情 →' : 'Read case study →'}
+                      </a>
+                      <div class="flex items-center gap-3">
+                        {project.demoUrl && (
+                          <a
+                            href={project.demoUrl}
+                            class="text-[var(--accent)] hover:underline"
+                          >
+                            {isZh ? '在线体验 ↗' : 'Live ↗'}
+                          </a>
+                        )}
+                        {project.githubUrl && (
+                          <a
+                            href={project.githubUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="text-[var(--muted)] hover:text-[var(--ink)]"
+                          >
+                            GitHub ↗
+                          </a>
+                        )}
                       </div>
                     </div>
                   </div>
-
-                  <!-- Right Visual Plate -->
-                  <div
-                    class:list={[
-                      'lg:col-span-6 p-7 md:p-10 flex flex-col justify-between gap-5 border-t lg:border-t-0 lg:border-l',
-                      darkFrame
-                        ? 'border-white/10 bg-black/30'
-                        : 'border-[var(--hairline)] bg-[var(--bg)]',
-                    ]}
-                  >
-                    {project.authenticImages && project.authenticImages.length > 0 ? (
-                      <>
-                        <div class="font-mono text-[0.68rem] uppercase tracking-[0.12em] text-[var(--muted)]">
-                          {isZh ? '仓库官方结构图' : 'Authentic Repository Visual'}
-                        </div>
-                        <div class="rounded-2xl bg-white p-5 border border-[var(--hairline)] flex-1 flex items-center justify-center">
-                          <img
-                            src={project.authenticImages[0].src}
-                            alt={project.authenticImages[0].caption[locale]}
-                            class="w-full h-auto max-h-[290px] object-contain"
-                            loading="lazy"
-                          />
-                        </div>
-                        <div class="font-mono text-[0.68rem] text-[var(--muted)]">
-                          {project.authenticImages[0].caption[locale]}
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <div class="flex items-center justify-between font-mono text-[0.68rem] uppercase tracking-[0.12em] opacity-65">
-                          <span>{isZh ? '系统架构阶段' : 'System Pipeline Stages'}</span>
-                          <span>{project.status[locale]}</span>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 my-auto">
-                          {project.architectureStages.map((st) => (
-                            <div
-                              class:list={[
-                                'rounded-2xl p-4 border space-y-1.5',
-                                darkFrame
-                                  ? 'border-white/12 bg-white/[0.04]'
-                                  : 'border-[var(--hairline)] bg-[var(--surface)]',
-                              ]}
-                            >
-                              <div class="flex items-center justify-between font-mono text-[0.68rem]">
-                                <span style={`color: ${project.accentColor}`}>STAGE {st.step}</span>
-                              </div>
-                              <div class="text-sm font-semibold">{st.label[locale]}</div>
-                              <div class="font-mono text-[0.7rem] opacity-70">{st.tech}</div>
-                            </div>
-                          ))}
-                        </div>
-                        <div class="font-mono text-[0.68rem] opacity-60">
-                          {isZh
-                            ? '架构图解来自真实代码仓库模块结构'
-                            : 'Pipeline schematic derived from real repository modules'}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-              </article>
-            );
-          })
-        }
-      </div>
-    </div>
-  </section>
-
-  <!-- TIER 2: OTHER PUBLIC PROJECTS -->
-  <section class="border-b border-[var(--hairline)] py-16 md:py-20">
-    <div class="studio-shell space-y-8">
-      <div>
-        <p class="eyebrow">TIER 02 // OTHER PUBLIC PROJECTS</p>
-        <h2 class="display-serif text-3xl md:text-4xl text-[var(--ink)] mt-1">
-          {isZh ? '计算机视觉与后端工程项目' : 'Computer Vision & Backend Systems'}
-        </h2>
+                </article>
+              );
+            })
+          }
+        </div>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {
-          OTHER_PROJECTS.map((project) => {
-            const meta = getRepoMeta(project.repoFullName);
-            return (
-              <article class="rounded-3xl border border-[var(--hairline-strong)] bg-[var(--surface)] p-7 flex flex-col justify-between gap-6 hover:shadow-[var(--shadow-soft)] transition-shadow">
-                <div class="space-y-4">
-                  <div class="flex items-center justify-between font-mono text-xs text-[var(--muted)]">
-                    <span>
-                      NO.{project.index} · {project.period}
-                    </span>
-                    {meta && <span>★ {meta.stars} · {meta.primaryLanguage}</span>}
-                  </div>
-                  <h3 class="display-serif text-3xl text-[var(--ink)]">
-                    <a
-                      href={localizePath(`/projects/${project.slug}/`, locale)}
-                      class="hover:text-[var(--accent)] transition-colors"
-                    >
-                      {project.name}
-                    </a>
-                  </h3>
-                  <p class="text-sm text-[var(--muted)] leading-relaxed">
-                    {project.tagline[locale]}
-                  </p>
-                  <div class="grid grid-cols-2 gap-2 pt-1">
-                    {project.architectureStages.map((st) => (
-                      <div class="rounded-xl bg-[var(--bg)] border border-[var(--hairline)] p-3">
-                        <div class="font-mono text-[0.65rem] text-[var(--muted)]">{st.step}</div>
-                        <div class="text-xs font-semibold text-[var(--ink)] mt-0.5">
-                          {st.label[locale]}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+      <!-- RIGHT COLUMN: OPEN SOURCE CONTRIBUTIONS -->
+      <aside id="open-source" aria-labelledby="oss-column-title" class="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
+        <div class="flex items-baseline justify-between border-b border-[var(--hairline)] pb-3">
+          <div class="flex items-center gap-2.5">
+            <span class="w-2 h-2 rounded-full bg-[var(--accent-2)]" aria-hidden="true" />
+            <h2 id="oss-column-title" class="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ink)]">
+              {isZh ? '开源贡献 · OPEN SOURCE' : 'OPEN SOURCE CONTRIBUTIONS'}
+            </h2>
+          </div>
+          <a
+            href="#oss-observatory"
+            class="font-mono text-xs text-[var(--accent)] hover:underline"
+          >
+            {isZh ? '数据看板 ↓' : 'Analytics ↓'}
+          </a>
+        </div>
 
-                <div class="pt-4 border-t border-[var(--hairline)] flex items-center justify-between">
-                  <a
-                    href={localizePath(`/projects/${project.slug}/`, locale)}
-                    class="studio-link-underline text-sm font-semibold text-[var(--ink)]"
-                  >
-                    {isZh ? '查看详情 →' : 'Case study →'}
-                  </a>
-                  {project.githubUrl && (
-                    <a
-                      href={project.githubUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="font-mono text-xs text-[var(--muted)] hover:text-[var(--ink)]"
-                    >
-                      GitHub ↗
-                    </a>
-                  )}
-                </div>
-              </article>
-            );
-          })
-        }
-      </div>
-    </div>
-  </section>
+        <!-- Flagship Community Lead Card: Datawhale Start-MLLM -->
+        <article class="rounded-3xl border border-[var(--accent)]/35 bg-[var(--surface)] overflow-hidden shadow-[var(--shadow-soft)]">
+          <div class="p-6 space-y-4">
+            <div class="flex items-center justify-between font-mono text-xs">
+              <span class="px-2.5 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] font-semibold">
+                {isZh ? '社区项目经理 · 85 PRs' : 'Project Lead · 85 PRs'}
+              </span>
+              {startMllmMeta && (
+                <span class="text-[var(--muted)]">★ {startMllmMeta.stars}</span>
+              )}
+            </div>
 
-  <!-- TIER 3: ARCHIVE & HISTORICAL EXPERIMENTS -->
-  <section class="py-16 md:py-20">
-    <div class="studio-shell space-y-6">
-      <div>
-        <p class="eyebrow">TIER 03 // ARCHIVE & EXPERIMENTS</p>
-        <h2 class="display-serif text-3xl text-[var(--ink)] mt-1">
-          {isZh ? '历史项目与图形实验归档' : 'Archived Works & Graphics Experiments'}
-        </h2>
-      </div>
-
-      <div class="divide-y divide-[var(--hairline)] rounded-2xl border border-[var(--hairline)] bg-[var(--surface)] overflow-hidden">
-        {
-          ARCHIVE_PROJECTS.map((project) => (
-            <div class="p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div class="space-y-1">
-                <div class="flex items-center gap-3 font-mono text-xs text-[var(--muted)]">
-                  <span>{project.index}</span>
-                  <span>{project.status[locale]}</span>
-                </div>
-                <h3 class="text-lg font-semibold text-[var(--ink)]">
-                  <a
-                    href={localizePath(`/projects/${project.slug}/`, locale)}
-                    class="hover:text-[var(--accent)]"
-                  >
-                    {project.name}
-                  </a>
-                </h3>
-                <p class="text-sm text-[var(--muted)] max-w-2xl">{project.tagline[locale]}</p>
-              </div>
-              <div class="flex items-center gap-3 shrink-0 font-mono text-xs">
-                <a
-                  href={localizePath(`/projects/${project.slug}/`, locale)}
-                  class="px-4 py-2 rounded-full border border-[var(--hairline-strong)] text-[var(--ink)] hover:border-[var(--accent)]"
-                >
-                  {isZh ? '归档说明' : 'Archive Note'}
+            <div class="space-y-1.5">
+              <h3 class="display-serif text-2xl text-[var(--ink)]">
+                <a href={localizePath('/projects/start-mllm/', locale)} class="hover:text-[var(--accent)]">
+                  Datawhale · {startMllm.name}
                 </a>
-                {project.demoUrl && (
-                  <a
-                    href={project.demoUrl}
-                    class="px-4 py-2 rounded-full bg-[var(--surface-dark)] text-white hover:bg-[var(--accent)] transition-colors"
-                  >
-                    {isZh ? '打开实验画布 ↗' : 'Launch Canvas ↗'}
+              </h3>
+              <p class="text-xs text-[var(--ink-secondary)] leading-relaxed">
+                {startMllm.tagline[locale]}
+              </p>
+            </div>
+
+            <div class="rounded-2xl border border-[var(--hairline)] bg-white p-3">
+              <img
+                src="/projects/start-mllm/readme-learning-roadmap.svg"
+                alt={isZh ? 'Start-MLLM 多模态学习路线图' : 'Start-MLLM roadmap'}
+                class="w-full h-auto max-h-[150px] object-contain"
+                loading="lazy"
+              />
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 font-mono text-xs">
+              <a
+                href={localizePath('/projects/start-mllm/', locale)}
+                class="font-semibold text-[var(--accent)] hover:underline"
+              >
+                {isZh ? '项目详情 →' : 'Details →'}
+              </a>
+              <div class="flex items-center gap-3 text-[var(--muted)]">
+                {startMllm.docsUrl && (
+                  <a href={startMllm.docsUrl} target="_blank" rel="noopener noreferrer" class="hover:text-[var(--ink)]">
+                    Docs ↗
+                  </a>
+                )}
+                {startMllm.githubUrl && (
+                  <a href={startMllm.githubUrl} target="_blank" rel="noopener noreferrer" class="hover:text-[var(--ink)]">
+                    GitHub ↗
                   </a>
                 )}
               </div>
             </div>
-          ))
-        }
-      </div>
-    </div>
-  </section>
-
-  <!-- OPEN SOURCE OBSERVATORY (MERGED INTO PROJECTS) -->
-  <section id="open-source" aria-labelledby="oss-title" class="border-t border-white/10 py-16 md:py-24 bg-[#171F1B] text-[#F2F5F0]">
-    <div class="studio-shell space-y-12">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-        <div class="lg:col-span-8 space-y-4">
-          <div class="inline-flex items-center gap-2.5 font-mono text-xs text-emerald-300">
-            <span class="w-2 h-2 rounded-full bg-emerald-400" />
-            <span>OPEN SOURCE // GITHUB ACTIVITY</span>
           </div>
-          <h2 id="oss-title" class="display-serif text-4xl md:text-5xl text-white leading-[1.08]">
-            {isZh ? '上游开源贡献观测站' : 'Upstream Open-Source Observatory'}
-          </h2>
-          <p class="text-base text-stone-300 max-w-2xl leading-relaxed">
-            {isZh
-              ? '记录在 GitHub 公开仓库的 PR 合并、参与组织与协作历程，数据每周自动同步更新。'
-              : 'Public GitHub pull requests, upstream organizations, and open-source collaboration history, synced weekly.'}
-          </p>
+        </article>
+
+        <!-- Upstream PRs List -->
+        <div class="space-y-3">
+          {
+            CURATED_CONTRIBUTIONS.filter((c) => c.repo !== 'datawhalechina/start-mllm').map((item) => (
+              <article class="rounded-2xl border border-[var(--hairline)] bg-[var(--surface)] p-5 space-y-2.5 hover:border-[var(--accent)]/45 transition-colors">
+                <div class="flex items-center justify-between gap-2 font-mono text-[0.7rem]">
+                  <span class="font-semibold text-[var(--accent)] truncate">
+                    {item.repo}
+                    {item.prNumber ? ` #${item.prNumber}` : ''}
+                  </span>
+                  <span class="shrink-0 px-2 py-0.5 rounded-full bg-[var(--bg-subtle)] text-[var(--ink-secondary)]">
+                    {item.authorRole === 'co-author'
+                      ? isZh ? '共同作者' : 'Co-author'
+                      : item.authorRole === 'lead'
+                        ? isZh ? '维护者' : 'Maintainer'
+                        : 'Merged'}
+                  </span>
+                </div>
+
+                <h3 class="text-sm font-semibold text-[var(--ink)] leading-snug">
+                  <a
+                    href={item.prUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="hover:text-[var(--accent)] transition-colors"
+                  >
+                    {item.title} ↗
+                  </a>
+                </h3>
+
+                <p class="text-xs text-[var(--muted)] leading-relaxed">
+                  {item.summary[locale]}
+                </p>
+
+                <div class="flex items-center justify-between font-mono text-[0.68rem] text-[var(--muted)] pt-1">
+                  <span>{item.language}</span>
+                  <span>{item.date}</span>
+                </div>
+              </article>
+            ))
+          }
         </div>
 
-        <div class="lg:col-span-4 rounded-2xl border border-white/12 bg-[#1E2823] p-5 font-mono text-xs space-y-2">
-          <div class="text-stone-400">$ gh-snapshot --user ZXJC-niusile</div>
-          <div class="text-emerald-300">status: SYNCED WEEKLY</div>
-          <div class="text-stone-400">
-            updated: <span class="text-white">{updated}</span>
-          </div>
+        <!-- Compact GitHub Profile CTA -->
+        <div class="rounded-2xl border border-[var(--hairline)] bg-[var(--bg-subtle)] p-4 flex items-center justify-between gap-3 font-mono text-xs">
+          <span class="text-[var(--muted)]">
+            {isZh ? `同步于 ${updated}` : `Synced ${updated}`}
+          </span>
           <a
             href="https://github.com/ZXJC-niusile"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-block text-emerald-300 hover:text-emerald-200 pt-1"
+            class="font-semibold text-[var(--accent)] hover:underline"
           >
             github.com/ZXJC-niusile ↗
           </a>
         </div>
-      </div>
+      </aside>
+    </div>
+  </section>
 
-      <div class="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
-        <div class="rounded-2xl border border-white/10 bg-[#1E2823] p-5">
-          <div class="font-mono text-3xl font-semibold text-emerald-300">
-            {summary.upstreamMergedPrs}
-          </div>
-          <div class="font-mono text-xs text-stone-400 mt-1.5">
-            {isZh ? '上游已合并 PR' : 'Upstream Merged PRs'}
-          </div>
+  <!-- FULL INTERACTIVE OPEN-SOURCE OBSERVATORY (Charts & PR Explorer) -->
+  <section id="oss-observatory" aria-labelledby="oss-obs-title" class="border-t border-[var(--hairline)] py-16 md:py-20 bg-[#171F1B] text-[#F2F5F0]">
+    <div class="studio-shell space-y-10">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div class="space-y-2">
+          <p class="font-mono text-xs text-emerald-300 uppercase tracking-[0.14em]">
+            GITHUB TELEMETRY // {summary.upstreamMergedPrs} UPSTREAM MERGED PRs
+          </p>
+          <h2 id="oss-obs-title" class="display-serif text-3xl md:text-4xl text-white">
+            {isZh ? '开源贡献数据看板与全部 PR 检索' : 'Contribution Analytics & PR Explorer'}
+          </h2>
         </div>
-        <div class="rounded-2xl border border-white/10 bg-[#1E2823] p-5">
-          <div class="font-mono text-3xl font-semibold text-teal-200">
-            {summary.upstreamReposMerged}
-          </div>
-          <div class="font-mono text-xs text-stone-400 mt-1.5">
-            {isZh ? '已合入上游仓库' : 'Upstream Repos Merged'}
-          </div>
-        </div>
-        <div class="rounded-2xl border border-white/10 bg-[#1E2823] p-5">
-          <div class="font-mono text-3xl font-semibold text-white">
-            {summary.upstreamOrgsMerged}
-          </div>
-          <div class="font-mono text-xs text-stone-400 mt-1.5">
-            {isZh ? '上游开源组织' : 'Upstream Organizations'}
-          </div>
-        </div>
-        <div class="rounded-2xl border border-white/10 bg-[#1E2823] p-5">
-          <div class="font-mono text-3xl font-semibold text-amber-300">
-            {summary.ownMergedPrs}
-          </div>
-          <div class="font-mono text-xs text-stone-400 mt-1.5">
-            {isZh ? '个人原创仓库 PR' : 'Own Repo Merged PRs'}
-          </div>
-        </div>
-        <div class="col-span-2 lg:col-span-1 rounded-2xl border border-white/10 bg-[#1E2823] p-5">
-          <div class="font-mono text-3xl font-semibold text-stone-300">
-            {summary.upstreamClosedUnmergedPrs}
-          </div>
-          <div class="font-mono text-xs text-stone-400 mt-1.5">
-            {isZh ? '上游已关闭未合并' : 'Closed Unmerged PRs'}
-          </div>
-        </div>
+        <span class="font-mono text-xs text-stone-400">
+          {summary.upstreamReposMerged} {isZh ? '个上游仓库' : 'Repos'} · {summary.upstreamOrgsMerged} {isZh ? '个组织' : 'Orgs'} · {summary.ownMergedPrs} {isZh ? '个人仓 PR' : 'Own PRs'}
+        </span>
       </div>
 
       <ObservatoryDashboard client:load locale={locale} />

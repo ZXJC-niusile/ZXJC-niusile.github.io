@@ -172,8 +172,8 @@ const summary = GITHUB_SNAPSHOT.summary;
         <div class="lg:col-span-6 rounded-3xl border border-[var(--hairline-strong)] bg-[var(--surface)] p-7 md:p-8 flex flex-col justify-between gap-6">
           <div class="space-y-3">
             <div class="flex items-center justify-between font-mono text-xs text-[var(--muted)]">
-              <span class="text-[var(--accent-2)] font-semibold">RESEARCH // {isZh ? '代表发表' : 'PUBLISHED'}</span>
-              <span>SPRINGER CCIS · VOL. {primaryPaper.volume}</span>
+              <span class="text-[var(--accent)] font-semibold">RESEARCH // {isZh ? '代表论文' : 'PAPER'}</span>
+              <span>{primaryPaper.venueShort}</span>
             </div>
             <h3 class="display-serif text-2xl text-[#111315] leading-snug">{primaryPaper.title}</h3>
             <p class="text-xs text-[var(--muted)]">
@@ -198,7 +198,7 @@ const summary = GITHUB_SNAPSHOT.summary;
                 rel="noopener noreferrer"
                 class="font-mono text-xs text-[var(--accent-2)] hover:underline"
               >
-                DOI: {primaryPaper.doi} ↗
+                {primaryPaper.doi ? `DOI: ${primaryPaper.doi} ↗` : 'OpenReview ↗'}
               </a>
             )}
             <a href={localizePath('/research/', locale)} class="text-sm font-semibold text-[var(--ink)] hover:text-[var(--accent)]">
