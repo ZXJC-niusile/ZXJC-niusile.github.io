@@ -69,7 +69,7 @@ export const LIFE_DATA = {
         zh: '维护 Datawhale Start-MLLM 多模态课程体系，继续关注多模态表示对齐、离散图流匹配以及大模型辅助软件工程。',
         en: 'Maintaining Datawhale Start-MLLM and continuing exploration across multimodal alignment, discrete flow matching, and LLM-assisted engineering.',
       },
-      href: '/open-source/',
+      href: '/projects/#open-source',
     },
     {
       category: { zh: '屏幕之外', en: 'Off-Screen' },

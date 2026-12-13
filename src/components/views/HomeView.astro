@@ -76,16 +76,16 @@ const summary = GITHUB_SNAPSHOT.summary;
               {isZh ? '科研发表' : 'Research'}
             </a>
             <a
-              href={localizePath('/open-source/', locale)}
+              href={localizePath('/life/', locale)}
               class="px-4 py-2.5 rounded-full border border-[var(--hairline-strong)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--accent)] transition-colors"
             >
-              {isZh ? '开源观测站' : 'Open Source'}
+              {isZh ? '个人生活' : 'Life'}
             </a>
             <a
               href={localizePath('/cv/', locale)}
               class="px-4 py-2.5 rounded-full border border-[var(--hairline-strong)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--accent)] transition-colors"
             >
-              {isZh ? '学术简历 CV' : 'Academic CV'}
+              {isZh ? '个人简历 CV' : 'CV'}
             </a>
           </div>
         </div>
@@ -235,33 +235,15 @@ const summary = GITHUB_SNAPSHOT.summary;
             <span class="font-mono text-xs text-slate-400">
               {summary.upstreamReposMerged} {isZh ? '个上游仓库' : 'Repos'} · {summary.upstreamOrgsMerged} {isZh ? '个组织' : 'Orgs'}
             </span>
-            <a href={localizePath('/open-source/', locale)} class="text-sm font-semibold text-sky-300 hover:text-white">
-              {isZh ? '进入开源观测站 →' : 'Enter Observatory →'}
+            <a href={`${localizePath('/projects/', locale)}#open-source`} class="text-sm font-semibold text-sky-300 hover:text-white">
+              {isZh ? '查看开源观测站 →' : 'Open Observatory →'}
             </a>
           </div>
         </div>
       </div>
 
-      <!-- 3. Writing + Life + Academic CV Representative Trio -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <a
-          href={localizePath('/writing/welcome-to-datawhale/', locale)}
-          class="group rounded-3xl border border-[var(--hairline-strong)] bg-[#FAF9F5] p-6 flex flex-col justify-between gap-5 hover:border-[var(--accent)] transition-colors"
-        >
-          <div class="space-y-2.5">
-            <p class="eyebrow text-[#B45309]">WRITING // {isZh ? '阅读室代表文章' : 'ESSAY'}</p>
-            <h3 class="display-serif text-2xl text-[var(--ink)] group-hover:text-[#B45309] transition-colors">
-              欢迎加入 Datawhale
-            </h3>
-            <p class="text-xs text-[var(--muted)] leading-relaxed">
-              {isZh
-                ? 'MDX · KaTeX · Shiki · Mermaid · Pagefind 全文检索技术阅读平台，已完整保留旧站路径兼容。'
-                : 'Technical reading room with MDX, KaTeX, Shiki, Mermaid & Pagefind search.'}
-            </p>
-          </div>
-          <span class="font-mono text-xs text-[var(--ink)]">{isZh ? '阅读文章 →' : 'Read writing →'}</span>
-        </a>
-
+      <!-- 3. Life + CV Representative Diptych -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <a
           href={localizePath('/life/', locale)}
           class="group rounded-3xl border border-[#2D6A4F]/25 bg-[#F1F6F3] p-6 flex flex-col justify-between gap-5 hover:border-[#2D6A4F] transition-colors"
@@ -275,14 +257,14 @@ const summary = GITHUB_SNAPSHOT.summary;
               {LIFE_DATA.nowItems[2]?.detail[locale]}
             </p>
           </div>
-          <span class="font-mono text-xs text-[#2D6A4F]">{isZh ? '进入生活笔记 →' : 'Open Life Journal →'}</span>
+          <span class="font-mono text-xs text-[#2D6A4F]">{isZh ? '进入生活页面 →' : 'Open Life →'}</span>
         </a>
 
         <div class="rounded-3xl border border-[var(--hairline-strong)] bg-[var(--surface)] p-6 flex flex-col justify-between gap-5">
           <div class="space-y-2.5">
-            <p class="eyebrow">ACADEMIC CV & CONNECT</p>
+            <p class="eyebrow">CURRICULUM VITAE & CONNECT</p>
             <h3 class="display-serif text-2xl text-[var(--ink)]">
-              {isZh ? '双语正式学术简历' : 'Bilingual Academic CV'}
+              {isZh ? '双语正式个人简历（学术 · 实习 · 项目）' : 'Bilingual Curriculum Vitae'}
             </h3>
             <p class="font-mono text-xs text-[var(--muted)] break-all">
               {SITE_PROFILE.contact.academicEmail}

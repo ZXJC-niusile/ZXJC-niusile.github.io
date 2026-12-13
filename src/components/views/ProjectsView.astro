@@ -1,11 +1,12 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import ObservatoryDashboard from '../oss/ObservatoryDashboard';
 import {
   FEATURED_PROJECTS,
   OTHER_PROJECTS,
   ARCHIVE_PROJECTS,
 } from '../../data/projects';
-import { getRepoMeta } from '../../data/github';
+import { GITHUB_SNAPSHOT, formatSnapshotDate, getRepoMeta } from '../../data/github';
 import { localizePath, type Locale } from '../../i18n/ui';
 
 interface Props {
@@ -14,11 +15,13 @@ interface Props {
 
 const { locale } = Astro.props;
 const isZh = locale === 'zh';
+const { summary, meta } = GITHUB_SNAPSHOT;
+const updated = formatSnapshotDate(meta.collectedAt, locale);
 
-const title = isZh ? '项目作品集 · Projects' : 'Projects — Digital Product Gallery';
+const title = isZh ? '项目与开源 · Projects & OSS' : 'Projects & Open Source';
 const description = isZh
-  ? '松鹤猫院 / ZXJC 精选工程、开源系统、多模态工具链与实验归档。'
-  : 'Selected software engineering projects, open-source curricula, deterministic toolchains, and archived experiments by 松鹤猫院 / ZXJC.';
+  ? '松鹤猫院 / ZXJC 精选开源工程、工具链作品集与经 GitHub API 核验的上游开源贡献档案。'
+  : 'Selected open-source engineering works, deterministic toolchains, and verified upstream GitHub contributions by 松鹤猫院 / ZXJC.';
 ---
 
 <BaseLayout title={title} description={description} locale={locale} surface="gallery">
@@ -49,6 +52,12 @@ const description = isZh
           <div class="flex justify-between gap-8">
             <span class="text-[var(--muted)]">{isZh ? '历史实验归档' : 'Archive'}</span>
             <span class="text-[var(--ink)] font-semibold">0{ARCHIVE_PROJECTS.length}</span>
+          </div>
+          <div class="pt-2 mt-1.5 border-t border-[var(--hairline)] flex justify-between gap-8">
+            <a href="#open-source" class="text-[var(--accent)] hover:underline">
+              {isZh ? '↓ 上游开源贡献' : '↓ Upstream OSS'}
+            </a>
+            <span class="text-[var(--ink)] font-semibold">{summary.upstreamMergedPrs} PRs</span>
           </div>
         </div>
       </div>
@@ -387,6 +396,87 @@ const description = isZh
           ))
         }
       </div>
+    </div>
+  </section>
+
+  <!-- OPEN SOURCE OBSERVATORY (MERGED INTO PROJECTS) -->
+  <section id="open-source" aria-labelledby="oss-title" class="border-t border-white/10 py-16 md:py-24 bg-[#0A0C10] text-[#F1F5F9]">
+    <div class="studio-shell space-y-12">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+        <div class="lg:col-span-8 space-y-4">
+          <div class="inline-flex items-center gap-2.5 font-mono text-xs text-sky-400">
+            <span class="w-2 h-2 rounded-full bg-emerald-400" />
+            <span>OPEN SOURCE OBSERVATORY // VERIFIED UPSTREAM TELEMETRY</span>
+          </div>
+          <h2 id="oss-title" class="display-serif text-4xl md:text-5xl text-white leading-[1.08]">
+            {isZh ? '上游开源贡献观测站' : 'Upstream Open-Source Observatory'}
+          </h2>
+          <p class="text-base text-slate-300 max-w-2xl leading-relaxed">
+            {isZh ? meta.scopeZh : meta.scopeEn}
+          </p>
+        </div>
+
+        <div class="lg:col-span-4 rounded-2xl border border-white/12 bg-[#11151E] p-5 font-mono text-xs space-y-2">
+          <div class="text-slate-400">$ gh-snapshot --user ZXJC-niusile --public-only</div>
+          <div class="text-emerald-300">status: VERIFIED STATIC SNAPSHOT</div>
+          <div class="text-slate-400">
+            updated: <span class="text-white">{updated}</span>
+          </div>
+          <a
+            href="https://github.com/ZXJC-niusile"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-block text-sky-300 hover:text-sky-200 pt-1"
+          >
+            github.com/ZXJC-niusile ↗
+          </a>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
+        <div class="rounded-2xl border border-white/10 bg-[#11151E] p-5">
+          <div class="font-mono text-3xl font-semibold text-emerald-300">
+            {summary.upstreamMergedPrs}
+          </div>
+          <div class="font-mono text-xs text-slate-400 mt-1.5">
+            {isZh ? '上游已合并 PR' : 'Upstream Merged PRs'}
+          </div>
+        </div>
+        <div class="rounded-2xl border border-white/10 bg-[#11151E] p-5">
+          <div class="font-mono text-3xl font-semibold text-sky-300">
+            {summary.upstreamReposMerged}
+          </div>
+          <div class="font-mono text-xs text-slate-400 mt-1.5">
+            {isZh ? '已合入上游仓库' : 'Upstream Repos Merged'}
+          </div>
+        </div>
+        <div class="rounded-2xl border border-white/10 bg-[#11151E] p-5">
+          <div class="font-mono text-3xl font-semibold text-white">
+            {summary.upstreamOrgsMerged}
+          </div>
+          <div class="font-mono text-xs text-slate-400 mt-1.5">
+            {isZh ? '上游开源组织' : 'Upstream Organizations'}
+          </div>
+        </div>
+        <div class="rounded-2xl border border-white/10 bg-[#11151E] p-5">
+          <div class="font-mono text-3xl font-semibold text-amber-300">
+            {summary.ownMergedPrs}
+          </div>
+          <div class="font-mono text-xs text-slate-400 mt-1.5">
+            {isZh ? '个人原创仓库 PR' : 'Own Repo Merged PRs'}
+          </div>
+        </div>
+        <div class="col-span-2 lg:col-span-1 rounded-2xl border border-white/10 bg-[#11151E] p-5">
+          <div class="font-mono text-3xl font-semibold text-slate-300">
+            {summary.upstreamClosedUnmergedPrs}
+          </div>
+          <div class="font-mono text-xs text-slate-400 mt-1.5">
+            {isZh ? '上游已关闭未合并' : 'Closed Unmerged PRs'}
+          </div>
+        </div>
+      </div>
+
+      <ObservatoryDashboard client:load locale={locale} />
     </div>
   </section>
 </BaseLayout>

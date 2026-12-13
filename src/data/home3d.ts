@@ -218,7 +218,7 @@ export const HOME_3D_CHAPTERS: Home3DChapter[] = [
           zh: '100 上游合并 PR · 9 个仓库 · 5 个开源组织（含 Step-Code #243 共同作者）',
           en: '100 Merged Upstream PRs · 9 Repos · 5 Orgs (incl. Step-Code #243 Co-author)',
         },
-        href: '/open-source/',
+        href: '/projects/#open-source',
       },
     ],
     cta: {

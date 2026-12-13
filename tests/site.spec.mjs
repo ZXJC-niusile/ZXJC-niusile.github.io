@@ -8,9 +8,6 @@ const CORE_ROUTES = [
   '/projects/offerget/',
   '/projects/dobstudio/',
   '/research/',
-  '/open-source/',
-  '/writing/',
-  '/writing/welcome-to-datawhale/',
   '/life/',
   '/cv/',
   '/en/',
@@ -18,9 +15,6 @@ const CORE_ROUTES = [
   '/en/projects/',
   '/en/projects/offerget/',
   '/en/research/',
-  '/en/open-source/',
-  '/en/writing/',
-  '/en/writing/welcome-to-datawhale/',
   '/en/life/',
   '/en/cv/',
 ];
@@ -40,7 +34,7 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
       const routesToCheck =
         vp.name === 'desktop'
           ? CORE_ROUTES
-          : ['/', '/home/', '/projects/', '/projects/offerget/', '/research/', '/open-source/', '/writing/', '/life/', '/cv/', '/en/'];
+          : ['/', '/home/', '/projects/', '/projects/offerget/', '/research/', '/life/', '/cv/', '/en/'];
 
       for (const route of routesToCheck) {
         const pageErrors = [];
@@ -115,7 +109,8 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
     await expect(page.locator('#card .card-inner')).toHaveClass(/in/);
     await expect(page.locator('#card a[href="/home/"]')).toBeVisible();
     await expect(page.locator('#card a[href="/projects/"]')).toBeVisible();
-    await expect(page.locator('#card a[href="/open-source/"]')).toBeVisible();
+    await expect(page.locator('#card a[href="/research/"]')).toBeVisible();
+    await expect(page.locator('#card a[href="/life/"]')).toBeVisible();
     await expect(page.locator('#card a[href="/cv/"]')).toBeVisible();
   });
 
@@ -123,7 +118,7 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    for (const route of ['/home/', '/projects/', '/open-source/', '/writing/', '/life/']) {
+    for (const route of ['/home/', '/projects/', '/research/', '/life/']) {
       await page.goto(route, { waitUntil: 'networkidle' });
       const particleCanvas = page.locator('#particles-container canvas');
       await expect(particleCanvas, `Particles canvas on ${route}`).toHaveCount(1);
@@ -158,7 +153,8 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
     await expect(page.locator('#site-panorama')).toBeVisible();
     await expect(page.locator('#site-panorama a[href="/projects/start-mllm/"]')).toBeVisible();
     await expect(page.locator('#site-panorama a[href="/research/"]')).toBeVisible();
-    await expect(page.locator('#site-panorama a[href="/open-source/"]')).toBeVisible();
+    await expect(page.locator('#site-panorama a[href="/projects/#open-source"]')).toBeVisible();
+    await expect(page.locator('#site-panorama a[href="/life/"]')).toBeVisible();
     await expect(page.locator('#site-panorama a[href="/cv/"]')).toBeVisible();
   });
 
@@ -197,11 +193,12 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
     await expect(page.locator('pre code')).toContainText('@incollection{wang2026reward');
   });
 
-  test('Open Source Observatory renders verified PR stats, interactive charts, and status filters', async ({
+  test('Open Source Observatory merged inside Projects renders verified PR stats, charts, filters & redirect', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/open-source/', { waitUntil: 'networkidle' });
+    await expect(page).toHaveURL(/\/projects\/#open-source$/);
 
     await expect(page.getByText('BUPT-GAMMA/GammaGL').first()).toBeVisible();
     await expect(page.getByText('stepfun-ai/Step-Code').first()).toBeVisible();
@@ -212,25 +209,6 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
 
     await page.getByRole('button', { name: '已关闭未合并' }).click();
     await expect(page.getByText(/已关闭未合并/).first()).toBeVisible();
-  });
-
-  test('Writing search, untranslated EN banner, and legacy redirects work properly', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/writing/', { waitUntil: 'networkidle' });
-    await expect(page.getByText('欢迎加入 Datawhale')).toBeVisible();
-
-    await page.goto('/en/writing/welcome-to-datawhale/', { waitUntil: 'networkidle' });
-    await expect(page.getByRole('note')).toContainText('Simplified Chinese only');
-
-    await page.goto('/blog/', { waitUntil: 'networkidle' });
-    await expect(page).toHaveURL(/\/writing\/$/);
-
-    await page.goto('/2025/02/14/%E6%AC%A2%E8%BF%8E%E5%8A%A0%E5%85%A5Datawhale/', {
-      waitUntil: 'networkidle',
-    });
-    await expect(page).toHaveURL(/\/writing\/welcome-to-datawhale\/$/);
   });
 
   test('Academic CV prints cleanly in print media mode with clickable links and hidden chrome', async ({
@@ -268,7 +246,7 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto('/home/', { waitUntil: 'networkidle' });
-    await expect(page.locator('h1')).toContainText('松鹤猫院');
+    await expect(page.locator('#studio-hero-title')).toBeVisible();
     await expect(page.locator('#particles-container canvas')).toHaveCount(0);
     expect(errors).toEqual([]);
     await context.close();

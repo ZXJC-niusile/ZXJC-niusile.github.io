@@ -1,7 +1,7 @@
 export type Locale = 'zh' | 'en';
 
 export interface NavItem {
-  id: 'projects' | 'research' | 'open-source' | 'writing' | 'life' | 'cv';
+  id: 'projects' | 'research' | 'life' | 'cv';
   href: { zh: string; en: string };
   label: { zh: string; en: string };
   shortLabel: { zh: string; en: string };
@@ -12,7 +12,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     id: 'projects',
     href: { zh: '/projects/', en: '/en/projects/' },
-    label: { zh: '项目', en: 'Projects' },
+    label: { zh: '项目与开源', en: 'Projects' },
     shortLabel: { zh: '项目', en: 'Projects' },
     index: '01',
   },
@@ -24,32 +24,18 @@ export const NAV_ITEMS: NavItem[] = [
     index: '02',
   },
   {
-    id: 'open-source',
-    href: { zh: '/open-source/', en: '/en/open-source/' },
-    label: { zh: '开源', en: 'Open Source' },
-    shortLabel: { zh: '开源', en: 'OSS' },
-    index: '03',
-  },
-  {
-    id: 'writing',
-    href: { zh: '/writing/', en: '/en/writing/' },
-    label: { zh: '文章', en: 'Writing' },
-    shortLabel: { zh: '文章', en: 'Writing' },
-    index: '04',
-  },
-  {
     id: 'life',
     href: { zh: '/life/', en: '/en/life/' },
     label: { zh: '生活', en: 'Life' },
     shortLabel: { zh: '生活', en: 'Life' },
-    index: '05',
+    index: '03',
   },
   {
     id: 'cv',
     href: { zh: '/cv/', en: '/en/cv/' },
-    label: { zh: '学术简历', en: 'Academic CV' },
+    label: { zh: '个人简历', en: 'CV' },
     shortLabel: { zh: 'CV', en: 'CV' },
-    index: '06',
+    index: '04',
   },
 ];
 
