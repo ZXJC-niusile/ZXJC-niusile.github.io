@@ -34,18 +34,47 @@ function loadIntro() {
       $(".content-subtitle").innerHTML = "<span>" + Array.from(window.subtitle).join("</span><span>") + "</span>";
     }, 270);
   }, 0);
+  // Preload Matrix rain in paused mode shortly after smoke intro paints,
+  // so it renders a ready first frame and sleeps at 0% GPU until curtain lifts.
+  setTimeout(function () {
+    if (!switchPage.switched) mountMatrix(true);
+  }, 450);
 }
 
-function mountMatrix() {
+var matrixResumeRequested = false;
+
+function sendMatrixResume(iframe) {
+  try {
+    if (iframe && iframe.contentWindow) {
+      iframe.contentWindow.postMessage({ type: "matrix:resume" }, "*");
+    }
+  } catch (e) {}
+}
+
+function mountMatrix(startPaused) {
   var iframe = document.getElementById("matrixBg");
-  if (iframe && !iframe.getAttribute("src") && iframe.dataset.src) {
-    iframe.src = iframe.dataset.src;
+  if (!iframe) return;
+  if (!startPaused) {
+    matrixResumeRequested = true;
+  }
+  if (!iframe.getAttribute("src") && iframe.dataset.src) {
+    iframe.addEventListener("load", function () {
+      if (matrixResumeRequested) {
+        sendMatrixResume(iframe);
+        setTimeout(function () {
+          sendMatrixResume(iframe);
+        }, 120);
+      }
+    });
+    iframe.src = startPaused ? iframe.dataset.src + "&paused=true" : iframe.dataset.src;
+  } else if (!startPaused) {
+    sendMatrixResume(iframe);
   }
 }
 
 function switchPage() {
   if (switchPage.switched) return;
-  mountMatrix();
+  mountMatrix(false);
   var els = {
     intro: $(".content-intro"),
     path: $(".shape-wrap path"),
@@ -97,7 +126,13 @@ window.addEventListener(window.visibilityChangeEvent, loadIntro);
 window.addEventListener("DOMContentLoaded", loadIntro);
 
 var enterEl = $(".enter");
-enterEl.addEventListener("pointerenter", mountMatrix, { passive: true });
+enterEl.addEventListener(
+  "pointerenter",
+  function () {
+    mountMatrix(false);
+  },
+  { passive: true }
+);
 enterEl.addEventListener("click", loadAll);
 enterEl.addEventListener("touchenter", loadAll);
 document.body.addEventListener("mousewheel", loadAll, { passive: true });

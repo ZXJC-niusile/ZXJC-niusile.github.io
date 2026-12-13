@@ -93,9 +93,8 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/', { waitUntil: 'networkidle' });
 
-    // Stage 1: Colorful Smoke WebGL fluid canvas + PRESS START (Matrix iframe stays lazy-unmounted)
+    // Stage 1: Colorful Smoke WebGL fluid canvas + PRESS START
     await expect(page.locator('#background')).toBeVisible();
-    await expect(page.locator('#matrixBg')).not.toHaveAttribute('src', /\/matrix\//);
     await expect(page.locator('.content-title')).toContainText('松鹤猫院');
     await expect(page.locator('.landing-topbar')).toHaveCount(0);
 

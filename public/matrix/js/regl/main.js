@@ -81,10 +81,30 @@ export default async (canvas, config) => {
 	await Promise.all(pipeline.map((step) => step.ready));
 
 	const targetFrameTimeMilliseconds = 1000 / config.fps;
+	const startPaused = new URLSearchParams(window.location.search).get("paused") === "true";
+	let isPaused = startPaused;
+	let warmupFrames = 0;
 	let last = NaN;
+
+	window.addEventListener("message", (event) => {
+		if (!event.data || typeof event.data !== "object") return;
+		if (event.data.type === "matrix:resume") {
+			isPaused = false;
+			last = NaN;
+		} else if (event.data.type === "matrix:pause") {
+			isPaused = true;
+		}
+	});
 
 	const tick = regl.frame(({ viewportWidth, viewportHeight }) => {
 		if (document.hidden) {
+			last = NaN;
+			return;
+		}
+
+		// When preloaded behind the smoke intro, paint 3 frames so the green rain is
+		// 100% ready and visible, then sleep at 0% CPU/GPU until resumed.
+		if (isPaused && warmupFrames >= 3) {
 			last = NaN;
 			return;
 		}
@@ -99,7 +119,11 @@ export default async (canvas, config) => {
 			last = now - targetFrameTimeMilliseconds;
 		}
 
-		const shouldRender = config.fps >= 60 || now - last >= targetFrameTimeMilliseconds || config.once == true;
+		const shouldRender =
+			warmupFrames < 3 ||
+			config.fps >= 60 ||
+			now - last >= targetFrameTimeMilliseconds ||
+			config.once == true;
 
 		if (!shouldRender) {
 			return;
@@ -124,5 +148,6 @@ export default async (canvas, config) => {
 			}
 			drawToScreen();
 		});
+		if (warmupFrames < 3) warmupFrames += 1;
 	});
 };
