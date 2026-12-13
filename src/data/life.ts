@@ -75,8 +75,8 @@ export const LIFE_DATA = {
       category: { zh: '屏幕之外', en: 'Off-Screen' },
       title: { zh: '足球与骑行', en: 'Football & Cycling' },
       detail: {
-        zh: '在绿茵场与城市骑行路线里切换思维节奏；这一栏已为未来的观赛随笔、骑行照片与 GPX 轨迹留好结构，等待真实记录逐条填满。',
-        en: 'Resetting perspective on the pitch and on two wheels. Structured slots for match notes, ride photography, and GPX tracks are ready for real entries.',
+        zh: '在绿茵场与城市骑行路线里切换思维节奏，记录球场瞬间与路上的风景。',
+        en: 'Resetting perspective on the pitch and on two wheels—capturing match moments and weekend rides.',
       },
     },
   ] as NowItem[],

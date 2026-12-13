@@ -2,7 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Home3DStage from '../home/Home3DStage';
 import { SITE_PROFILE } from '../../data/profile';
-import { HOME_PROJECTS } from '../../data/projects';
+import { HOME_PROJECTS, PROJECTS } from '../../data/projects';
 import { PUBLISHED_PUBLICATIONS } from '../../data/publications';
 import { GITHUB_SNAPSHOT, getRepoMeta } from '../../data/github';
 import { CURATED_CONTRIBUTIONS } from '../../data/contributions';
@@ -112,7 +112,7 @@ const summary = GITHUB_SNAPSHOT.summary;
           href={localizePath('/projects/', locale)}
           class="studio-link-underline font-mono text-xs uppercase tracking-[0.12em] text-[var(--ink)]"
         >
-          {isZh ? '浏览全部 7 项作品 →' : 'Browse all 7 projects →'}
+          {isZh ? `浏览全部 ${PROJECTS.length} 项作品 →` : `Browse all ${PROJECTS.length} projects →`}
         </a>
       </div>
 

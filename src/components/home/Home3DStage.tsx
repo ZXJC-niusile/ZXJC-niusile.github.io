@@ -70,7 +70,7 @@ export default function Home3DStage({locale}:Props) {
         <div className="portrait-copy">
           <div className="chapter-marker"><i/>{i===0?'བཀྲ་ཤིས་བདེ་ལེགས':ch.index+' / 04'} <span>{i===0?'ZXJC':ch.organTag[locale]}</span></div>
           {i===0?<><h1>{ch.title[locale]}</h1><p className="portrait-signature">Jiancuo Zhaxi</p>
-            <p className="portrait-intro">{zh?'扎西建措，北京信息科技大学计算机专业本科生。我的研究、工程作品与生活记录，都能在这件肖像上找到入口。':'I’m Jiancuo Zhaxi, a computer science undergraduate at BISTU. This portrait opens onto my research, open-source projects and life outside the lab.'}</p>
+            <p className="portrait-intro">{zh?'扎西尖措，北京信息科技大学计算机学院本科生。我的研究、工程作品与生活记录，都能在这件肖像上找到入口。':'I’m Jiancuo Zhaxi, a computer science undergraduate at BISTU. This portrait opens onto my research, open-source projects and life outside the lab.'}</p>
             <p className="portrait-instruction">{zh?'点选白色圆环，或沿时间轴向下浏览。':'Select a white ring or follow the timeline below.'}</p></>:
             <><h2>{ch.title[locale]}</h2><p className="chapter-subtitle">{ch.subtitle[locale]}</p><p className="chapter-summary">{ch.summary[locale]}</p>
               {ch.bullets.length>0 && <details className="chapter-details"><summary>{zh?'查看记录':'View records'}</summary><dl>{ch.bullets.map(b=><div key={b.label.en}><dt>{b.label[locale]}</dt><dd>{b.href?<a href={b.external?b.href:localizePath(b.href,locale)}>{b.value[locale]}</a>:b.value[locale]}</dd></div>)}</dl></details>}

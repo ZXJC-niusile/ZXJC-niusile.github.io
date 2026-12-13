@@ -1,6 +1,6 @@
 import type { BilingualText } from './profile';
 
-export type ProjectTier = 'featured' | 'other' | 'archive';
+export type ProjectTier = 'featured' | 'other';
 
 export type ProjectDiagramType =
   | 'start-mllm'
@@ -8,8 +8,7 @@ export type ProjectDiagramType =
   | 'dobstudio'
   | 'start-accept-skills'
   | 'soccerstack'
-  | 'judopro-backend'
-  | 'matrix-archive';
+  | 'judopro-backend';
 
 export interface ProjectEntry {
   slug: string;
@@ -460,59 +459,8 @@ export const PROJECTS: ProjectEntry[] = [
       { step: '04', label: { zh: '认证与媒体管理', en: 'Auth & Media API' }, tech: 'Spring Boot · BCrypt' },
     ],
   },
-  {
-    slug: 'matrix-webgl-archive',
-    tier: 'archive',
-    index: 'A1',
-    name: 'Matrix MSDF WebGL Rain (Legacy Archive)',
-    tagline: {
-      zh: '原个人主页中保留的独立 WebGL / regl 多通道数字雨实验画布',
-      en: 'Standalone multi-pass regl / GLSL MSDF digital-rain experiment preserved from the legacy homepage',
-    },
-    role: {
-      zh: '旧站视觉实验归档',
-      en: 'Archived Legacy WebGL Experiment',
-    },
-    period: '2026',
-    status: {
-      zh: '历史归档 · 可独立访问',
-      en: 'Archived · Standalone Route',
-    },
-    demoUrl: '/matrix/?skipIntro=true',
-    primaryTech: ['WebGL', 'regl', 'GLSL Shaders', 'MSDF Atlas', 'Bloom Pass'],
-    accentColor: '#15803D',
-    diagramType: 'matrix-archive',
-    overview: {
-      zh: '重构前的个人主页曾集成基于 Rezmason Matrix 的 regl 多通道 GLSL 着色器（雨滴模拟、MSDF 字符采样、高通与模糊泛光通道）。本次重构将其从全站主题中剥离，保留为可随时独立体验的 `/matrix/` 历史图形实验作品。',
-      en: 'The legacy homepage integrated a multi-pass regl GLSL digital rain canvas (raindrop simulation, MSDF glyph atlas, and bloom post-processing). In this redesign it is decoupled from the site identity and preserved cleanly as a standalone `/matrix/` archival experiment.',
-    },
-    problem: {
-      zh: '将高负载黑底荧光绿 Matrix iframe 绑定为整站主界面会遮蔽专业科研与工程内容，并导致低性能设备帧率下降。',
-      en: 'Using a full-screen glowing green Matrix iframe as the primary site identity clashed with editorial research/engineering clarity and burdened low-power GPUs.',
-    },
-    solution: {
-      zh: '将原 `/matrix/` 完整静态归档为按需访问的独立实验路由，新首页则改用更克制且贴合研究方向的原创轻量 GLSL 计算晶格着色器。',
-      en: 'Preserved `/matrix/` verbatim as an opt-in archived interactive route while authoring a restrained, research-aligned GLSL computational lattice canvas for the new homepage.',
-    },
-    highlights: [
-      {
-        title: { zh: '多通道 GLSL 着色器归档', en: 'Multi-Pass GLSL Pipeline Preserved' },
-        detail: {
-          zh: '完整保留 rainPass、bloomPass、palettePass 与 SwiftShader 硬件加速检测提示。',
-          en: 'Retains rainPass, bloomPass, palettePass shaders and software-rendering detection.',
-        },
-      },
-    ],
-    architectureStages: [
-      { step: '01', label: { zh: '字符集纹理', en: 'MSDF Glyph Atlas' }, tech: 'matrixcode_msdf.png' },
-      { step: '02', label: { zh: '雨滴状态通道', en: 'Rain Simulation Pass' }, tech: 'rainPass.frag.glsl' },
-      { step: '03', label: { zh: '泛光后处理', en: 'Bloom Post-Process' }, tech: 'highPass · blur · combine' },
-      { step: '04', label: { zh: '色板映射输出', en: 'Palette Output' }, tech: 'palettePass.frag.glsl' },
-    ],
-  },
 ];
 
 export const FEATURED_PROJECTS = PROJECTS.filter((p) => p.tier === 'featured');
 export const OTHER_PROJECTS = PROJECTS.filter((p) => p.tier === 'other');
-export const ARCHIVE_PROJECTS = PROJECTS.filter((p) => p.tier === 'archive');
 export const HOME_PROJECTS = PROJECTS.filter((p) => p.featuredOnHome);
