@@ -28,10 +28,14 @@ const loadJS = (src) =>
 	});
 
 export default async (canvas, config) => {
-	await Promise.all([loadJS("lib/regl.min.js"), loadJS("lib/gl-matrix.js")]);
+	const scriptsToLoad = [loadJS("lib/regl.min.js")];
+	if (config.volumetric) {
+		scriptsToLoad.push(loadJS("lib/gl-matrix.js"));
+	}
+	await Promise.all(scriptsToLoad);
 
 	const resize = () => {
-		const devicePixelRatio = window.devicePixelRatio ?? 1;
+		const devicePixelRatio = Math.min(window.devicePixelRatio ?? 1, 1.5);
 		canvas.width = Math.ceil(canvas.clientWidth * devicePixelRatio * config.resolution);
 		canvas.height = Math.ceil(canvas.clientHeight * devicePixelRatio * config.resolution);
 	};
@@ -80,6 +84,11 @@ export default async (canvas, config) => {
 	let last = NaN;
 
 	const tick = regl.frame(({ viewportWidth, viewportHeight }) => {
+		if (document.hidden) {
+			last = NaN;
+			return;
+		}
+
 		if (config.once) {
 			tick.cancel();
 		}
@@ -87,15 +96,19 @@ export default async (canvas, config) => {
 		const now = regl.now() * 1000;
 
 		if (isNaN(last)) {
-			last = now;
+			last = now - targetFrameTimeMilliseconds;
 		}
 
 		const shouldRender = config.fps >= 60 || now - last >= targetFrameTimeMilliseconds || config.once == true;
 
-		if (shouldRender) {
-			while (now - targetFrameTimeMilliseconds > last) {
-				last += targetFrameTimeMilliseconds;
-			}
+		if (!shouldRender) {
+			return;
+		}
+
+		if (config.fps < 60) {
+			last = now - ((now - last) % targetFrameTimeMilliseconds);
+		} else {
+			last = now;
 		}
 
 		if (dimensions.width !== viewportWidth || dimensions.height !== viewportHeight) {
@@ -107,7 +120,7 @@ export default async (canvas, config) => {
 		}
 		fullScreenQuad(() => {
 			for (const step of pipeline) {
-				step.execute(shouldRender);
+				step.execute(true);
 			}
 			drawToScreen();
 		});

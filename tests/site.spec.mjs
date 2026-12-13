@@ -99,8 +99,9 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/', { waitUntil: 'networkidle' });
 
-    // Stage 1: Colorful Smoke WebGL fluid canvas + PRESS START
+    // Stage 1: Colorful Smoke WebGL fluid canvas + PRESS START (Matrix iframe stays lazy-unmounted)
     await expect(page.locator('#background')).toBeVisible();
+    await expect(page.locator('#matrixBg')).not.toHaveAttribute('src', /\/matrix\//);
     await expect(page.locator('.content-title')).toContainText('松鹤猫院');
     await expect(page.locator('.landing-topbar')).toHaveCount(0);
 
@@ -108,6 +109,8 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
     await page.locator('.enter').click();
     await page.waitForTimeout(1300);
 
+    await expect(page.locator('#background')).toHaveCount(0);
+    await expect(page.locator('#matrixBg')).toHaveAttribute('src', /\/matrix\/\?skipIntro=true&fps=40/);
     await expect(page.locator('#matrixBg')).toBeVisible();
     await expect(page.locator('#card .card-inner')).toHaveClass(/in/);
     await expect(page.locator('#card a[href="/home/"]')).toBeVisible();
@@ -116,20 +119,17 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
     await expect(page.locator('#card a[href="/cv/"]')).toBeVisible();
   });
 
-  test('Restored Three.js GPGPU particle ring overlay mounts on content pages and stays off 3D Home & Academic CV', async ({
+  test('Restored Three.js GPGPU particle ring overlay mounts on content pages and stays off Academic CV', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    for (const route of ['/projects/', '/open-source/', '/writing/', '/life/']) {
+    for (const route of ['/home/', '/projects/', '/open-source/', '/writing/', '/life/']) {
       await page.goto(route, { waitUntil: 'networkidle' });
       const particleCanvas = page.locator('#particles-container canvas');
       await expect(particleCanvas, `Particles canvas on ${route}`).toHaveCount(1);
     }
 
-    // Dedicated 3D Portrait Home (/home/) and Formal Academic CV (/cv/) must NOT mount duplicate particle overlay
-    await page.goto('/home/', { waitUntil: 'networkidle' });
-    await expect(page.locator('#particles-container')).toHaveCount(0);
-
+    // Formal Academic CV (/cv/) must stay clean without particle overlay
     await page.goto('/cv/', { waitUntil: 'networkidle' });
     await expect(page.locator('#particles-container')).toHaveCount(0);
   });
@@ -149,21 +149,17 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
     await expect(page).toHaveURL(/\/cv\/$/);
   });
 
-  test('Studio Home GLSL lattice canvas and accessible pause toggle work cleanly', async ({
+  test('Studio Home renders clean editorial hero and full-site representative panorama', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/home/', { waitUntil: 'networkidle' });
-    const canvas = page.locator('main canvas').first();
-    await expect(canvas).toBeVisible();
-    const box = await canvas.boundingBox();
-    expect(box?.width).toBeGreaterThan(200);
-    expect(box?.height).toBeGreaterThan(200);
-
-    const pauseBtn = page.getByRole('button', { name: /暂停动效|继续动效/ });
-    await expect(pauseBtn).toBeVisible();
-    await pauseBtn.click();
-    await expect(pauseBtn).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#studio-hero-title')).toBeVisible();
+    await expect(page.locator('#site-panorama')).toBeVisible();
+    await expect(page.locator('#site-panorama a[href="/projects/start-mllm/"]')).toBeVisible();
+    await expect(page.locator('#site-panorama a[href="/research/"]')).toBeVisible();
+    await expect(page.locator('#site-panorama a[href="/open-source/"]')).toBeVisible();
+    await expect(page.locator('#site-panorama a[href="/cv/"]')).toBeVisible();
   });
 
   test('Projects authentic SVG images load and interactive pipeline schematic switches stages', async ({
