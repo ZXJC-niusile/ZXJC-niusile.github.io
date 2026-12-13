@@ -185,6 +185,17 @@ const scholarlySchemas = PUBLISHED_PUBLICATIONS.map((pub) => ({
                       <span aria-hidden="true">↗</span>
                     </a>
                   )}
+                  {!pub.doi && pub.openReviewUrl && (
+                    <a
+                      href={pub.openReviewUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-[var(--ink)] text-white font-mono text-xs hover:bg-[var(--accent)] transition-colors"
+                    >
+                      <span>OpenReview</span>
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  )}
                   {pub.pdfUrl && (
                     <a
                       href={pub.pdfUrl}
@@ -209,17 +220,12 @@ const scholarlySchemas = PUBLISHED_PUBLICATIONS.map((pub) => ({
 
                 {pub.bibtex && <BibtexCopy client:load bibtex={pub.bibtex} locale={locale} />}
               </div>
-
-              <div class="font-mono text-[0.68rem] text-[var(--muted)] pt-1">
-                [{String(idx + 1).padStart(2, '0')}] {isZh ? '核验来源：' : 'Verification: '}
-                {pub.verificationSource}
-              </div>
             </article>
           ))
         }
       </div>
 
-      <!-- Right Sidebar: Research Interests & Editorial Verification Policy -->
+      <!-- Right Sidebar: Research Interests & Academic Contact -->
       <aside class="lg:col-span-4 space-y-6">
         <div class="rounded-2xl border border-[var(--hairline)] bg-[var(--surface)] p-6 space-y-4">
           <p class="eyebrow">{isZh ? '研究方向' : 'RESEARCH INTERESTS'}</p>
@@ -235,25 +241,26 @@ const scholarlySchemas = PUBLISHED_PUBLICATIONS.map((pub) => ({
           </ul>
         </div>
 
-        <div class="rounded-2xl border border-[var(--hairline)] bg-[var(--bg-subtle)] p-6 space-y-3">
-          <p class="eyebrow">{isZh ? '公开核验准则' : 'ARCHIVAL POLICY'}</p>
-          <p class="text-xs text-[var(--muted)] leading-relaxed">
-            {isZh
-              ? '为保证学术记录的严谨性与可核验性，本站 Research 与 Academic CV 页面仅公开已确认正式出版且具备可验证出版商链接或 DOI 的文献条目。未正式上线出版物或待核验会议录条目仅保存在内部结构化数据中，不提前标注为已正式发表。'
-              : 'To uphold bibliographic rigor, Research and Academic CV display only formally published records with verifiable publisher links or DOIs. Conference-scheduled or forthcoming entries remain staged in structured data until archival indexing is confirmed.'}
-          </p>
-        </div>
-
         <div class="rounded-2xl border border-[var(--hairline)] bg-[var(--surface)] p-6 space-y-2.5 text-sm">
           <p class="eyebrow">{isZh ? '学术联系' : 'ACADEMIC CONTACT'}</p>
           <p class="text-[var(--ink)] font-medium">{SITE_PROFILE.academicName[locale]}</p>
           <p class="text-xs text-[var(--muted)]">{SITE_PROFILE.affiliation.institution[locale]}</p>
-          <a
-            href={`mailto:${SITE_PROFILE.contact.academicEmail}`}
-            class="inline-block font-mono text-xs text-[var(--accent)] hover:underline pt-1"
-          >
-            {SITE_PROFILE.contact.academicEmail}
-          </a>
+          <div class="flex flex-col gap-1.5 pt-1 font-mono text-xs">
+            <a
+              href={`mailto:${SITE_PROFILE.contact.academicEmail}`}
+              class="text-[var(--accent)] hover:underline"
+            >
+              {SITE_PROFILE.contact.academicEmail}
+            </a>
+            <a
+              href={SITE_PROFILE.contact.scholarUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-[var(--muted)] hover:text-[var(--accent)]"
+            >
+              Google Scholar ↗
+            </a>
+          </div>
         </div>
       </aside>
     </div>

@@ -23,6 +23,8 @@ export interface PublicationEntry {
   doi?: string;
   doiUrl?: string;
   openReviewUrl?: string;
+  pdfUrl?: string;
+  codeUrl?: string;
   isbn?: string[];
   contribution: BilingualText;
   summary: BilingualText;
