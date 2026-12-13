@@ -47,10 +47,10 @@ export interface FieldNote {
  * journal states rather than fake rides, fake distances, or invented match diaries.
  */
 export const LIFE_DATA = {
-  nowLastUpdated: '2026-11',
+  nowLastUpdated: '2026-12',
   nowIntro: {
-    zh: '一份保持克制的近况快照：记录当前正在打磨的项目、研究兴趣与屏幕之外的日常坐标。不追求高频打卡，只在有真实进展时更新。',
-    en: 'A low-noise snapshot of what currently occupies my desk and weekends. Updated only when something genuinely shifts.',
+    zh: '记录最近在做的事、看过的球和骑过的路。',
+    en: 'What I am building lately, matches watched, and roads ridden.',
   },
   nowItems: [
     {
