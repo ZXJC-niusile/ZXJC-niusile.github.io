@@ -40,26 +40,55 @@
 }
 
 [data-surface="observatory"] {
-  --bg: #171f1b;
-  --bg-subtle: #1d2722;
-  --surface: #202b25;
-  --surface-elevated: #26332c;
-  --surface-dark: #111814;
-  --ink: #f2f5f0;
-  --ink-secondary: #cfd8d1;
-  --muted: #93a399;
-  --accent: #52b788;
-  --accent-soft: rgba(82, 183, 136, 0.14);
-  --accent-2: #e09f3e;
-  --accent-2-soft: rgba(224, 159, 62, 0.14);
-  --status-merged: #52b788;
-  --status-open: #e09f3e;
-  --status-closed: #7c8d83;
-  --status-maintained: #74c69d;
-  --hairline: rgba(242, 245, 240, 0.12);
-  --hairline-strong: rgba(242, 245, 240, 0.24);
-  --nav-bg: rgba(23, 31, 27, 0.88);
-  --shadow-soft: 0 24px 64px -24px rgba(0, 0, 0, 0.45);
+  --bg: #111714;
+  --bg-subtle: #151e19;
+  --surface: #1c2721;
+  --surface-elevated: #223029;
+  --surface-dark: #0c110e;
+  --ink: #e9eee7;
+  --ink-secondary: #c2cec6;
+  --muted: #84968b;
+  --accent: #b4edb5;
+  --accent-soft: rgba(180, 237, 181, 0.11);
+  --accent-2: #80c9d6;
+  --accent-2-soft: rgba(128, 201, 214, 0.11);
+  --status-merged: #b4edb5;
+  --status-open: #e6c27a;
+  --status-closed: #7a8b81;
+  --status-maintained: #80c9d6;
+  --hairline: rgba(233, 238, 231, 0.10);
+  --hairline-strong: rgba(233, 238, 231, 0.22);
+  --nav-bg: rgba(17, 23, 20, 0.88);
+  --shadow-soft: 0 28px 64px -28px rgba(0, 0, 0, 0.62);
+}
+
+[data-surface="observatory"] ::selection {
+  background: var(--accent);
+  color: #0c110e;
+}
+
+/* Open Source Engineering Studio precision utilities */
+.studio-grid-surface {
+  background-image:
+    linear-gradient(to right, rgba(233, 238, 231, 0.032) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(233, 238, 231, 0.032) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.studio-panel {
+  background-color: var(--surface);
+  border: 1px solid var(--hairline);
+  transition: border-color 180ms var(--ease-snap), background-color 180ms var(--ease-snap);
+}
+
+.studio-panel:hover {
+  border-color: var(--hairline-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-panel {
+    transition: none;
+  }
 }
 
 @layer base {

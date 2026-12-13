@@ -113,19 +113,21 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
     await expect(page.locator('#card a[href="/cv/"]')).toBeVisible();
   });
 
-  test('Restored Three.js GPGPU particle ring overlay mounts on content pages and stays off Academic CV', async ({
+  test('Restored Three.js GPGPU particle ring overlay mounts on content pages and stays off Academic CV & Projects Studio', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    for (const route of ['/home/', '/projects/', '/research/', '/life/']) {
+    for (const route of ['/home/', '/research/', '/life/']) {
       await page.goto(route, { waitUntil: 'networkidle' });
       const particleCanvas = page.locator('#particles-container canvas');
       await expect(particleCanvas, `Particles canvas on ${route}`).toHaveCount(1);
     }
 
-    // Formal Academic CV (/cv/) must stay clean without particle overlay
-    await page.goto('/cv/', { waitUntil: 'networkidle' });
-    await expect(page.locator('#particles-container')).toHaveCount(0);
+    // Formal Academic CV (/cv/) and precision Projects Studio (/projects/) stay clean without WebGL particle overlay
+    for (const cleanRoute of ['/cv/', '/projects/']) {
+      await page.goto(cleanRoute, { waitUntil: 'networkidle' });
+      await expect(page.locator('#particles-container')).toHaveCount(0);
+    }
   });
 
   test('bilingual switcher preserves current page path across sections', async ({ page }) => {
@@ -188,7 +190,10 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
     expect(text).not.toContain('TuA16.47');
     expect(text).not.toContain('LLMPAFL');
 
-    await page.getByRole('button', { name: /BibTeX/i }).click();
+    await page
+      .locator('article', { hasText: 'A Reward-Driven Decision Optimization Method' })
+      .getByRole('button', { name: /BibTeX/i })
+      .click();
     await expect(page.locator('pre code')).toContainText('@incollection{wang2026reward');
   });
 
@@ -199,15 +204,20 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
     await page.goto('/open-source/', { waitUntil: 'networkidle' });
     await expect(page).toHaveURL(/\/projects\/#open-source$/);
 
-    await expect(page.getByText('BUPT-GAMMA/GammaGL').first()).toBeVisible();
-    await expect(page.getByText('stepfun-ai/Step-Code').first()).toBeVisible();
-    await expect(page.getByText(/共同作者/).first()).toBeVisible();
+    await expect(page.locator('#selected-works')).toBeVisible();
+    await expect(page.locator('#open-source-signals')).toBeVisible();
+    await expect(page.locator('#contribution-explorer')).toBeVisible();
 
-    await page.getByRole('button', { name: '代码增删 (+/-)' }).click();
+    const explorer = page.locator('#contribution-explorer');
+    await expect(explorer.getByText('BUPT-GAMMA/GammaGL').first()).toBeVisible();
+    await expect(explorer.getByText('stepfun-ai/Step-Code').first()).toBeVisible();
+    await expect(explorer.getByText(/共同作者/).first()).toBeVisible();
+
+    await page.getByRole('tab', { name: '代码增删 (+/-)' }).click();
     await expect(page.getByText('已合并公开 PR 代码增删行数趋势')).toBeVisible();
 
-    await page.getByRole('button', { name: '已关闭未合并' }).click();
-    await expect(page.getByText(/已关闭未合并/).first()).toBeVisible();
+    await explorer.getByRole('button', { name: '已关闭未合并' }).click();
+    await expect(explorer.getByText(/已关闭未合并/).first()).toBeVisible();
   });
 
   test('Academic CV prints cleanly in print media mode with clickable links and hidden chrome', async ({
@@ -216,7 +226,7 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
     await page.setViewportSize({ width: 1200, height: 900 });
     await page.goto('/cv/', { waitUntil: 'networkidle' });
     await expect(page.locator('.cv-sheet a[href="https://doi.org/10.1007/978-981-92-5712-6_28"]').first()).toBeVisible();
-    await expect(page.locator('.cv-sheet a[href="mailto:JiancuoZhaxi@bistu.edu.cn"]')).toBeVisible();
+    await expect(page.locator('.cv-sheet a[href="mailto:jiancuozhaxi@bistu.edu.cn"]')).toBeVisible();
 
     await page.emulateMedia({ media: 'print' });
     await expect(page.locator('header[data-site-header]')).toBeHidden();

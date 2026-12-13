@@ -1,930 +1,1263 @@
 import { useMemo, useState } from 'react';
-import {
-  GITHUB_SNAPSHOT,
-  formatSnapshotDate,
-  type GitHubPullRequest,
-  type MonthlyActivityPoint,
-} from '../../data/github';
-import { CURATED_CONTRIBUTIONS } from '../../data/contributions';
+import type { CuratedContribution } from '../../data/contributions';
+import type { GitHubPullRequest, GitHubSnapshot } from '../../data/github';
+import { formatSnapshotDate } from '../../data/github';
 
-interface Props {
+interface ObservatoryDashboardProps {
   locale: 'zh' | 'en';
+  snapshot: GitHubSnapshot;
+  curated: CuratedContribution[];
 }
 
 const CATEGORY_META: Record<string, { zh: string; en: string; color: string }> = {
-  feature: { zh: '功能与模型复现', en: 'Feature & Reproduction', color: '#38BDF8' },
-  fix: { zh: '缺陷修复与兼容', en: 'Bugfix & Compatibility', color: '#34D399' },
-  docs: { zh: '教程与文档体系', en: 'Docs & Curriculum', color: '#A78BFA' },
-  'ci-test': { zh: 'CI 与离线测试', en: 'CI & Testing', color: '#FBBF24' },
-  refactor: { zh: '重构与工程清理', en: 'Refactor & Cleanup', color: '#FB7185' },
+  feature: { zh: '新特性', en: 'Feature', color: '#b4edb5' },
+  fix: { zh: '缺陷修复', en: 'Bug Fix', color: '#80c9d6' },
+  docs: { zh: '文档教程', en: 'Docs', color: '#a5b8ac' },
+  'ci-test': { zh: 'CI / 测试', en: 'CI & Test', color: '#e6c27a' },
+  refactor: { zh: '重构整理', en: 'Refactor', color: '#c4a7d6' },
 };
 
 const LANG_COLORS: Record<string, string> = {
-  Python: '#38BDF8',
-  Java: '#F59E0B',
-  TypeScript: '#60A5FA',
-  HTML: '#FB7185',
-  CSS: '#A78BFA',
-  Shell: '#34D399',
-  JavaScript: '#FDE047',
-  Markdown: '#94A3B8',
-  'Jupyter Notebook': '#FB923C',
+  Python: '#80c9d6',
+  TypeScript: '#b4edb5',
+  JavaScript: '#e6c27a',
+  Astro: '#d49a6a',
+  Shell: '#90b494',
+  HTML: '#c98878',
+  CSS: '#9aa8c7',
+  Markdown: '#84968b',
 };
 
-export default function ObservatoryDashboard({ locale }: Props) {
+export default function ObservatoryDashboard({
+  locale,
+  snapshot,
+  curated,
+}: ObservatoryDashboardProps) {
   const isZh = locale === 'zh';
-  const snapshot = GITHUB_SNAPSHOT;
   const updatedText = formatSnapshotDate(snapshot.meta.collectedAt, locale);
 
-  // Interactive chart states
-  const [timelineMode, setTimelineMode] = useState<'prs' | 'churn'>('prs');
-  const [selectedMonth, setSelectedMonth] = useState<MonthlyActivityPoint>(
-    snapshot.monthlyTimeline[snapshot.monthlyTimeline.length - 1]
+  // Section 02A — Contribution Activity state
+  const [timelineMetric, setTimelineMetric] = useState<'prs' | 'loc'>('prs');
+  const [activeMonth, setActiveMonth] = useState<string>(
+    snapshot.monthlyTimeline[snapshot.monthlyTimeline.length - 1]?.month ?? ''
   );
-  const [selectedOrg, setSelectedOrg] = useState<string | null>(null);
-  const [expandedCuratedId, setExpandedCuratedId] = useState<string>(CURATED_CONTRIBUTIONS[0].id);
 
-  // Full PR timeline filters
-  const [statusFilter, setStatusFilter] = useState<
-    'all' | 'merged' | 'open' | 'closed' | 'maintained'
-  >('all');
-  const [scopeFilter, setScopeFilter] = useState<'upstream' | 'all' | 'own'>('upstream');
-  const [yearFilter, setYearFilter] = useState<string>('all');
+  // Section 02B — Open Source Network state
+  const [selectedOrg, setSelectedOrg] = useState<string | null>(null);
+
+  // Section 03 — Curated expandable row state
+  const [expandedCuratedId, setExpandedCuratedId] = useState<string | null>(
+    curated[0]?.id ?? null
+  );
+
+  // Section 03 — Full PR Explorer filters
+  const [scopeFilter, setScopeFilter] = useState<'all' | 'upstream' | 'own'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'merged' | 'open' | 'closed'>('all');
   const [repoFilter, setRepoFilter] = useState<string>('all');
+  const [orgFilter, setOrgFilter] = useState<string>('all');
+  const [yearFilter, setYearFilter] = useState<string>('all');
+  const [monthFilter, setMonthFilter] = useState<string>('all');
   const [langFilter, setLangFilter] = useState<string>('all');
   const [catFilter, setCatFilter] = useState<string>('all');
-  const [query, setQuery] = useState('');
-  const [visibleLimit, setVisibleLimit] = useState(18);
+  const [query, setQuery] = useState<string>('');
+  const [visibleLimit, setVisibleLimit] = useState<number>(20);
 
   const filterOptions = useMemo(() => {
+    const repos = Array.from(new Set(snapshot.pullRequests.map((p) => p.repo))).sort();
     const years = Array.from(new Set(snapshot.pullRequests.map((p) => String(p.year)))).sort(
       (a, b) => Number(b) - Number(a)
     );
-    const repos = Array.from(new Set(snapshot.pullRequests.map((p) => p.repo))).sort();
     const langs = Array.from(new Set(snapshot.pullRequests.map((p) => p.language))).sort();
-    return { years, repos, langs };
+    return { repos, years, langs };
   }, [snapshot.pullRequests]);
 
   const filteredPrs = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return snapshot.pullRequests.filter((pr: GitHubPullRequest) => {
+    return snapshot.pullRequests.filter((pr) => {
       if (scopeFilter === 'upstream' && !pr.isUpstream) return false;
       if (scopeFilter === 'own' && pr.isUpstream) return false;
-
-      if (statusFilter === 'maintained') {
-        const isMaintained = !pr.isUpstream || pr.repo === 'datawhalechina/start-mllm';
-        if (!isMaintained) return false;
-      } else if (statusFilter !== 'all' && pr.status !== statusFilter) {
-        return false;
-      }
-
-      if (yearFilter !== 'all' && String(pr.year) !== yearFilter) return false;
+      if (statusFilter !== 'all' && pr.status !== statusFilter) return false;
       if (repoFilter !== 'all' && pr.repo !== repoFilter) return false;
+      if (orgFilter !== 'all' && pr.org !== orgFilter) return false;
+      if (yearFilter !== 'all' && String(pr.year) !== yearFilter) return false;
+      if (monthFilter !== 'all' && pr.month !== monthFilter) return false;
       if (langFilter !== 'all' && pr.language !== langFilter) return false;
       if (catFilter !== 'all' && pr.category !== catFilter) return false;
-
       if (q) {
-        const hay = `${pr.repo} #${pr.number} ${pr.title} ${pr.category} ${pr.language}`.toLowerCase();
+        const hay = `${pr.title} ${pr.repo} #${pr.number} ${pr.org} ${pr.language}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [snapshot.pullRequests, scopeFilter, statusFilter, yearFilter, repoFilter, langFilter, catFilter, query]);
+  }, [
+    snapshot.pullRequests,
+    scopeFilter,
+    statusFilter,
+    repoFilter,
+    orgFilter,
+    yearFilter,
+    monthFilter,
+    langFilter,
+    catFilter,
+    query,
+  ]);
 
-  const maxPrPerMonth = Math.max(
-    1,
-    ...snapshot.monthlyTimeline.map((m) => m.upstreamMerged + m.ownMerged + m.upstreamClosed)
-  );
-  const maxChurnPerMonth = Math.max(
-    1,
-    ...snapshot.monthlyTimeline.map((m) => Math.max(m.additions, m.deletions))
+  const hasActiveFilters =
+    scopeFilter !== 'all' ||
+    statusFilter !== 'all' ||
+    repoFilter !== 'all' ||
+    orgFilter !== 'all' ||
+    yearFilter !== 'all' ||
+    monthFilter !== 'all' ||
+    langFilter !== 'all' ||
+    catFilter !== 'all' ||
+    query.trim() !== '';
+
+  const resetAllFilters = () => {
+    setScopeFilter('all');
+    setStatusFilter('all');
+    setRepoFilter('all');
+    setOrgFilter('all');
+    setYearFilter('all');
+    setMonthFilter('all');
+    setLangFilter('all');
+    setCatFilter('all');
+    setQuery('');
+    setVisibleLimit(20);
+  };
+
+  const jumpToExplorerWithMonth = (month: string) => {
+    setMonthFilter(month);
+    setYearFilter('all');
+    setVisibleLimit(20);
+    const el = document.getElementById('contribution-explorer');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const jumpToExplorerWithOrg = (org: string) => {
+    setOrgFilter(org);
+    setRepoFilter('all');
+    setScopeFilter('upstream');
+    setVisibleLimit(20);
+    const el = document.getElementById('contribution-explorer');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  // Timeline scaling
+  const maxPrBar = useMemo(
+    () =>
+      Math.max(
+        1,
+        ...snapshot.monthlyTimeline.map(
+          (m) => m.upstreamMerged + m.ownMerged + m.upstreamClosed + m.upstreamOpen
+        )
+      ),
+    [snapshot.monthlyTimeline]
   );
 
+  const maxLocBar = useMemo(
+    () =>
+      Math.max(
+        1,
+        ...snapshot.monthlyTimeline.map((m) => Math.max(m.additions, m.deletions))
+      ),
+    [snapshot.monthlyTimeline]
+  );
+
+  const selectedMonth =
+    snapshot.monthlyTimeline.find((m) => m.month === activeMonth) ??
+    snapshot.monthlyTimeline[snapshot.monthlyTimeline.length - 1];
+
+  // Category total
   const categoryEntries = Object.entries(snapshot.categoryBreakdown.upstreamMerged).sort(
     (a, b) => b[1] - a[1]
   );
-  const totalUpstreamMergedForCat = categoryEntries.reduce((acc, [, v]) => acc + v, 0) || 1;
+  const categoryTotal = Math.max(
+    1,
+    categoryEntries.reduce((acc, [, v]) => acc + v, 0)
+  );
 
-  const statusBadge = (status: string, role?: string) => {
-    if (status === 'maintained') {
-      return {
-        label: isZh ? '核心维护项目' : 'Maintained Project',
-        cls: 'text-sky-300 border-sky-400/35 bg-sky-400/10',
-      };
-    }
+  // Deterministic layered topology layout for Open Source Network (SVG)
+  const networkLayout = useMemo(() => {
+    const orgs = snapshot.relationGraph;
+    const flatRepos = orgs.flatMap((o) =>
+      o.repos.map((r) => ({ ...r, org: o.org }))
+    );
+
+    const svgW = 920;
+    const rowH = 38;
+    const svgH = Math.max(300, flatRepos.length * rowH + 44);
+
+    const hubX = 104;
+    const hubY = svgH / 2;
+
+    const orgX = 360;
+    const repoX = 670;
+
+    // Position repos evenly vertically
+    const repoNodes = flatRepos.map((r, i) => {
+      const y = 34 + i * ((svgH - 68) / Math.max(1, flatRepos.length - 1));
+      return { ...r, x: repoX, y };
+    });
+
+    // Position each org at the centroid Y of its connected repos
+    const orgNodes = orgs.map((o) => {
+      const matching = repoNodes.filter((r) => r.org === o.org);
+      const avgY =
+        matching.length > 0
+          ? matching.reduce((s, r) => s + r.y, 0) / matching.length
+          : svgH / 2;
+      return { ...o, x: orgX, y: avgY };
+    });
+
+    return { svgW, svgH, hubX, hubY, orgNodes, repoNodes };
+  }, [snapshot.relationGraph]);
+
+  const activeOrgNode = selectedOrg
+    ? snapshot.relationGraph.find((o) => o.org === selectedOrg) ?? null
+    : null;
+
+  const statusBadge = (status: GitHubPullRequest['status'], role: GitHubPullRequest['authorRole']) => {
     if (status === 'merged') {
       return {
         label:
           role === 'co-author'
             ? isZh
               ? '已合并 · 共同作者'
-              : 'PR Merged · Co-author'
+              : 'Merged · Co-author'
             : isZh
-              ? 'PR 已合并'
-              : 'PR Merged',
-        cls: 'text-emerald-300 border-emerald-400/35 bg-emerald-400/10',
+              ? '已合并'
+              : 'Merged',
+        cls: 'text-[#b4edb5] border-[#b4edb5]/30 bg-[#b4edb5]/10',
       };
     }
     if (status === 'open') {
       return {
-        label: isZh ? 'PR 进行中' : 'PR Open',
-        cls: 'text-amber-300 border-amber-400/35 bg-amber-400/10',
+        label: isZh ? '审阅中' : 'Open',
+        cls: 'text-[#e6c27a] border-[#e6c27a]/30 bg-[#e6c27a]/10',
       };
     }
     return {
-      label: isZh ? '已关闭未合并' : 'Closed Unmerged',
-      cls: 'text-slate-400 border-slate-500/35 bg-slate-500/10',
+      label: isZh ? '已关闭未合并' : 'Closed (Unmerged)',
+      cls: 'text-[#84968b] border-white/12 bg-white/[0.04]',
     };
   };
 
   return (
-    <div className="space-y-16">
-      {/* =================================================================
-          SECTION 1: FEATURED UPSTREAM CONTRIBUTIONS (DIFF-STYLE INSPECTOR)
-         ================================================================= */}
-      <section aria-labelledby="featured-oss-heading" className="space-y-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-white/10 pb-5">
-          <div>
-            <p className="font-mono text-xs tracking-[0.16em] uppercase text-sky-400 mb-2">
-              01 // {isZh ? '精选上游开源贡献' : 'Featured Upstream Contributions'}
+    <div className="divide-y divide-[var(--hairline)]">
+      {/* ====================================================================
+          02 — OPEN SOURCE SIGNALS
+          ==================================================================== */}
+      <section id="open-source-signals" className="py-14 md:py-20">
+        <div className="studio-shell space-y-10">
+          {/* Section Header */}
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[var(--hairline)]">
+            <div className="space-y-1.5">
+              <div className="font-mono text-xs uppercase tracking-[0.14em] text-[var(--accent-2)]">
+                02 — Open Source Signals
+              </div>
+              <h2 className="font-sans text-2xl sm:text-3xl font-semibold tracking-[-0.025em] text-[var(--ink)]">
+                {isZh ? '开源贡献信号与组织拓扑' : 'Contribution Telemetry & Open Source Network'}
+              </h2>
+            </div>
+            <p className="font-mono text-[0.72rem] text-[var(--muted)] sm:text-right">
+              {isZh
+                ? `GitHub REST API 公开快照 · 更新于 ${updatedText}`
+                : `GitHub REST API snapshot · Updated ${updatedText}`}
             </p>
-            <h2 id="featured-oss-heading" className="display-serif text-3xl md:text-4xl text-white">
-              {isZh ? '精选上游 PR 与核心代码贡献' : 'Featured Upstream Pull Requests & Maintainer Work'}
-            </h2>
           </div>
-          <p className="font-mono text-xs text-stone-400 max-w-md">
-            {isZh
-              ? '涵盖上游代码修复、文档共建、多模态课程维护与协作开发。'
-              : 'Spanning upstream fixes, documentation, multimodal curriculum maintenance, and collaborative engineering.'}
-          </p>
-        </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          {CURATED_CONTRIBUTIONS.map((item, idx) => {
-            const expanded = expandedCuratedId === item.id;
-            const badge = statusBadge(item.status, item.authorRole);
-            const isFullSpanLast =
-              CURATED_CONTRIBUTIONS.length % 2 === 1 && idx === CURATED_CONTRIBUTIONS.length - 1;
-            return (
-              <article
-                key={item.id}
-                className={`rounded-2xl border transition-colors ${
-                  isFullSpanLast ? 'lg:col-span-12' : 'lg:col-span-6'
-                } ${
-                  expanded
-                    ? 'border-sky-400/45 bg-[#141A26]'
-                    : 'border-white/10 bg-[#11151E] hover:border-white/25'
-                }`}
-              >
-                <div className="p-6 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 font-mono text-xs">
-                      <span className="text-sky-300 font-medium">{item.repo}</span>
-                      {item.prNumber && <span className="text-slate-500">#{item.prNumber}</span>}
-                    </div>
-                    <span
-                      className={`font-mono text-[0.68rem] px-2.5 py-0.5 rounded-full border ${badge.cls}`}
-                    >
-                      {badge.label}
-                    </span>
-                  </div>
-
-                  <h3 className="text-lg font-semibold text-white leading-snug">
-                    <a
-                      href={item.prUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="hover:text-sky-300 transition-colors"
-                    >
-                      {item.title}
-                    </a>
-                  </h3>
-
-                  <p className="text-sm text-slate-300 leading-relaxed">{item.summary[locale]}</p>
-
-                  {/* Diff-style technical summary */}
-                  <div className="rounded-xl border border-white/10 bg-[#0A0D14] p-3.5 font-mono text-xs space-y-1.5 overflow-x-auto">
-                    <div className="flex items-center justify-between text-[0.66rem] text-slate-500 pb-1.5 border-b border-white/8">
-                      <span>diff --git contribution</span>
-                      <span>
-                        {item.date} · {item.language}
-                      </span>
-                    </div>
-                    {item.diffHighlights.map((line, i) => (
-                      <div
-                        key={i}
-                        className={
-                          line.startsWith('+')
-                            ? 'text-emerald-300/95'
-                            : line.startsWith('-')
-                              ? 'text-rose-300/90'
-                              : 'text-slate-300'
-                        }
-                      >
-                        {line}
-                      </div>
-                    ))}
-                  </div>
-
-                  {expanded && (
-                    <div className="pt-1 space-y-3 text-sm text-slate-300">
-                      <p className="border-l-2 border-sky-400/60 pl-3 text-slate-200">
-                        {item.impact[locale]}
-                      </p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {item.techTags.map((tag) => (
-                          <span
-                            key={tag}
-                            className="font-mono text-[0.68rem] px-2 py-0.5 rounded bg-white/5 border border-white/10 text-slate-300"
-                          >
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="pt-2 border-t border-white/8 flex items-center justify-between gap-3 text-xs font-mono">
-                    <button
-                      type="button"
-                      onClick={() => setExpandedCuratedId(expanded ? '' : item.id)}
-                      className="cursor-pointer text-slate-400 hover:text-white transition-colors"
-                      aria-expanded={expanded}
-                    >
-                      {expanded
-                        ? isZh
-                          ? '收起详情 ↑'
-                          : 'Collapse details ↑'
-                        : isZh
-                          ? '查看影响与技术栈 ↓'
-                          : 'Inspect impact & stack ↓'}
-                    </button>
-                    <a
-                      href={item.prUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-sky-300 hover:text-sky-200"
-                    >
-                      {isZh ? '查看原始 PR ↗' : 'View on GitHub ↗'}
-                    </a>
-                  </div>
+          {/* ----------------------------------------------------------------
+              A. CONTRIBUTION ACTIVITY (Primary Hero Interactive Chart)
+              ---------------------------------------------------------------- */}
+          <div className="rounded-xl border border-[var(--hairline)] bg-[var(--surface)] p-5 sm:p-7 space-y-6">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <div className="font-mono text-[0.68rem] uppercase tracking-[0.12em] text-[var(--accent)]">
+                  A · {isZh ? '月度活动时序' : 'Monthly Time-Series'}
                 </div>
-              </article>
-            );
-          })}
-        </div>
-      </section>
+                <h3 className="font-sans text-lg sm:text-xl font-semibold text-[var(--ink)] mt-1">
+                  {timelineMetric === 'prs'
+                    ? isZh
+                      ? '月度公开 PR 活跃趋势（上游 vs 个人仓库）'
+                      : 'Monthly Public PR Activity (Upstream vs Own Repos)'
+                    : isZh
+                      ? '已合并公开 PR 代码增删行数趋势'
+                      : 'Merged Public PR Code Additions & Deletions'}
+                </h3>
+                <p className="text-xs text-[var(--muted)] mt-1">
+                  {isZh
+                    ? '点击任意月份柱体查看当月精确指标，并可一键联动筛选下方 PR 台账。'
+                    : 'Select any month column to inspect exact metrics and filter the PR ledger below.'}
+                </p>
+              </div>
 
-      {/* =================================================================
-          SECTION 2: INTERACTIVE GITHUB DATA VISUALIZATIONS
-         ================================================================= */}
-      <section aria-labelledby="telemetry-heading" className="space-y-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-white/10 pb-5">
-          <div>
-            <p className="font-mono text-xs tracking-[0.16em] uppercase text-emerald-400 mb-2">
-              02 // {isZh ? '公开贡献数据可视化' : 'Public GitHub Data Studio'}
-            </p>
-            <h2 id="telemetry-heading" className="display-serif text-3xl md:text-4xl text-white">
-              {isZh ? '构建期采集的交互式开源档案图表' : 'Build-Time Collected Contribution Telemetry'}
-            </h2>
-          </div>
-          <div className="font-mono text-[0.72rem] text-slate-400 bg-white/[0.03] border border-white/10 rounded-lg px-3.5 py-2">
-            <div>
-              {isZh ? '数据源：' : 'Source: '}
-              <span className="text-slate-200">{snapshot.meta.source}</span>
-            </div>
-            <div>
-              {isZh ? '快照更新时间：' : 'Snapshot Updated: '}
-              <span className="text-emerald-300">{updatedText}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Row A: Monthly Activity / Code Delta Interactive Chart */}
-        <div className="rounded-2xl border border-white/10 bg-[#11151E] p-6 space-y-5">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <h3 className="text-lg font-semibold text-white">
-                {timelineMode === 'prs'
-                  ? isZh
-                    ? '月度公开 Pull Request 活跃趋势'
-                    : 'Monthly Public Pull Request Activity'
-                  : isZh
-                    ? '已合并公开 PR 代码增删行数趋势'
-                    : 'Merged Public PR Additions & Deletions Trend'}
-              </h3>
-              <p className="text-xs text-slate-400 mt-1">
-                {timelineMode === 'prs'
-                  ? isZh
-                    ? '悬停或点选任意月份柱状条查看上游合并、个人维护合并及关闭未合并 PR 细分。'
-                    : 'Hover or tap any month bar to inspect upstream merged, own-repo merged, and closed-unmerged PR counts.'
-                  : isZh
-                    ? '统计公开已合并 PR 的 diff 增删行数（含教程文档与模型复现代码，不作为个人编码能力评分）。'
-                    : 'Aggregated diff additions/deletions across merged public PRs (includes tutorials & model reproductions; never a coding-skill score).'}
-              </p>
-            </div>
-            <div className="inline-flex rounded-lg border border-white/12 p-1 bg-[#0B0E15] font-mono text-xs self-start">
-              <button
-                type="button"
-                onClick={() => setTimelineMode('prs')}
-                className={`cursor-pointer px-3 py-1.5 rounded-md transition-colors ${
-                  timelineMode === 'prs' ? 'bg-sky-500/20 text-sky-300' : 'text-slate-400 hover:text-white'
-                }`}
+              <div
+                className="inline-flex rounded-lg border border-[var(--hairline)] bg-[var(--surface-dark)] p-1 font-mono text-xs self-start"
+                role="tablist"
+                aria-label={isZh ? '切换时间序列指标' : 'Switch timeline metric'}
               >
-                {isZh ? 'PR 数量' : 'PR Volume'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setTimelineMode('churn')}
-                className={`cursor-pointer px-3 py-1.5 rounded-md transition-colors ${
-                  timelineMode === 'churn'
-                    ? 'bg-emerald-500/20 text-emerald-300'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                {isZh ? '代码增删 (+/-)' : 'Code Delta (+/-)'}
-              </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={timelineMetric === 'prs'}
+                  onClick={() => setTimelineMetric('prs')}
+                  className={`cursor-pointer px-3 py-1.5 rounded-md transition-colors ${
+                    timelineMetric === 'prs'
+                      ? 'bg-[var(--accent)] text-[#0c110e] font-semibold'
+                      : 'text-[var(--muted)] hover:text-[var(--ink)]'
+                  }`}
+                >
+                  {isZh ? 'PR 数量' : 'PR Volume'}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={timelineMetric === 'loc'}
+                  onClick={() => setTimelineMetric('loc')}
+                  className={`cursor-pointer px-3 py-1.5 rounded-md transition-colors ${
+                    timelineMetric === 'loc'
+                      ? 'bg-[var(--accent-2)] text-[#0c110e] font-semibold'
+                      : 'text-[var(--muted)] hover:text-[var(--ink)]'
+                  }`}
+                >
+                  {isZh ? '代码增删 (+/-)' : 'Code Delta (+/-)'}
+                </button>
+              </div>
             </div>
-          </div>
 
-          {/* Interactive Bar Chart (accessible buttons for keyboard & touch!) */}
-          <div className="overflow-x-auto pb-2">
-            <div className="min-w-[560px] grid items-end gap-3 h-56 pt-4 px-2 border-b border-white/10"
-              style={{ gridTemplateColumns: `repeat(${snapshot.monthlyTimeline.length}, minmax(0, 1fr))` }}
-            >
-              {snapshot.monthlyTimeline.map((pt) => {
-                const isSelected = selectedMonth?.month === pt.month;
-                if (timelineMode === 'prs') {
-                  const total = pt.upstreamMerged + pt.ownMerged + pt.upstreamClosed;
-                  const hTotal = Math.max(6, Math.round((total / maxPrPerMonth) * 165));
-                  const hUp = Math.round((pt.upstreamMerged / Math.max(total, 1)) * hTotal);
-                  const hOwn = Math.round((pt.ownMerged / Math.max(total, 1)) * hTotal);
-                  const hClosed = Math.max(0, hTotal - hUp - hOwn);
-                  return (
-                    <button
-                      key={pt.month}
-                      type="button"
-                      onMouseEnter={() => setSelectedMonth(pt)}
-                      onFocus={() => setSelectedMonth(pt)}
-                      onClick={() => setSelectedMonth(pt)}
-                      className={`cursor-pointer group flex flex-col items-center justify-end h-full pb-1 rounded-t-lg transition-colors ${
-                        isSelected ? 'bg-white/[0.06]' : 'hover:bg-white/[0.03]'
-                      }`}
-                      aria-label={`${pt.month}: ${total} PRs`}
-                    >
-                      <span className="font-mono text-[0.68rem] text-slate-400 mb-1.5 group-hover:text-white">
-                        {total}
-                      </span>
-                      <div className="w-7 sm:w-9 flex flex-col-reverse rounded-t overflow-hidden">
-                        {hUp > 0 && (
-                          <span
-                            style={{ height: `${hUp}px` }}
-                            className="w-full bg-emerald-400/90 block"
-                          />
-                        )}
-                        {hOwn > 0 && (
-                          <span
-                            style={{ height: `${hOwn}px` }}
-                            className="w-full bg-sky-400/85 block"
-                          />
-                        )}
-                        {hClosed > 0 && (
-                          <span
-                            style={{ height: `${hClosed}px` }}
-                            className="w-full bg-slate-500/75 block"
-                          />
-                        )}
+            {/* Interactive Bar Chart Viewport */}
+            <div className="relative overflow-x-auto pb-1">
+              <div className="min-w-[540px] relative pt-5">
+                {/* Horizontal Reference Gridlines */}
+                <div
+                  className="pointer-events-none absolute inset-x-0 top-5 bottom-7 flex flex-col justify-between"
+                  aria-hidden="true"
+                >
+                  {[1, 0.5, 0].map((ratio) => {
+                    const maxVal = timelineMetric === 'prs' ? maxPrBar : maxLocBar;
+                    const tick = Math.round(maxVal * ratio);
+                    return (
+                      <div key={ratio} className="flex items-center gap-2">
+                        <span className="font-mono text-[0.62rem] text-[var(--muted)] w-10 text-right tabular-nums">
+                          {tick >= 1000 ? `${(tick / 1000).toFixed(1)}k` : tick}
+                        </span>
+                        <div className="flex-1 border-t border-dashed border-white/[0.08]" />
                       </div>
-                      <span className="font-mono text-[0.65rem] text-slate-400 mt-2">
-                        {pt.month.slice(2)}
-                      </span>
-                    </button>
-                  );
-                }
+                    );
+                  })}
+                </div>
 
-                const hAdd = Math.max(4, Math.round((pt.additions / maxChurnPerMonth) * 150));
-                const hDel = Math.max(2, Math.round((pt.deletions / maxChurnPerMonth) * 150));
-                return (
-                  <button
-                    key={pt.month}
-                    type="button"
-                    onMouseEnter={() => setSelectedMonth(pt)}
-                    onFocus={() => setSelectedMonth(pt)}
-                    onClick={() => setSelectedMonth(pt)}
-                    className={`cursor-pointer group flex flex-col items-center justify-end h-full pb-1 rounded-t-lg transition-colors ${
-                      isSelected ? 'bg-white/[0.06]' : 'hover:bg-white/[0.03]'
-                    }`}
-                    aria-label={`${pt.month}: +${pt.additions} / -${pt.deletions}`}
-                  >
-                    <div className="flex items-end gap-1">
-                      <span
-                        style={{ height: `${hAdd}px` }}
-                        className="w-3 sm:w-4 rounded-t bg-emerald-400/90 block"
-                      />
-                      <span
-                        style={{ height: `${hDel}px` }}
-                        className="w-3 sm:w-4 rounded-t bg-rose-400/85 block"
-                      />
-                    </div>
-                    <span className="font-mono text-[0.65rem] text-slate-400 mt-2">
-                      {pt.month.slice(2)}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+                <div className="pl-12 grid grid-flow-col auto-cols-fr gap-2 items-end h-56">
+                  {snapshot.monthlyTimeline.map((pt) => {
+                    const isActive = selectedMonth?.month === pt.month;
+                    if (timelineMetric === 'prs') {
+                      const hUp = Math.round((pt.upstreamMerged / maxPrBar) * 168);
+                      const hOwn = Math.round((pt.ownMerged / maxPrBar) * 168);
+                      const hOther = Math.round(
+                        ((pt.upstreamClosed + pt.upstreamOpen) / maxPrBar) * 168
+                      );
+                      const total =
+                        pt.upstreamMerged + pt.ownMerged + pt.upstreamClosed + pt.upstreamOpen;
+                      return (
+                        <button
+                          key={pt.month}
+                          type="button"
+                          onClick={() => setActiveMonth(pt.month)}
+                          aria-pressed={isActive}
+                          aria-label={`${pt.month}: ${total} PRs`}
+                          className={`cursor-pointer group flex flex-col items-center justify-end h-full rounded-lg px-1 pt-2 pb-1 transition-colors ${
+                            isActive
+                              ? 'bg-white/[0.06] ring-1 ring-[var(--accent)]/45'
+                              : 'hover:bg-white/[0.03]'
+                          }`}
+                        >
+                          <span className="font-mono text-[0.62rem] text-[var(--muted)] mb-1 opacity-0 group-hover:opacity-100 transition-opacity tabular-nums">
+                            {total}
+                          </span>
+                          <div className="w-full max-w-[26px] flex flex-col justify-end gap-[2px]">
+                            {hOther > 0 && (
+                              <span
+                                style={{ height: `${Math.max(3, hOther)}px` }}
+                                className="w-full rounded-t-[2px] bg-[#5f6f66] block"
+                              />
+                            )}
+                            {hOwn > 0 && (
+                              <span
+                                style={{ height: `${Math.max(3, hOwn)}px` }}
+                                className="w-full bg-[#80c9d6] block"
+                              />
+                            )}
+                            {hUp > 0 && (
+                              <span
+                                style={{ height: `${Math.max(4, hUp)}px` }}
+                                className="w-full rounded-b-[2px] bg-[#b4edb5] block"
+                              />
+                            )}
+                          </div>
+                          <span
+                            className={`font-mono text-[0.65rem] mt-2 tabular-nums ${
+                              isActive ? 'text-[var(--accent)] font-semibold' : 'text-[var(--muted)]'
+                            }`}
+                          >
+                            {pt.month.slice(2)}
+                          </span>
+                        </button>
+                      );
+                    }
 
-          {/* Active Month Telemetry Readout + Legend */}
-          {selectedMonth && (
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-xl bg-[#0B0E15] border border-white/10 px-4 py-3 font-mono text-xs">
-              <div className="flex flex-wrap items-center gap-4">
-                <span className="text-white font-semibold">{selectedMonth.month}</span>
-                <span className="text-emerald-300">
-                  {isZh ? '上游已合并' : 'Upstream Merged'}: {selectedMonth.upstreamMerged}
-                </span>
-                <span className="text-sky-300">
-                  {isZh ? '个人仓库合并' : 'Own Merged'}: {selectedMonth.ownMerged}
-                </span>
-                <span className="text-slate-400">
-                  {isZh ? '上游未合并' : 'Closed Unmerged'}: {selectedMonth.upstreamClosed}
-                </span>
+                    const hAdd = Math.max(
+                      pt.additions > 0 ? 4 : 0,
+                      Math.round((pt.additions / maxLocBar) * 168)
+                    );
+                    const hDel = Math.max(
+                      pt.deletions > 0 ? 4 : 0,
+                      Math.round((pt.deletions / maxLocBar) * 168)
+                    );
+                    return (
+                      <button
+                        key={pt.month}
+                        type="button"
+                        onClick={() => setActiveMonth(pt.month)}
+                        aria-pressed={isActive}
+                        aria-label={`${pt.month}: +${pt.additions} / -${pt.deletions}`}
+                        className={`cursor-pointer group flex flex-col items-center justify-end h-full rounded-lg px-1 pt-2 pb-1 transition-colors ${
+                          isActive
+                            ? 'bg-white/[0.06] ring-1 ring-[var(--accent-2)]/45'
+                            : 'hover:bg-white/[0.03]'
+                        }`}
+                      >
+                        <div className="flex items-end gap-1">
+                          <span
+                            style={{ height: `${hAdd}px` }}
+                            className="w-2.5 sm:w-3 rounded-t-[2px] bg-[#b4edb5] block"
+                          />
+                          <span
+                            style={{ height: `${hDel}px` }}
+                            className="w-2.5 sm:w-3 rounded-t-[2px] bg-[#d98a82] block"
+                          />
+                        </div>
+                        <span
+                          className={`font-mono text-[0.65rem] mt-2 tabular-nums ${
+                            isActive ? 'text-[var(--accent-2)] font-semibold' : 'text-[var(--muted)]'
+                          }`}
+                        >
+                          {pt.month.slice(2)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-              <div className="flex items-center gap-3">
-                <span className="text-emerald-300">+{selectedMonth.additions.toLocaleString()}</span>
-                <span className="text-rose-300">-{selectedMonth.deletions.toLocaleString()}</span>
+            </div>
+
+            {/* Active Month Telemetry Readout + Legend + Cross-Filter CTA */}
+            {selectedMonth && (
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 rounded-lg bg-[var(--surface-dark)] border border-[var(--hairline)] px-4 py-3 font-mono text-xs tabular-nums">
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                  <span className="text-[var(--ink)] font-semibold">{selectedMonth.month}</span>
+                  <span className="inline-flex items-center gap-1.5 text-[var(--accent)]">
+                    <span className="w-2 h-2 rounded-sm bg-[#b4edb5]" />
+                    {isZh ? '上游已合并' : 'Upstream Merged'}: {selectedMonth.upstreamMerged}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-[var(--accent-2)]">
+                    <span className="w-2 h-2 rounded-sm bg-[#80c9d6]" />
+                    {isZh ? '个人仓库合并' : 'Own Merged'}: {selectedMonth.ownMerged}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-[var(--muted)]">
+                    <span className="w-2 h-2 rounded-sm bg-[#5f6f66]" />
+                    {isZh ? '未合并' : 'Unmerged'}: {selectedMonth.upstreamClosed + selectedMonth.upstreamOpen}
+                  </span>
+                  <span className="text-[var(--ink-secondary)]">
+                    <span className="text-[#b4edb5]">+{selectedMonth.additions.toLocaleString()}</span>
+                    {' / '}
+                    <span className="text-[#d98a82]">-{selectedMonth.deletions.toLocaleString()}</span>
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => jumpToExplorerWithMonth(selectedMonth.month)}
+                  className="cursor-pointer self-start lg:self-auto shrink-0 px-3 py-1.5 rounded-md border border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[#0c110e] transition-colors"
+                >
+                  {isZh
+                    ? `检索 ${selectedMonth.month} 的 PR ↓`
+                    : `Filter ${selectedMonth.month} PRs ↓`}
+                </button>
               </div>
-            </div>
-          )}
-
-          <p className="font-mono text-[0.68rem] text-slate-500">
-            {isZh
-              ? `统计定义：仅纳入 GitHub 公开非镜像 PR（已剔除 ZXJC-niusile/start-mllm 同步分支 PR 防重复计数）；增删行数仅累计已合并 PR；数据更新于 ${updatedText}。`
-              : `Definition: Public non-mirror PRs only (fork-mirror PRs on ZXJC-niusile/start-mllm excluded to avoid double counting); additions/deletions sum merged PRs only; updated ${updatedText}.`}
-          </p>
-        </div>
-
-        {/* Row B: Organization -> Repository Relation Graph */}
-        <div className="rounded-2xl border border-white/10 bg-[#11151E] p-6 space-y-5">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div>
-              <h3 className="text-lg font-semibold text-white">
-                {isZh ? '开源组织与上游仓库关系图谱' : 'Organization & Upstream Repository Relation Graph'}
-              </h3>
-              <p className="text-xs text-slate-400 mt-1">
-                {isZh
-                  ? '点击或悬停组织节点聚焦对应的上游仓库与已合并 PR 证据链路。'
-                  : 'Click or hover any organization node to highlight connected upstream repositories and merged PR evidence.'}
-              </p>
-            </div>
-            {selectedOrg && (
-              <button
-                type="button"
-                onClick={() => setSelectedOrg(null)}
-                className="cursor-pointer self-start font-mono text-xs px-3 py-1 rounded-full border border-sky-400/40 text-sky-300 hover:bg-sky-400/10"
-              >
-                {isZh ? '重置聚焦 ✕' : 'Clear focus ✕'}
-              </button>
             )}
+
+            <p className="font-mono text-[0.68rem] text-[var(--muted)] leading-relaxed">
+              {isZh
+                ? `口径说明：仅统计 GitHub 公开非镜像 PR（已剔除 ZXJC-niusile/start-mllm 同步分支 PR 防重复计数）；增删行数仅累计已合并 PR；数据更新于 ${updatedText}。`
+                : `Methodology: Public non-mirror PRs only (fork-mirror PRs on ZXJC-niusile/start-mllm excluded); code delta sums merged PRs only; updated ${updatedText}.`}
+            </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            {/* Center Profile + Organizations column */}
-            <div className="lg:col-span-5 space-y-2.5">
-              <div className="p-3.5 rounded-xl border border-sky-400/40 bg-sky-400/10 flex items-center justify-between font-mono text-xs">
-                <span className="text-white font-semibold">@ZXJC-niusile</span>
-                <span className="text-sky-300">
-                  {snapshot.summary.upstreamOrgsMerged} {isZh ? '个组织' : 'Orgs'} ·{' '}
-                  {snapshot.summary.upstreamReposMerged} {isZh ? '个上游仓库' : 'Repos'}
-                </span>
+          {/* ----------------------------------------------------------------
+              B. OPEN SOURCE NETWORK (Signature Interactive Topology)
+              ---------------------------------------------------------------- */}
+          <div className="rounded-xl border border-[var(--hairline)] bg-[var(--surface)] p-5 sm:p-7 space-y-5">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div>
+                <div className="font-mono text-[0.68rem] uppercase tracking-[0.12em] text-[var(--accent-2)]">
+                  B · {isZh ? '开源协作关系网络' : 'Open Source Network'}
+                </div>
+                <h3 className="font-sans text-lg sm:text-xl font-semibold text-[var(--ink)] mt-1">
+                  {isZh ? '组织、上游仓库与贡献信号图谱' : 'Organizations, Upstream Repositories & Contribution Topology'}
+                </h3>
+                <p className="text-xs text-[var(--muted)] mt-1">
+                  {isZh
+                    ? '点击或悬停组织节点聚焦其上游仓库信号路径，并可直接下钻到该组织的 PR 证据列表。'
+                    : 'Click or hover any organization node to trace connected repositories and filter PR evidence below.'}
+                </p>
               </div>
 
-              {snapshot.relationGraph.map((orgNode) => {
-                const active = selectedOrg === orgNode.org;
-                return (
+              <div className="flex items-center gap-2 self-start">
+                {activeOrgNode && (
                   <button
-                    key={orgNode.org}
                     type="button"
-                    onClick={() => setSelectedOrg(active ? null : orgNode.org)}
-                    onMouseEnter={() => setSelectedOrg(orgNode.org)}
-                    className={`cursor-pointer w-full text-left p-3.5 rounded-xl border transition-all flex items-center justify-between ${
-                      active
-                        ? 'border-emerald-400/50 bg-emerald-400/10'
-                        : 'border-white/10 bg-[#0B0E15] hover:border-white/25'
-                    }`}
+                    onClick={() => jumpToExplorerWithOrg(activeOrgNode.org)}
+                    className="cursor-pointer font-mono text-xs px-3 py-1.5 rounded-md border border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[#0c110e] transition-colors"
                   >
-                    <div>
-                      <div className="font-mono text-sm text-white font-medium">{orgNode.org}</div>
-                      <div className="font-mono text-[0.68rem] text-slate-400 mt-0.5">
-                        {orgNode.repos.length} {isZh ? '个已合入仓库' : 'merged repos'}
-                      </div>
-                    </div>
-                    <span className="font-mono text-xs px-2.5 py-1 rounded-md bg-emerald-400/15 text-emerald-300">
-                      {orgNode.mergedPrs} merged
-                    </span>
+                    {isZh
+                      ? `查看 ${activeOrgNode.org} PR ↓`
+                      : `View ${activeOrgNode.org} PRs ↓`}
                   </button>
-                );
-              })}
+                )}
+                {selectedOrg && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedOrg(null)}
+                    className="cursor-pointer font-mono text-xs px-3 py-1.5 rounded-md border border-[var(--hairline-strong)] text-[var(--ink-secondary)] hover:text-[var(--ink)] transition-colors"
+                  >
+                    {isZh ? '重置 ✕' : 'Reset ✕'}
+                  </button>
+                )}
+              </div>
             </div>
 
-            {/* Connected Upstream Repositories */}
-            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {snapshot.relationGraph.flatMap((orgNode) =>
-                orgNode.repos.map((r) => {
-                  const dimmed = selectedOrg !== null && selectedOrg !== orgNode.org;
+            {/* Desktop/Tablet Deterministic SVG Topology */}
+            <div className="hidden md:block rounded-lg border border-[var(--hairline)] bg-[var(--surface-dark)] p-4 overflow-x-auto">
+              <svg
+                viewBox={`0 0 ${networkLayout.svgW} ${networkLayout.svgH}`}
+                className="w-full h-auto block select-none"
+                role="img"
+                aria-label={isZh ? '开源组织与上游仓库关系图谱' : 'Open source organization and repository topology'}
+              >
+                {/* Layer 1: Hub -> Org Bezier Edges */}
+                {networkLayout.orgNodes.map((o) => {
+                  const active = selectedOrg === null || selectedOrg === o.org;
+                  const strokeW = Math.min(3.2, 1.1 + Math.log2(o.mergedPrs + 1) * 0.35);
+                  const d = `M ${networkLayout.hubX + 74} ${networkLayout.hubY} C ${networkLayout.hubX + 145} ${networkLayout.hubY}, ${o.x - 105} ${o.y}, ${o.x - 84} ${o.y}`;
+                  return (
+                    <path
+                      key={`hub-${o.org}`}
+                      d={d}
+                      fill="none"
+                      stroke={active ? '#b4edb5' : 'rgba(233,238,231,0.14)'}
+                      strokeOpacity={active ? (selectedOrg === o.org ? 0.92 : 0.45) : 0.16}
+                      strokeWidth={selectedOrg === o.org ? strokeW + 0.6 : strokeW}
+                    />
+                  );
+                })}
+
+                {/* Layer 2: Org -> Repo Bezier Edges */}
+                {networkLayout.repoNodes.map((r) => {
+                  const parent = networkLayout.orgNodes.find((o) => o.org === r.org);
+                  if (!parent) return null;
+                  const active = selectedOrg === null || selectedOrg === r.org;
+                  const d = `M ${parent.x + 84} ${parent.y} C ${parent.x + 150} ${parent.y}, ${r.x - 100} ${r.y}, ${r.x - 14} ${r.y}`;
+                  return (
+                    <path
+                      key={`edge-${r.repo}`}
+                      d={d}
+                      fill="none"
+                      stroke={active ? '#80c9d6' : 'rgba(233,238,231,0.12)'}
+                      strokeOpacity={active ? (selectedOrg === r.org ? 0.9 : 0.4) : 0.14}
+                      strokeWidth={selectedOrg === r.org ? 1.9 : 1.2}
+                    />
+                  );
+                })}
+
+                {/* Hub Node (@ZXJC-niusile) */}
+                <g transform={`translate(${networkLayout.hubX}, ${networkLayout.hubY})`}>
+                  <rect
+                    x={-74}
+                    y={-24}
+                    width={148}
+                    height={48}
+                    rx={8}
+                    fill="#1c2721"
+                    stroke="#b4edb5"
+                    strokeWidth={1.4}
+                  />
+                  <text
+                    x={0}
+                    y={-3}
+                    textAnchor="middle"
+                    fill="#e9eee7"
+                    fontSize={12}
+                    fontFamily="var(--font-mono)"
+                    fontWeight={600}
+                  >
+                    @ZXJC-niusile
+                  </text>
+                  <text
+                    x={0}
+                    y={14}
+                    textAnchor="middle"
+                    fill="#b4edb5"
+                    fontSize={10}
+                    fontFamily="var(--font-mono)"
+                  >
+                    {snapshot.summary.upstreamMergedPrs} merged · {snapshot.summary.upstreamOrgsMerged} orgs
+                  </text>
+                </g>
+
+                {/* Org Nodes (Interactive) */}
+                {networkLayout.orgNodes.map((o) => {
+                  const isFocused = selectedOrg === o.org;
+                  const isDimmed = selectedOrg !== null && !isFocused;
+                  return (
+                    <g
+                      key={o.org}
+                      transform={`translate(${o.x}, ${o.y})`}
+                      onClick={() => setSelectedOrg(isFocused ? null : o.org)}
+                      onMouseEnter={() => setSelectedOrg(o.org)}
+                      style={{ cursor: 'pointer', opacity: isDimmed ? 0.35 : 1 }}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`${o.org}: ${o.mergedPrs} merged PRs`}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedOrg(isFocused ? null : o.org);
+                        }
+                      }}
+                    >
+                      <rect
+                        x={-84}
+                        y={-18}
+                        width={168}
+                        height={36}
+                        rx={7}
+                        fill={isFocused ? '#223029' : '#151e19'}
+                        stroke={isFocused ? '#b4edb5' : 'rgba(233,238,231,0.22)'}
+                        strokeWidth={isFocused ? 1.5 : 1}
+                      />
+                      <text
+                        x={-72}
+                        y={4}
+                        fill="#e9eee7"
+                        fontSize={11.5}
+                        fontFamily="var(--font-mono)"
+                        fontWeight={isFocused ? 600 : 500}
+                      >
+                        {o.org}
+                      </text>
+                      <text
+                        x={72}
+                        y={4}
+                        textAnchor="end"
+                        fill="#b4edb5"
+                        fontSize={10.5}
+                        fontFamily="var(--font-mono)"
+                      >
+                        {o.mergedPrs}
+                      </text>
+                    </g>
+                  );
+                })}
+
+                {/* Upstream Repo Nodes (Clickable Links) */}
+                {networkLayout.repoNodes.map((r) => {
+                  const isDimmed = selectedOrg !== null && selectedOrg !== r.org;
                   return (
                     <a
                       key={r.repo}
                       href={r.htmlUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className={`block p-4 rounded-xl border transition-all ${
-                        dimmed
-                          ? 'opacity-30 border-white/5 bg-[#0B0E15]'
-                          : 'border-white/12 bg-[#0D1119] hover:border-sky-400/45'
-                      }`}
+                      style={{ opacity: isDimmed ? 0.25 : 1 }}
                     >
-                      <div className="flex items-center justify-between gap-2 font-mono text-[0.68rem] mb-1.5">
-                        <span className="text-slate-400">{orgNode.org}</span>
-                        <span className="px-2 py-0.5 rounded bg-white/8 text-sky-300 uppercase">
-                          {r.role}
-                        </span>
-                      </div>
-                      <div className="font-semibold text-white text-sm mb-2">{r.name} ↗</div>
-                      <div className="flex items-center justify-between font-mono text-[0.7rem] text-slate-400">
-                        <span className="text-emerald-300">{r.mergedPrs} merged PRs</span>
-                        <span>★ {r.stars.toLocaleString()}</span>
-                      </div>
+                      <g transform={`translate(${r.x}, ${r.y})`}>
+                        <circle
+                          cx={-14}
+                          cy={0}
+                          r={3.5}
+                          fill={selectedOrg === r.org ? '#b4edb5' : '#80c9d6'}
+                        />
+                        <text
+                          x={-2}
+                          y={4}
+                          fill="#e9eee7"
+                          fontSize={11.5}
+                          fontFamily="var(--font-mono)"
+                          fontWeight={500}
+                        >
+                          {r.name}
+                        </text>
+                        <text
+                          x={236}
+                          y={4}
+                          textAnchor="end"
+                          fill="#84968b"
+                          fontSize={10}
+                          fontFamily="var(--font-mono)"
+                        >
+                          {r.mergedPrs} PR · ★{r.stars}
+                        </text>
+                      </g>
                     </a>
                   );
-                })
-              )}
+                })}
+              </svg>
             </div>
-          </div>
-          <p className="font-mono text-[0.68rem] text-stone-400">
-            {isZh
-              ? `数据源自 GitHub API · 更新于 ${updatedText}`
-              : `GitHub API snapshot · Updated ${updatedText}`}
-          </p>
-        </div>
 
-        {/* Row C: 3-Column Metrics Grid (Categories, Featured Stars/Forks, Own Repo Languages) */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          {/* PR Category Breakdown */}
-          <div className="rounded-2xl border border-white/10 bg-[#11151E] p-6 flex flex-col justify-between gap-5">
-            <div className="space-y-4">
-              <div>
-                <h3 className="text-base font-semibold text-white">
-                  {isZh ? '上游 PR 贡献类别分布' : 'Upstream PR Category Breakdown'}
-                </h3>
-                <p className="text-xs text-slate-400 mt-1">
-                  {isZh
-                    ? `共 ${totalUpstreamMergedForCat} 个上游已合并 PR 按标题语义归类`
-                    : `${totalUpstreamMergedForCat} merged upstream PRs grouped by change type`}
-                </p>
-              </div>
-              <div className="space-y-3">
-                {categoryEntries.map(([cat, count]) => {
-                  const meta = CATEGORY_META[cat] || { zh: cat, en: cat, color: '#94A3B8' };
-                  const pct = Math.round((count / totalUpstreamMergedForCat) * 100);
+            {/* Mobile Touch-Friendly Org & Repo Explorer */}
+            <div className="md:hidden space-y-4">
+              <div className="flex flex-wrap gap-2">
+                {snapshot.relationGraph.map((orgNode) => {
+                  const active = selectedOrg === orgNode.org;
                   return (
-                    <div key={cat} className="space-y-1">
-                      <div className="flex justify-between text-xs font-mono">
-                        <span className="text-slate-200">{isZh ? meta.zh : meta.en}</span>
-                        <span className="text-slate-400">
-                          {count} ({pct}%)
-                        </span>
-                      </div>
-                      <div className="h-2 rounded-full bg-white/8 overflow-hidden">
-                        <div
-                          className="h-full rounded-full"
-                          style={{ width: `${Math.max(4, pct)}%`, backgroundColor: meta.color }}
-                        />
-                      </div>
-                    </div>
+                    <button
+                      key={orgNode.org}
+                      type="button"
+                      onClick={() => setSelectedOrg(active ? null : orgNode.org)}
+                      className={`cursor-pointer font-mono text-xs px-3 py-1.5 rounded-md border transition-colors ${
+                        active
+                          ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                          : 'border-[var(--hairline)] bg-[var(--surface-dark)] text-[var(--ink-secondary)]'
+                      }`}
+                    >
+                      {orgNode.org} ({orgNode.mergedPrs})
+                    </button>
                   );
                 })}
               </div>
-            </div>
-            <p className="font-mono text-[0.65rem] text-slate-500">
-              {isZh
-                ? `范围：上游已合并公开 PR（不含未合并 PR）· ${updatedText}`
-                : `Scope: Merged upstream public PRs only · ${updatedText}`}
-            </p>
-          </div>
 
-          {/* Featured Repositories Stars / Forks */}
-          <div className="rounded-2xl border border-white/10 bg-[#11151E] p-6 flex flex-col justify-between gap-5">
-            <div className="space-y-4">
-              <div>
-                <h3 className="text-base font-semibold text-white">
-                  {isZh ? '精选仓库 Stars / Forks' : 'Featured Repo Stars & Forks'}
-                </h3>
-                <p className="text-xs text-slate-400 mt-1">
-                  {isZh
-                    ? '涵盖担任负责人的上游仓库与个人原创公开仓库'
-                    : 'Covers upstream Lead repo & public original repositories'}
-                </p>
-              </div>
-              <div className="space-y-2.5">
-                {snapshot.featuredRepositories.map((repo) => (
-                  <a
-                    key={repo.fullName}
-                    href={repo.htmlUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[#0B0E15] border border-white/8 hover:border-sky-400/40 transition-colors"
-                  >
-                    <div className="min-w-0">
-                      <div className="font-mono text-xs text-white truncate">{repo.name}</div>
-                      <div className="font-mono text-[0.65rem] text-slate-500">
-                        {repo.owner} · {repo.role}
-                      </div>
-                    </div>
-                    <div className="font-mono text-xs shrink-0 flex items-center gap-3">
-                      <span className="text-amber-300">★ {repo.stars}</span>
-                      <span className="text-slate-400">⑂ {repo.forks}</span>
-                    </div>
-                  </a>
-                ))}
+              <div className="divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
+                {snapshot.relationGraph
+                  .filter((o) => !selectedOrg || o.org === selectedOrg)
+                  .flatMap((o) =>
+                    o.repos.map((r) => (
+                      <a
+                        key={r.repo}
+                        href={r.htmlUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="py-3 flex items-center justify-between gap-3 font-mono text-xs"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-[var(--ink)] font-medium truncate">
+                            {o.org}/{r.name} ↗
+                          </div>
+                          <div className="text-[0.68rem] text-[var(--muted)] mt-0.5 uppercase">
+                            {r.role}
+                          </div>
+                        </div>
+                        <div className="shrink-0 text-right tabular-nums">
+                          <div className="text-[var(--accent)]">{r.mergedPrs} merged</div>
+                          <div className="text-[var(--muted)] text-[0.68rem]">★ {r.stars}</div>
+                        </div>
+                      </a>
+                    ))
+                  )}
               </div>
             </div>
-            <p className="font-mono text-[0.65rem] text-slate-500">
-              {isZh
-                ? `数据源：GitHub Repos API 实测快照 · ${updatedText}`
-                : `Source: GitHub Repos API snapshot · ${updatedText}`}
-            </p>
           </div>
 
-          {/* Owned Original Repositories Language Composition */}
-          <div className="rounded-2xl border border-white/10 bg-[#11151E] p-6 flex flex-col justify-between gap-5">
-            <div className="space-y-4">
-              <div>
-                <h3 className="text-base font-semibold text-white">
-                  {isZh ? '原创公开仓库语言构成' : 'Owned Repo Language Bytes'}
-                </h3>
-                <p className="text-xs text-slate-400 mt-1">
-                  {isZh
-                    ? '按 GitHub 仓库语言字节统计，反映仓库整体构成而非个人净代码比例。'
-                    : 'GitHub repository language byte totals across original non-fork repos (not claimed as personal authorship ratio).'}
-                </p>
-              </div>
-
-              {/* Stacked proportion bar */}
-              <div className="h-3 w-full rounded-full overflow-hidden flex bg-white/8">
-                {snapshot.repoLanguageBreakdown.map((l) => (
-                  <div
-                    key={l.language}
-                    title={`${l.language}: ${l.share}%`}
-                    style={{
-                      width: `${Math.max(1.5, l.share)}%`,
-                      backgroundColor: LANG_COLORS[l.language] || '#94A3B8',
-                    }}
-                  />
-                ))}
-              </div>
-
-              <div className="space-y-2">
-                {snapshot.repoLanguageBreakdown.map((l) => (
-                  <div
-                    key={l.language}
-                    className="flex items-center justify-between font-mono text-xs"
-                  >
-                    <span className="inline-flex items-center gap-2 text-slate-200">
-                      <span
-                        className="w-2.5 h-2.5 rounded-sm"
-                        style={{ backgroundColor: LANG_COLORS[l.language] || '#94A3B8' }}
-                      />
-                      {l.language}
-                    </span>
-                    <span className="text-slate-400">
-                      {l.share}% · {(l.bytes / 1024).toFixed(0)} KB
-                    </span>
+          {/* ----------------------------------------------------------------
+              C. ENGINEERING SIGNALS (Secondary Lower-Weight 3-Column Strip)
+              ---------------------------------------------------------------- */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            {/* C1: Owned Repo Language Byte Share (Clearly Distinguished) */}
+            <div className="rounded-xl border border-[var(--hairline)] bg-[var(--bg-subtle)] p-5 flex flex-col justify-between gap-4">
+              <div className="space-y-3.5">
+                <div>
+                  <div className="font-mono text-[0.66rem] uppercase tracking-[0.12em] text-[var(--muted)]">
+                    C1 · {isZh ? '仓库语言字节占比' : 'Owned Repo Languages'}
                   </div>
-                ))}
+                  <h3 className="font-sans text-sm font-semibold text-[var(--ink)] mt-1">
+                    {isZh ? '个人公开仓库语言分布（字节口径）' : 'Owned Public Repos Language Share (Bytes)'}
+                  </h3>
+                </div>
+
+                {/* Stacked Proportion Bar */}
+                <div className="h-2 w-full rounded-full overflow-hidden flex bg-[var(--surface-dark)]">
+                  {snapshot.repoLanguageBreakdown.slice(0, 6).map((item) => (
+                    <div
+                      key={item.language}
+                      style={{
+                        width: `${Math.max(2, item.share * 100)}%`,
+                        backgroundColor: LANG_COLORS[item.language] ?? '#7a8b81',
+                      }}
+                      title={`${item.language}: ${(item.share * 100).toFixed(1)}%`}
+                    />
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 font-mono text-[0.72rem] tabular-nums">
+                  {snapshot.repoLanguageBreakdown.slice(0, 6).map((item) => (
+                    <div key={item.language} className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-[var(--ink-secondary)] truncate">
+                        <span
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: LANG_COLORS[item.language] ?? '#7a8b81' }}
+                        />
+                        {item.language}
+                      </span>
+                      <span className="text-[var(--muted)]">{(item.share * 100).toFixed(1)}%</span>
+                    </div>
+                  ))}
+                </div>
               </div>
+
+              <p className="font-mono text-[0.65rem] text-[var(--muted)] pt-3 border-t border-[var(--hairline)] leading-relaxed">
+                {isZh
+                  ? '注：按 GitHub 个人原创公开仓库语言字节聚合，区别于个人编写代码行数占比。'
+                  : 'Note: Aggregated by GitHub repository language bytes across owned original repos, distinct from personal authored LOC share.'}
+              </p>
             </div>
-            <p className="font-mono text-[0.65rem] text-slate-500">
-              {isZh
-                ? `定义：统计 ZXJC-niusile 非 fork 公开项目仓库级字节占比 · ${updatedText}`
-                : `Definition: Repo-level byte share across ZXJC-niusile public non-fork repos · ${updatedText}`}
-            </p>
+
+            {/* C2: Upstream PR Category Breakdown */}
+            <div className="rounded-xl border border-[var(--hairline)] bg-[var(--bg-subtle)] p-5 flex flex-col justify-between gap-4">
+              <div className="space-y-3.5">
+                <div>
+                  <div className="font-mono text-[0.66rem] uppercase tracking-[0.12em] text-[var(--muted)]">
+                    C2 · {isZh ? '贡献类别结构' : 'PR Categories'}
+                  </div>
+                  <h3 className="font-sans text-sm font-semibold text-[var(--ink)] mt-1">
+                    {isZh ? '上游已合并 PR 类别分布' : 'Upstream Merged PR Categories'}
+                  </h3>
+                </div>
+
+                <div className="space-y-2.5 font-mono text-[0.72rem] tabular-nums">
+                  {categoryEntries.map(([key, count]) => {
+                    const meta = CATEGORY_META[key] ?? { zh: key, en: key, color: '#84968b' };
+                    const pct = Math.round((count / categoryTotal) * 100);
+                    return (
+                      <div key={key} className="space-y-1">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[var(--ink-secondary)]">
+                            {isZh ? meta.zh : meta.en}
+                          </span>
+                          <span className="text-[var(--muted)]">
+                            {count} ({pct}%)
+                          </span>
+                        </div>
+                        <div className="h-1.5 rounded-full bg-[var(--surface-dark)] overflow-hidden">
+                          <div
+                            className="h-full rounded-full"
+                            style={{ width: `${Math.max(3, pct)}%`, backgroundColor: meta.color }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <p className="font-mono text-[0.65rem] text-[var(--muted)] pt-3 border-t border-[var(--hairline)]">
+                {isZh
+                  ? `基于 ${snapshot.summary.upstreamMergedPrs} 条已合并上游 PR 标题与变更类型归类`
+                  : `Classified from ${snapshot.summary.upstreamMergedPrs} merged upstream PRs`}
+              </p>
+            </div>
+
+            {/* C3: Featured Repositories Stars & Forks */}
+            <div className="rounded-xl border border-[var(--hairline)] bg-[var(--bg-subtle)] p-5 flex flex-col justify-between gap-4">
+              <div className="space-y-3">
+                <div>
+                  <div className="font-mono text-[0.66rem] uppercase tracking-[0.12em] text-[var(--muted)]">
+                    C3 · {isZh ? '仓库声誉快照' : 'Featured Repos'}
+                  </div>
+                  <h3 className="font-sans text-sm font-semibold text-[var(--ink)] mt-1">
+                    {isZh ? '精选仓库 Stars / Forks' : 'Featured Stars & Forks'}
+                  </h3>
+                </div>
+
+                <div className="divide-y divide-[var(--hairline)] font-mono text-[0.72rem] tabular-nums">
+                  {snapshot.featuredRepositories.slice(0, 5).map((repo) => (
+                    <a
+                      key={repo.fullName}
+                      href={repo.htmlUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="py-2 flex items-center justify-between gap-2 hover:text-[var(--accent)] transition-colors"
+                    >
+                      <span className="text-[var(--ink)] truncate">{repo.name}</span>
+                      <span className="text-[var(--muted)] shrink-0">
+                        ★ {repo.stars.toLocaleString()} · ⑂ {repo.forks}
+                      </span>
+                    </a>
+                  ))}
+                </div>
+              </div>
+
+              <p className="font-mono text-[0.65rem] text-[var(--muted)] pt-3 border-t border-[var(--hairline)]">
+                {isZh ? `公开仓库元数据 · ${updatedText}` : `Public repo metadata · ${updatedText}`}
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* =================================================================
-          SECTION 3: FULL FILTERABLE CONTRIBUTION TIMELINE
-         ================================================================= */}
-      <section aria-labelledby="timeline-heading" className="space-y-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-white/10 pb-5">
-          <div>
-            <p className="font-mono text-xs tracking-[0.16em] uppercase text-amber-300 mb-2">
-              03 // {isZh ? '可检索贡献时间轴' : 'Filterable Contribution Timeline'}
-            </p>
-            <h2 id="timeline-heading" className="display-serif text-3xl md:text-4xl text-white">
-              {isZh ? '全部公开 PR 原始档案' : 'Complete Public Pull Request Ledger'}
-            </h2>
-          </div>
-          <div className="font-mono text-xs text-slate-400">
-            {isZh
-              ? `当前匹配 ${filteredPrs.length} 条记录`
-              : `${filteredPrs.length} matching records`}
-          </div>
-        </div>
-
-        {/* Filter Toolbar */}
-        <div className="rounded-2xl border border-white/10 bg-[#11151E] p-5 space-y-4">
-          <div className="flex flex-wrap gap-2">
-            {(
-              [
-                ['upstream', isZh ? '仅上游贡献' : 'Upstream Only'],
-                ['all', isZh ? '全部公开 PR' : 'All Public PRs'],
-                ['own', isZh ? '自研/维护项目' : 'Own Projects'],
-              ] as const
-            ).map(([val, lbl]) => (
-              <button
-                key={val}
-                type="button"
-                onClick={() => {
-                  setScopeFilter(val);
-                  setVisibleLimit(18);
-                }}
-                className={`cursor-pointer font-mono text-xs px-3 py-1.5 rounded-full border transition-colors ${
-                  scopeFilter === val
-                    ? 'border-sky-400 bg-sky-400/15 text-sky-200'
-                    : 'border-white/12 text-slate-400 hover:text-white'
-                }`}
-              >
-                {lbl}
-              </button>
-            ))}
-
-            <span className="hidden sm:inline-block w-px h-6 bg-white/10 self-center mx-1" />
-
-            {(
-              [
-                ['all', isZh ? '全部状态' : 'All Status'],
-                ['merged', 'PR Merged'],
-                ['open', 'PR Open'],
-                ['closed', isZh ? '已关闭未合并' : 'Closed Unmerged'],
-                ['maintained', isZh ? '维护项目' : 'Maintained Project'],
-              ] as const
-            ).map(([val, lbl]) => (
-              <button
-                key={val}
-                type="button"
-                onClick={() => {
-                  setStatusFilter(val);
-                  setVisibleLimit(18);
-                }}
-                className={`cursor-pointer font-mono text-xs px-3 py-1.5 rounded-full border transition-colors ${
-                  statusFilter === val
-                    ? 'border-emerald-400 bg-emerald-400/15 text-emerald-200'
-                    : 'border-white/12 text-slate-400 hover:text-white'
-                }`}
-              >
-                {lbl}
-              </button>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={isZh ? '搜索 PR 标题或仓库...' : 'Search PR title or repo...'}
-              aria-label={isZh ? '搜索 PR' : 'Search pull requests'}
-              className="lg:col-span-2 px-3.5 py-2 rounded-lg bg-[#0A0D14] border border-white/12 text-sm text-white placeholder:text-slate-500"
-            />
-            <select
-              value={repoFilter}
-              onChange={(e) => setRepoFilter(e.target.value)}
-              aria-label={isZh ? '按仓库筛选' : 'Filter by repository'}
-              className="px-3 py-2 rounded-lg bg-[#0A0D14] border border-white/12 font-mono text-xs text-slate-200"
-            >
-              <option value="all">{isZh ? '全部仓库' : 'All Repos'}</option>
-              {filterOptions.repos.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
-            <select
-              value={langFilter}
-              onChange={(e) => setLangFilter(e.target.value)}
-              aria-label={isZh ? '按语言筛选' : 'Filter by language'}
-              className="px-3 py-2 rounded-lg bg-[#0A0D14] border border-white/12 font-mono text-xs text-slate-200"
-            >
-              <option value="all">{isZh ? '全部语言' : 'All Languages'}</option>
-              {filterOptions.langs.map((l) => (
-                <option key={l} value={l}>
-                  {l}
-                </option>
-              ))}
-            </select>
-            <div className="flex gap-2">
-              <select
-                value={yearFilter}
-                onChange={(e) => setYearFilter(e.target.value)}
-                aria-label={isZh ? '按年份筛选' : 'Filter by year'}
-                className="w-1/2 px-2.5 py-2 rounded-lg bg-[#0A0D14] border border-white/12 font-mono text-xs text-slate-200"
-              >
-                <option value="all">{isZh ? '年份' : 'Year'}</option>
-                {filterOptions.years.map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={catFilter}
-                onChange={(e) => setCatFilter(e.target.value)}
-                aria-label={isZh ? '按类别筛选' : 'Filter by category'}
-                className="w-1/2 px-2.5 py-2 rounded-lg bg-[#0A0D14] border border-white/12 font-mono text-xs text-slate-200"
-              >
-                <option value="all">{isZh ? '类型' : 'Type'}</option>
-                {Object.entries(CATEGORY_META).map(([k, m]) => (
-                  <option key={k} value={k}>
-                    {isZh ? m.zh : m.en}
-                  </option>
-                ))}
-              </select>
+      {/* ====================================================================
+          03 — CONTRIBUTION EXPLORER
+          ==================================================================== */}
+      <section id="contribution-explorer" className="py-14 md:py-20">
+        <div className="studio-shell space-y-10">
+          {/* Section Header */}
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[var(--hairline)]">
+            <div className="space-y-1.5">
+              <div className="font-mono text-xs uppercase tracking-[0.14em] text-[var(--accent)]">
+                03 — Contribution Explorer
+              </div>
+              <h2 className="font-sans text-2xl sm:text-3xl font-semibold tracking-[-0.025em] text-[var(--ink)]">
+                {isZh ? '精选代表贡献与全量 PR 检索台账' : 'Curated Highlights & Pull Request Explorer'}
+              </h2>
+            </div>
+            <div className="font-mono text-xs text-[var(--muted)] tabular-nums">
+              {isZh
+                ? `显示 ${Math.min(visibleLimit, filteredPrs.length)} / ${filteredPrs.length} 条公开 PR`
+                : `Showing ${Math.min(visibleLimit, filteredPrs.length)} of ${filteredPrs.length} public PRs`}
             </div>
           </div>
-        </div>
 
-        {/* PR List */}
-        {filteredPrs.length === 0 ? (
-          <div className="rounded-2xl border border-white/10 bg-[#11151E] p-10 text-center font-mono text-sm text-slate-400">
-            {isZh ? '当前筛选条件下暂无公开 PR 记录。' : 'No public pull requests match the current filters.'}
+          {/* 3A: Compact Expandable Curated Highlights (Zero Giant Marketing Cards) */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between font-mono text-[0.7rem] uppercase tracking-[0.12em] text-[var(--muted)]">
+              <span>{isZh ? '代表性上游贡献（点击展开代码变更摘要）' : 'Selected Upstream Highlights (Click to inspect diff summary)'}</span>
+              <span>{curated.length} {isZh ? '条精选' : 'featured'}</span>
+            </div>
+
+            <div className="rounded-xl border border-[var(--hairline)] bg-[var(--surface)] divide-y divide-[var(--hairline)] overflow-hidden">
+              {curated.map((item) => {
+                const open = expandedCuratedId === item.id;
+                const roleLabel =
+                  item.authorRole === 'co-author'
+                    ? isZh
+                      ? '共同作者'
+                      : 'Co-author'
+                    : item.authorRole === 'lead'
+                      ? isZh
+                        ? '项目负责人'
+                        : 'Project Lead'
+                      : isZh
+                        ? '已合并'
+                        : 'Merged';
+                return (
+                  <div key={item.id}>
+                    <button
+                      type="button"
+                      onClick={() => setExpandedCuratedId(open ? null : item.id)}
+                      aria-expanded={open}
+                      className="cursor-pointer w-full text-left px-4 sm:px-5 py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-2 hover:bg-white/[0.025] transition-colors"
+                    >
+                      <div className="min-w-0 flex flex-wrap items-center gap-2 font-mono text-xs">
+                        <span className="text-[var(--accent-2)] font-medium">{item.repo}</span>
+                        {item.prNumber && (
+                          <span className="text-[var(--muted)]">#{item.prNumber}</span>
+                        )}
+                        <span className="px-2 py-0.5 rounded border border-[var(--accent)]/30 bg-[var(--accent-soft)] text-[var(--accent)] text-[0.66rem]">
+                          {roleLabel}
+                        </span>
+                        <span className="font-sans text-sm font-medium text-[var(--ink)] truncate max-w-full">
+                          {item.title}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-3 font-mono text-[0.7rem] text-[var(--muted)] shrink-0">
+                        <span>{item.date}</span>
+                        <span className="text-[var(--ink-secondary)]">{open ? '−' : '+'}</span>
+                      </div>
+                    </button>
+
+                    {open && (
+                      <div className="px-4 sm:px-5 pb-4 pt-1 bg-[var(--surface-dark)] border-t border-[var(--hairline)] space-y-3">
+                        <p className="text-xs sm:text-sm text-[var(--ink-secondary)] leading-relaxed">
+                          {item.summary[locale]}
+                        </p>
+                        <div className="rounded-md border border-[var(--hairline)] bg-[#0b100d] p-3 font-mono text-[0.72rem] space-y-1 overflow-x-auto">
+                          {item.diffHighlights.map((line, i) => (
+                            <div
+                              key={i}
+                              className={
+                                line.startsWith('+')
+                                  ? 'text-[#b4edb5]'
+                                  : line.startsWith('-')
+                                    ? 'text-[#d98a82]'
+                                    : 'text-[var(--muted)]'
+                              }
+                            >
+                              {line}
+                            </div>
+                          ))}
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[0.7rem]">
+                          <div className="flex flex-wrap gap-1.5 text-[var(--muted)]">
+                            {item.techTags.map((tag) => (
+                              <span
+                                key={tag}
+                                className="px-2 py-0.5 rounded bg-[var(--surface)] border border-[var(--hairline)]"
+                              >
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
+                          <a
+                            href={item.prUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[var(--accent)] hover:underline shrink-0"
+                          >
+                            {isZh ? '查看 GitHub 原始证据 ↗' : 'View on GitHub ↗'}
+                          </a>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        ) : (
-          <div className="divide-y divide-white/8 rounded-2xl border border-white/10 bg-[#11151E] overflow-hidden">
-            {filteredPrs.slice(0, visibleLimit).map((pr) => {
-              const badge = statusBadge(pr.status, pr.authorRole);
-              const cat = CATEGORY_META[pr.category];
-              return (
-                <div
-                  key={pr.id}
-                  className="p-4 sm:px-6 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:bg-white/[0.025] transition-colors"
+
+          {/* 3B: Developer-Tool Filter Toolbar */}
+          <div className="rounded-xl border border-[var(--hairline)] bg-[var(--surface)] p-4 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              {(
+                [
+                  ['all', isZh ? '全部范围' : 'All Scope'],
+                  ['upstream', isZh ? '上游开源项目' : 'Upstream'],
+                  ['own', isZh ? '个人仓库' : 'Own Repos'],
+                ] as const
+              ).map(([val, lbl]) => (
+                <button
+                  key={val}
+                  type="button"
+                  onClick={() => {
+                    setScopeFilter(val);
+                    setVisibleLimit(20);
+                  }}
+                  className={`cursor-pointer font-mono text-xs px-3 py-1.5 rounded-md border transition-colors ${
+                    scopeFilter === val
+                      ? 'border-[var(--accent-2)] bg-[var(--accent-2-soft)] text-[var(--accent-2)]'
+                      : 'border-[var(--hairline)] text-[var(--muted)] hover:text-[var(--ink)]'
+                  }`}
                 >
-                  <div className="min-w-0 space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2 font-mono text-[0.7rem]">
-                      <span className="text-slate-500">{pr.createdAt.slice(0, 10)}</span>
-                      <span className="text-sky-300">{pr.repo}</span>
-                      <span className="text-slate-500">#{pr.number}</span>
-                      <span className={`px-2 py-0.5 rounded-full border ${badge.cls}`}>
-                        {badge.label}
-                      </span>
-                      {cat && (
-                        <span className="px-2 py-0.5 rounded bg-white/6 text-slate-300">
-                          {isZh ? cat.zh : cat.en}
+                  {lbl}
+                </button>
+              ))}
+
+              <span className="h-4 w-px bg-[var(--hairline)] mx-1 hidden sm:inline-block" aria-hidden="true" />
+
+              {(
+                [
+                  ['all', isZh ? '全部状态' : 'All Status'],
+                  ['merged', isZh ? '已合并' : 'Merged'],
+                  ['open', isZh ? '审阅中' : 'Open'],
+                  ['closed', isZh ? '已关闭未合并' : 'Closed'],
+                ] as const
+              ).map(([val, lbl]) => (
+                <button
+                  key={val}
+                  type="button"
+                  onClick={() => {
+                    setStatusFilter(val);
+                    setVisibleLimit(20);
+                  }}
+                  className={`cursor-pointer font-mono text-xs px-3 py-1.5 rounded-md border transition-colors ${
+                    statusFilter === val
+                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                      : 'border-[var(--hairline)] text-[var(--muted)] hover:text-[var(--ink)]'
+                  }`}
+                >
+                  {lbl}
+                </button>
+              ))}
+
+              {/* Active Cross-Filter Badges (from Chart A / Network B) */}
+              {monthFilter !== 'all' && (
+                <button
+                  type="button"
+                  onClick={() => setMonthFilter('all')}
+                  className="cursor-pointer font-mono text-xs px-2.5 py-1.5 rounded-md border border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--accent)]"
+                >
+                  {monthFilter} ✕
+                </button>
+              )}
+              {orgFilter !== 'all' && (
+                <button
+                  type="button"
+                  onClick={() => setOrgFilter('all')}
+                  className="cursor-pointer font-mono text-xs px-2.5 py-1.5 rounded-md border border-[var(--accent-2)]/40 bg-[var(--accent-2-soft)] text-[var(--accent-2)]"
+                >
+                  org:{orgFilter} ✕
+                </button>
+              )}
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  className="cursor-pointer ml-auto font-mono text-xs text-[var(--muted)] hover:text-[var(--ink)] underline underline-offset-4"
+                >
+                  {isZh ? '清空筛选' : 'Reset'}
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={isZh ? '搜索 PR 标题、仓库或编号...' : 'Search PR title, repo, or #number...'}
+                aria-label={isZh ? '搜索 PR' : 'Search pull requests'}
+                className="lg:col-span-2 px-3.5 py-2 rounded-md bg-[var(--surface-dark)] border border-[var(--hairline)] text-sm text-[var(--ink)] placeholder:text-[var(--muted)]"
+              />
+              <select
+                value={repoFilter}
+                onChange={(e) => {
+                  setRepoFilter(e.target.value);
+                  setVisibleLimit(20);
+                }}
+                aria-label={isZh ? '按仓库筛选' : 'Filter by repository'}
+                className="px-3 py-2 rounded-md bg-[var(--surface-dark)] border border-[var(--hairline)] font-mono text-xs text-[var(--ink-secondary)]"
+              >
+                <option value="all">{isZh ? '全部仓库' : 'All Repos'}</option>
+                {filterOptions.repos.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={langFilter}
+                onChange={(e) => {
+                  setLangFilter(e.target.value);
+                  setVisibleLimit(20);
+                }}
+                aria-label={isZh ? '按语言筛选' : 'Filter by language'}
+                className="px-3 py-2 rounded-md bg-[var(--surface-dark)] border border-[var(--hairline)] font-mono text-xs text-[var(--ink-secondary)]"
+              >
+                <option value="all">{isZh ? '全部语言' : 'All Languages'}</option>
+                {filterOptions.langs.map((l) => (
+                  <option key={l} value={l}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+              <div className="flex gap-2">
+                <select
+                  value={yearFilter}
+                  onChange={(e) => {
+                    setYearFilter(e.target.value);
+                    setMonthFilter('all');
+                    setVisibleLimit(20);
+                  }}
+                  aria-label={isZh ? '按年份筛选' : 'Filter by year'}
+                  className="w-1/2 px-2.5 py-2 rounded-md bg-[var(--surface-dark)] border border-[var(--hairline)] font-mono text-xs text-[var(--ink-secondary)]"
+                >
+                  <option value="all">{isZh ? '年份' : 'Year'}</option>
+                  {filterOptions.years.map((y) => (
+                    <option key={y} value={y}>
+                      {y}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={catFilter}
+                  onChange={(e) => {
+                    setCatFilter(e.target.value);
+                    setVisibleLimit(20);
+                  }}
+                  aria-label={isZh ? '按类别筛选' : 'Filter by category'}
+                  className="w-1/2 px-2.5 py-2 rounded-md bg-[var(--surface-dark)] border border-[var(--hairline)] font-mono text-xs text-[var(--ink-secondary)]"
+                >
+                  <option value="all">{isZh ? '类型' : 'Type'}</option>
+                  {Object.entries(CATEGORY_META).map(([k, m]) => (
+                    <option key={k} value={k}>
+                      {isZh ? m.zh : m.en}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {/* 3C: Compact Developer-Tool PR Ledger */}
+          {filteredPrs.length === 0 ? (
+            <div className="rounded-xl border border-[var(--hairline)] bg-[var(--surface)] p-10 text-center font-mono text-sm text-[var(--muted)]">
+              {isZh ? '当前筛选条件下暂无公开 PR 记录。' : 'No public pull requests match the current filters.'}
+            </div>
+          ) : (
+            <div className="rounded-xl border border-[var(--hairline)] bg-[var(--surface)] divide-y divide-[var(--hairline)] overflow-hidden">
+              {filteredPrs.slice(0, visibleLimit).map((pr) => {
+                const badge = statusBadge(pr.status, pr.authorRole);
+                const cat = CATEGORY_META[pr.category];
+                return (
+                  <div
+                    key={pr.id}
+                    className="px-4 sm:px-5 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 hover:bg-white/[0.025] transition-colors"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[0.7rem]">
+                        <span className="text-[var(--muted)] tabular-nums">{pr.createdAt.slice(0, 10)}</span>
+                        <span className="text-[var(--accent-2)]">{pr.repo}</span>
+                        <span className="text-[var(--muted)]">#{pr.number}</span>
+                        <span className={`px-2 py-0.5 rounded border text-[0.65rem] ${badge.cls}`}>
+                          {badge.label}
+                        </span>
+                        {cat && (
+                          <span className="text-[var(--muted)]">
+                            [{isZh ? cat.zh : cat.en}]
+                          </span>
+                        )}
+                      </div>
+                      <a
+                        href={pr.htmlUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block text-sm font-medium text-[var(--ink)] hover:text-[var(--accent)] transition-colors"
+                      >
+                        {pr.title} <span aria-hidden="true" className="text-[var(--muted)]">↗</span>
+                      </a>
+                      {(pr.noteZh || pr.noteEn) && (
+                        <p className="text-xs text-[var(--muted)]">{isZh ? pr.noteZh : pr.noteEn}</p>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-3 font-mono text-[0.72rem] shrink-0 text-[var(--muted)] tabular-nums">
+                      <span>{pr.language}</span>
+                      {pr.additions !== null && pr.deletions !== null && (
+                        <span className="px-2 py-0.5 rounded bg-[var(--surface-dark)] border border-[var(--hairline)]">
+                          <span className="text-[#b4edb5]">+{pr.additions}</span>{' '}
+                          <span className="text-[#d98a82]">-{pr.deletions}</span>
                         </span>
                       )}
                     </div>
-                    <a
-                      href={pr.htmlUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="block text-sm sm:text-[0.95rem] font-medium text-white hover:text-sky-300 transition-colors"
-                    >
-                      {pr.title} ↗
-                    </a>
-                    {(pr.noteZh || pr.noteEn) && (
-                      <p className="text-xs text-slate-400">{isZh ? pr.noteZh : pr.noteEn}</p>
-                    )}
                   </div>
+                );
+              })}
+            </div>
+          )}
 
-                  <div className="flex items-center gap-3 font-mono text-xs shrink-0 text-slate-400">
-                    <span>{pr.language}</span>
-                    {pr.additions !== null && pr.deletions !== null && (
-                      <span className="px-2 py-1 rounded bg-[#0A0D14] border border-white/8">
-                        <span className="text-emerald-400">+{pr.additions}</span>{' '}
-                        <span className="text-rose-400">-{pr.deletions}</span>
-                      </span>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {filteredPrs.length > visibleLimit && (
-          <div className="text-center">
-            <button
-              type="button"
-              onClick={() => setVisibleLimit((v) => v + 25)}
-              className="cursor-pointer font-mono text-xs px-5 py-2.5 rounded-full border border-white/15 bg-[#11151E] text-white hover:border-sky-400 transition-colors"
-            >
-              {isZh
-                ? `加载更多（剩余 ${filteredPrs.length - visibleLimit} 条）`
-                : `Load more (${filteredPrs.length - visibleLimit} remaining)`}
-            </button>
-          </div>
-        )}
+          {filteredPrs.length > visibleLimit && (
+            <div className="text-center">
+              <button
+                type="button"
+                onClick={() => setVisibleLimit((v) => v + 25)}
+                className="cursor-pointer font-mono text-xs px-5 py-2.5 rounded-md border border-[var(--hairline-strong)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors"
+              >
+                {isZh
+                  ? `加载更多（剩余 ${filteredPrs.length - visibleLimit} 条）`
+                  : `Load more (${filteredPrs.length - visibleLimit} remaining)`}
+              </button>
+            </div>
+          )}
+        </div>
       </section>
     </div>
   );
