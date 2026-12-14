@@ -307,7 +307,7 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
     await page.emulateMedia({ media: 'print' });
     await expect(page.locator('header[data-site-header]')).toBeHidden();
     await expect(page.locator('footer[data-site-footer]')).toBeHidden();
-    await expect(page.locator('#cv-print-btn')).toBeHidden();
+    await expect(page.locator('#cv-print-btn')).toHaveCount(0);
     await expect(page.locator('.cv-sheet')).toBeVisible();
   });
 

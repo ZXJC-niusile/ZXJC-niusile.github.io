@@ -8,7 +8,7 @@ import {
   CAMPUS_ACTIVITIES,
   HONORS_LIST,
 } from '../../data/cv';
-import { getAlternateUrl, localizePath, type Locale } from '../../i18n/ui';
+import { localizePath, type Locale } from '../../i18n/ui';
 
 interface Props {
   locale: Locale;
@@ -16,15 +16,12 @@ interface Props {
 
 const { locale } = Astro.props;
 const isZh = locale === 'zh';
-const currentPath = Astro.url.pathname;
-const altLocale: Locale = isZh ? 'en' : 'zh';
-const altHref = getAlternateUrl(currentPath, altLocale);
 
 const title = isZh
   ? '个人简历 · CV — 扎西尖措 (Jiancuo Zhaxi)'
   : 'Curriculum Vitae — Jiancuo Zhaxi (ZXJC)';
 const description = isZh
-  ? '扎西尖措 (Jiancuo Zhaxi / ZXJC) 个人简历：基本信息、科研与社区经历、学术论文、企业实习经历、荣誉奖项与技术栈，支持中英切换与一键打印导出 PDF。'
+  ? '扎西尖措 (Jiancuo Zhaxi / ZXJC) 个人简历：基本信息、科研与社区经历、学术论文、企业实习经历、荣誉奖项与技术栈。'
   : 'Bilingual Curriculum Vitae of Jiancuo Zhaxi (ZXJC): Profile, Research & Community Experience, Publications, Industry Internship, Honors & Technical Skills.';
 
 const nationalHonors = HONORS_LIST.filter((h) => h.level === 'national');
@@ -32,36 +29,6 @@ const regionalHonors = HONORS_LIST.filter((h) => h.level === 'regional');
 ---
 
 <BaseLayout title={title} description={description} locale={locale} surface="document">
-  <!-- Non-Printing Document Utility Bar -->
-  <div class="no-print border-b border-[var(--hairline)] bg-[var(--bg-subtle)]">
-    <div class="studio-shell py-3.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5 font-mono text-xs text-[var(--muted)]">
-        <span class="w-2 h-2 rounded-full bg-[var(--accent)]" />
-        <span>
-          {isZh
-            ? '个人简历 · 支持浏览器直接打印或另存为 PDF'
-            : 'Curriculum Vitae · Print-ready PDF layout'}
-        </span>
-      </div>
-
-      <div class="flex items-center gap-2.5">
-        <a
-          href={altHref}
-          class="px-3.5 py-1.5 rounded-md border border-[var(--hairline-strong)] bg-[var(--surface)] font-mono text-xs text-[var(--ink)] hover:border-[var(--accent)] transition-colors"
-        >
-          {isZh ? 'Switch to English CV' : '切换中文简历'}
-        </a>
-        <button
-          type="button"
-          id="cv-print-btn"
-          class="cursor-pointer px-4 py-1.5 rounded-md bg-[var(--accent)] text-white font-mono text-xs hover:opacity-90 transition-opacity"
-        >
-          {isZh ? '打印 / 另存为 PDF' : 'Print / Save PDF'}
-        </button>
-      </div>
-    </div>
-  </div>
-
   <!-- Full-Width Unboxed 12-Column Editorial CV -->
   <div class="studio-shell py-12 md:py-16">
     <article class="cv-sheet w-full space-y-14 text-[var(--ink)]">
@@ -486,12 +453,3 @@ const regionalHonors = HONORS_LIST.filter((h) => h.level === 'regional');
     </article>
   </div>
 </BaseLayout>
-
-<script is:inline>
-  (() => {
-    const btn = document.getElementById('cv-print-btn');
-    if (btn) {
-      btn.addEventListener('click', () => window.print());
-    }
-  })();
-</script>
