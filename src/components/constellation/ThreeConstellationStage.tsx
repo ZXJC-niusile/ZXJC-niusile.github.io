@@ -1,22 +1,23 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { ConstellationOrg, ConstellationProject } from './constellationData';
 import {
-  createProceduralDatawhale,
   DEFAULT_DATAWHALE_CONFIG,
   type DatawhaleQuality,
-  type ProceduralDatawhaleHandle,
 } from './proceduralDatawhale';
+import {
+  createProceduralOrgSculpture,
+  type ProceduralSculptureHandle,
+} from './proceduralOrgSculptures';
 
 declare global {
   interface Window {
     __CONSTELLATION_PERF__?: {
-      dwModel: 'procedural' | 'glb';
+      allProcedural: boolean;
       quality: DatawhaleQuality;
       dpr: number;
-      dwInitMs: number;
-      dwTriangles: number;
+      totalInitMs: number;
+      totalSculptureTriangles: number;
       sceneDrawCalls: number;
       sceneTriangles: number;
       geometries: number;
@@ -95,94 +96,41 @@ const AXIS_Y = new THREE.Vector3(0, 1, 0);
 const AXIS_X = new THREE.Vector3(1, 0, 0);
 
 interface HeroSculptureSpec {
-  url: string;
-  scale: number;
   defaultQuat: THREE.Quaternion;
 }
 
 const HERO_SCULPTURE_SPECS: Record<string, HeroSculptureSpec> = {
   datawhalechina: {
-    url: '/models/datawhale-sculpture.glb',
-    scale: 1.08,
     defaultQuat: DEFAULT_DW_QUAT.clone(),
   },
   'stepfun-ai': {
-    url: '/models/stepfun-sculpture.glb',
-    scale: 0.96,
     defaultQuat: new THREE.Quaternion().setFromEuler(new THREE.Euler(0.05, -0.24, 0, 'YXZ')),
   },
   ZXJC: {
-    url: '/models/zxjc-sculpture.glb',
-    scale: 0.98,
     defaultQuat: new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.04, -0.28, 0, 'YXZ')),
   },
   tensorlayer: {
-    url: '/models/tensorlayer-sculpture.glb',
-    scale: 0.95,
     defaultQuat: new THREE.Quaternion().setFromEuler(new THREE.Euler(0.24, -0.56, 0, 'YXZ')),
   },
   'BUPT-GAMMA': {
-    url: '/models/gamma-sculpture.glb',
-    scale: 0.96,
     defaultQuat: new THREE.Quaternion().setFromEuler(new THREE.Euler(0.18, 0.36, 0, 'YXZ')),
   },
   TsinghuaC3I: {
-    url: '/models/c3i-sculpture.glb',
-    scale: 0.96,
     defaultQuat: new THREE.Quaternion().setFromEuler(new THREE.Euler(0.08, -0.34, 0, 'YXZ')),
   },
 };
 
-function buildProceduralDatawhaleSlot(
+function buildProceduralOrgSlot(
   org: ConstellationOrg,
   spec: HeroSculptureSpec,
-  quality: DatawhaleQuality
-): { worldAnchor: THREE.Group; handle: ProceduralDatawhaleHandle } {
-  const worldAnchor = new THREE.Group();
-  worldAnchor.name = `${org.id}_WorldAnchor`;
-  worldAnchor.userData = { nodeKind: 'org', nodeId: org.id, isHeroSculpture: true };
-
-  const floatPivot = new THREE.Group();
-  floatPivot.name = 'heroFloatPivot';
-  worldAnchor.add(floatPivot);
-
-  const userRotationPivot = new THREE.Group();
-  userRotationPivot.name = 'heroUserRotationPivot';
-  userRotationPivot.quaternion.copy(spec.defaultQuat);
-  floatPivot.add(userRotationPivot);
-
-  const hitMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(1.12, 16, 16),
-    new THREE.MeshBasicMaterial({ visible: false })
-  );
-  hitMesh.userData = { nodeKind: 'org', nodeId: org.id };
-  floatPivot.add(hitMesh);
-
-  const modelRoot = new THREE.Group();
-  modelRoot.name = 'heroModelRoot';
-  userRotationPivot.add(modelRoot);
-
-  const handle = createProceduralDatawhale({ quality, scale: spec.scale });
-  handle.group.traverse((obj) => {
-    obj.userData = { nodeKind: 'org', nodeId: org.id };
-  });
-  modelRoot.add(handle.group);
-
-  return { worldAnchor, handle };
-}
-
-function buildHeroSculptureSlot(
-  org: ConstellationOrg,
-  spec: HeroSculptureSpec,
-  gltfLoader: GLTFLoader,
-  onLoaded?: (info: { loadMs: number; triangles: number }) => void
+  handle: ProceduralSculptureHandle
 ): THREE.Group {
   // Layer 1: WorldAnchor (controls constellation world position & focus transition)
   const worldAnchor = new THREE.Group();
   worldAnchor.name = `${org.id}_WorldAnchor`;
   worldAnchor.userData = { nodeKind: 'org', nodeId: org.id, isHeroSculpture: true };
 
-  // Layer 2: FloatPivot (decoupled zero-gravity vertical float only — never overwrites user rotation)
+  // Layer 2: FloatPivot (decoupled zero-gravity drift — never overwrites user rotation)
   const floatPivot = new THREE.Group();
   floatPivot.name = 'heroFloatPivot';
   worldAnchor.add(floatPivot);
@@ -201,115 +149,15 @@ function buildHeroSculptureSlot(
   hitMesh.userData = { nodeKind: 'org', nodeId: org.id };
   floatPivot.add(hitMesh);
 
-  // Layer 4: ModelRoot (holds Blender GLB sculpture)
+  // Layer 4: ModelRoot (holds pure Three.js procedural sculpture)
   const modelRoot = new THREE.Group();
   modelRoot.name = 'heroModelRoot';
   userRotationPivot.add(modelRoot);
 
-  const loadStart = performance.now();
-  gltfLoader.load(spec.url, (gltf) => {
-    const model = gltf.scene;
-    model.scale.setScalar(spec.scale);
-    let tris = 0;
-    model.traverse((obj) => {
-      obj.userData = { nodeKind: 'org', nodeId: org.id };
-      if (obj instanceof THREE.Mesh) {
-        const g = obj.geometry;
-        tris += g.index ? g.index.count / 3 : g.attributes.position.count / 3;
-        const mat = obj.material;
-        if (mat instanceof THREE.MeshStandardMaterial || mat instanceof THREE.MeshPhysicalMaterial) {
-          if (mat.name.includes('GlossyResin')) {
-            mat.envMapIntensity = 1.55;
-            mat.roughness = 0.095;
-            mat.emissive = new THREE.Color('#1d4ed8');
-            mat.emissiveIntensity = 0.03;
-            if (mat instanceof THREE.MeshPhysicalMaterial) {
-              mat.clearcoat = 1.0;
-              mat.clearcoatRoughness = 0.028;
-              mat.transmission = 0.12;
-              mat.thickness = 0.6;
-              mat.ior = 1.54;
-            }
-          } else if (mat.name.includes('AquaGlass')) {
-            mat.envMapIntensity = 1.85;
-            mat.roughness = 0.04;
-            mat.emissive = new THREE.Color('#38bdf8');
-            mat.emissiveIntensity = 0.08;
-            if (mat instanceof THREE.MeshPhysicalMaterial) {
-              mat.transmission = 0.78;
-              mat.ior = 1.49;
-              mat.thickness = 0.45;
-              mat.clearcoat = 1.0;
-              mat.clearcoatRoughness = 0.02;
-            }
-          } else if (mat.name.includes('Obsidian')) {
-            mat.envMapIntensity = 1.5;
-            mat.roughness = 0.1;
-            if (mat instanceof THREE.MeshPhysicalMaterial) {
-              mat.clearcoat = 1.0;
-              mat.clearcoatRoughness = 0.03;
-            }
-          } else if (mat.name.includes('JadeResin')) {
-            mat.envMapIntensity = 1.45;
-            mat.roughness = 0.11;
-            if (mat instanceof THREE.MeshPhysicalMaterial) {
-              mat.clearcoat = 1.0;
-              mat.clearcoatRoughness = 0.03;
-            }
-          } else if (mat.name.includes('AvatarEnamel')) {
-            mat.envMapIntensity = 1.15;
-            mat.roughness = 0.15;
-            if (mat instanceof THREE.MeshPhysicalMaterial) {
-              mat.clearcoat = 1.0;
-              mat.clearcoatRoughness = 0.04;
-            }
-          } else if (
-            mat.name.includes('ChromeAccent') ||
-            mat.name.includes('WarmTitanium') ||
-            mat.name.includes('ChampagneGold') ||
-            mat.name.includes('BrushedSilver') ||
-            mat.name.includes('PlatinumEdge') ||
-            mat.name.includes('ImperialGold')
-          ) {
-            mat.envMapIntensity = 1.75;
-            mat.roughness = 0.16;
-          } else if (
-            mat.name.includes('CoreGlass') ||
-            mat.name.includes('CyanGlassNode') ||
-            mat.name.includes('AmethystGlass')
-          ) {
-            mat.envMapIntensity = 1.65;
-            if (mat instanceof THREE.MeshPhysicalMaterial) {
-              mat.clearcoat = 1.0;
-              mat.clearcoatRoughness = 0.025;
-              mat.ior = 1.49;
-              mat.thickness = 0.5;
-            }
-          } else if (
-            mat.name.includes('RoyalPurple') ||
-            mat.name.includes('TealResin') ||
-            mat.name.includes('IndigoNode')
-          ) {
-            mat.envMapIntensity = 1.5;
-            if (mat instanceof THREE.MeshPhysicalMaterial) {
-              mat.clearcoat = 1.0;
-              mat.clearcoatRoughness = 0.03;
-            }
-          } else if (mat.name.includes('PearlInlay') || mat.name.includes('PorcelainBlock')) {
-            mat.envMapIntensity = 1.3;
-          }
-          mat.needsUpdate = true;
-        }
-      }
-    });
-    modelRoot.add(model);
-    if (onLoaded) {
-      onLoaded({
-        loadMs: Number((performance.now() - loadStart).toFixed(2)),
-        triangles: Math.round(tris),
-      });
-    }
+  handle.group.traverse((obj) => {
+    obj.userData = { nodeKind: 'org', nodeId: org.id };
   });
+  modelRoot.add(handle.group);
 
   return worldAnchor;
 }
@@ -605,8 +453,6 @@ export default function ThreeConstellationStage({
     }
 
     const params = new URLSearchParams(window.location.search);
-    const dwModelMode: 'procedural' | 'glb' =
-      params.get('dwModel') === 'glb' ? 'glb' : 'procedural';
     const rawQuality = params.get('quality');
     const quality: DatawhaleQuality =
       rawQuality === 'low' || rawQuality === 'medium' || rawQuality === 'high'
@@ -667,39 +513,26 @@ export default function ThreeConstellationStage({
     scene.add(datawhaleRimLight);
 
     const textureLoader = new THREE.TextureLoader();
-    const gltfLoader = new GLTFLoader();
 
-    let dwInitMs = 0;
-    let dwTriangles = 0;
-    let proceduralDwHandle: ProceduralDatawhaleHandle | null = null;
+    let totalInitMs = 0;
+    let totalSculptureTriangles = 0;
+    const proceduralHandles: ProceduralSculptureHandle[] = [];
 
-    // Build Organization 3D Sculptures:
-    // - Datawhale supports pure Three.js procedural modeling (default) or switchable ?dwModel=glb baseline
-    // - Other 5 organizations retain their existing Blender GLB sculptures
+    // Build All 6 Organization 3D Sculptures purely in Three.js (zero GLB network fetches)
     const orgMeshes = new Map<string, THREE.Group>();
     const orgMap = new Map<string, ConstellationOrg>();
     orgs.forEach((org, i) => {
       orgMap.set(org.id, org);
       const heroSpec = HERO_SCULPTURE_SPECS[org.id];
+      const handle = heroSpec
+        ? createProceduralOrgSculpture(org.id, quality, textureLoader)
+        : null;
       let sculpture: THREE.Group;
-      if (org.id === 'datawhalechina' && heroSpec && dwModelMode === 'procedural') {
-        const built = buildProceduralDatawhaleSlot(org, heroSpec, quality);
-        sculpture = built.worldAnchor;
-        proceduralDwHandle = built.handle;
-        dwInitMs = built.handle.buildMs;
-        dwTriangles = built.handle.triangles;
-      } else if (heroSpec) {
-        sculpture = buildHeroSculptureSlot(
-          org,
-          heroSpec,
-          gltfLoader,
-          org.id === 'datawhalechina'
-            ? (info) => {
-                dwInitMs = info.loadMs;
-                dwTriangles = info.triangles;
-              }
-            : undefined
-        );
+      if (heroSpec && handle) {
+        sculpture = buildProceduralOrgSlot(org, heroSpec, handle);
+        proceduralHandles.push(handle);
+        totalInitMs += handle.buildMs;
+        totalSculptureTriangles += handle.triangles;
       } else {
         sculpture = buildOrgSculpture(org, textureLoader);
       }
@@ -710,6 +543,7 @@ export default function ThreeConstellationStage({
       scene.add(sculpture);
       orgMeshes.set(org.id, sculpture);
     });
+    totalInitMs = Number(totalInitMs.toFixed(2));
 
     // Curated Ambient Energy Filaments (ultra-fine, subtle glow, Datawhale filaments respond to hover proximity)
     const ambientPairs: Array<[string, string]> = [
@@ -1375,7 +1209,7 @@ export default function ThreeConstellationStage({
           }
 
           // 2. Slow, irregular, inertial zero-gravity drift on FloatPivot (incommensurate harmonics — never mechanical sine)
-          const dwCfg = proceduralDwHandle?.config ?? DEFAULT_DATAWHALE_CONFIG;
+          const dwCfg = DEFAULT_DATAWHALE_CONFIG;
           const ampY = id === 'datawhalechina' ? dwCfg.floatAmplitudeY : 0.065;
           const ampX = id === 'datawhalechina' ? dwCfg.floatAmplitudeX : 0.018;
           const ampRoll = id === 'datawhalechina' ? dwCfg.floatRoll : 0.014;
@@ -1512,11 +1346,11 @@ export default function ThreeConstellationStage({
       renderer.render(scene, camera);
 
       window.__CONSTELLATION_PERF__ = {
-        dwModel: dwModelMode,
+        allProcedural: true,
         quality,
         dpr,
-        dwInitMs,
-        dwTriangles,
+        totalInitMs,
+        totalSculptureTriangles,
         sceneDrawCalls: renderer.info.render.calls,
         sceneTriangles: renderer.info.render.triangles,
         geometries: renderer.info.memory.geometries,
@@ -1546,7 +1380,7 @@ export default function ThreeConstellationStage({
           else mat?.dispose();
         }
       });
-      proceduralDwHandle?.dispose();
+      proceduralHandles.forEach((h) => h.dispose());
       envTex.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {

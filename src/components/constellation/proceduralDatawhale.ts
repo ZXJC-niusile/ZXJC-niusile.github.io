@@ -41,7 +41,7 @@ export const DEFAULT_DATAWHALE_CONFIG: DatawhaleSculptureConfig = {
   bodyEnvIntensity: 1.5,
   spoutColor: '#48c6f4',
   spoutRoughness: 0.045,
-  spoutTransmission: 0.72,
+  spoutTransmission: 0.0,
   spoutEnvIntensity: 1.8,
   pearlColor: '#f8fbff',
   chromeColor: '#dbe8f8',
