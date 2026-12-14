@@ -1,6 +1,6 @@
 {
   "meta": {
-    "collectedAt": "2026-12-07T11:12:43.683Z",
+    "collectedAt": "2026-12-14T17:03:40.720Z",
     "source": "GitHub Public REST API (api.github.com)",
     "username": "ZXJC-niusile",
     "scopeZh": "仅统计 ZXJC-niusile 公开仓库与公开 Pull Requests（不含任何私有仓库，并剔除个人 fork 镜像重复计数，包含经核验的共同作者上游 PR）。",
@@ -11,21 +11,21 @@
     "name": "ZXJC",
     "company": "Beijing Information Science & Technology University",
     "location": "Beijing,China",
-    "followers": 22,
-    "publicRepos": 10,
+    "followers": 24,
+    "publicRepos": 12,
     "htmlUrl": "https://github.com/ZXJC-niusile",
     "createdAt": "2023-10-30T02:19:33Z"
   },
   "summary": {
-    "publicOriginalRepos": 7,
-    "publicTotalRepos": 10,
+    "publicOriginalRepos": 9,
+    "publicTotalRepos": 12,
     "upstreamReposMerged": 9,
     "upstreamOrgsMerged": 5,
-    "upstreamMergedPrs": 101,
+    "upstreamMergedPrs": 110,
     "upstreamOpenPrs": 0,
     "upstreamClosedUnmergedPrs": 12,
-    "ownMergedPrs": 127,
-    "totalTrackedPublicPrs": 241
+    "ownMergedPrs": 128,
+    "totalTrackedPublicPrs": 251
   },
   "featuredRepositories": [
     {
@@ -35,15 +35,15 @@
       "description": "从0开始学习多模态大模型，从概念、架构、训练到部署，系统搭建你的第一套 MLLM 知识体系",
       "htmlUrl": "https://github.com/datawhalechina/start-mllm",
       "homepage": "https://datawhalechina.github.io/start-mllm/#/",
-      "stars": 266,
-      "forks": 13,
+      "stars": 275,
+      "forks": 16,
       "primaryLanguage": "Python",
       "languages": {
-        "Python": 3441
+        "Python": 10553
       },
       "license": null,
       "createdAt": "2026-04-21T17:43:25Z",
-      "pushedAt": "2026-12-07T07:30:49Z",
+      "pushedAt": "2026-12-10T09:53:08Z",
       "isFork": false,
       "role": "lead"
     },
@@ -54,7 +54,7 @@
       "description": "",
       "htmlUrl": "https://github.com/ZXJC-niusile/OfferGet",
       "homepage": null,
-      "stars": 1,
+      "stars": 4,
       "forks": 0,
       "primaryLanguage": "Python",
       "languages": {
@@ -74,7 +74,7 @@
       "description": "全自动视频配音流水线：语音识别 → 翻译 → 声音克隆配音 → 双语字幕烧录，支持 YouTube 和本地视频",
       "htmlUrl": "https://github.com/ZXJC-niusile/DobStudio",
       "homepage": null,
-      "stars": 3,
+      "stars": 6,
       "forks": 0,
       "primaryLanguage": "TypeScript",
       "languages": {
@@ -97,7 +97,7 @@
       "description": "Evidence-grounded computer science research workflow: 11 collaborative Codex skills, MIT, bilingual guides",
       "htmlUrl": "https://github.com/ZXJC-niusile/start-accept-skills",
       "homepage": null,
-      "stars": 2,
+      "stars": 5,
       "forks": 0,
       "primaryLanguage": "Python",
       "languages": {
@@ -116,7 +116,7 @@
       "description": "基于多模态融合的体育视频结构化智能分析工具：检测、跟踪、号码识别一站式流水线",
       "htmlUrl": "https://github.com/ZXJC-niusile/SoccerStack",
       "homepage": null,
-      "stars": 2,
+      "stars": 5,
       "forks": 0,
       "primaryLanguage": "Python",
       "languages": {
@@ -136,7 +136,7 @@
       "description": "柔道大创项目后端：基于 Spring Boot + Lucene + 多模态 AI 的柔道运动员检索与技战术分析系统",
       "htmlUrl": "https://github.com/ZXJC-niusile/JudoPro-Backend",
       "homepage": null,
-      "stars": 1,
+      "stars": 4,
       "forks": 0,
       "primaryLanguage": "Java",
       "languages": {
@@ -155,21 +155,20 @@
       "description": "个人博客",
       "htmlUrl": "https://github.com/ZXJC-niusile/ZXJC-niusile.github.io",
       "homepage": null,
-      "stars": 1,
+      "stars": 4,
       "forks": 0,
-      "primaryLanguage": "JavaScript",
+      "primaryLanguage": "TypeScript",
       "languages": {
-        "JavaScript": 310290,
-        "Astro": 161736,
-        "TypeScript": 149048,
+        "TypeScript": 463903,
+        "JavaScript": 319949,
+        "Astro": 107719,
         "GLSL": 19883,
-        "CSS": 12279,
-        "HTML": 2560,
-        "MDX": 938
+        "CSS": 11304,
+        "HTML": 2523
       },
       "license": null,
       "createdAt": "2026-07-03T06:04:03Z",
-      "pushedAt": "2026-12-06T06:23:29Z",
+      "pushedAt": "2026-12-14T13:47:29Z",
       "isFork": false,
       "role": "maintainer"
     }
@@ -182,8 +181,8 @@
       "description": "📚 《从零开始构建智能体》——从零开始的智能体原理与实践教程",
       "htmlUrl": "https://github.com/datawhalechina/hello-agents",
       "homepage": "https://hello-agents.datawhale.cc",
-      "stars": 89145,
-      "forks": 11143,
+      "stars": 89930,
+      "forks": 11232,
       "primaryLanguage": "Python",
       "languages": {
         "Python": 7228647,
@@ -213,7 +212,7 @@
       "description": "从 NLP 到 LLM 的算法全栈教程，在线阅读地址：https://datawhalechina.github.io/base-llm/",
       "htmlUrl": "https://github.com/datawhalechina/base-llm",
       "homepage": "https://datawhalechina.github.io/base-llm/",
-      "stars": 1165,
+      "stars": 1173,
       "forks": 128,
       "primaryLanguage": "Jupyter Notebook",
       "languages": {
@@ -234,11 +233,11 @@
       "description": "",
       "htmlUrl": "https://github.com/stepfun-ai/Step-Code",
       "homepage": null,
-      "stars": 1084,
-      "forks": 70,
+      "stars": 1087,
+      "forks": 71,
       "primaryLanguage": "TypeScript",
       "languages": {
-        "TypeScript": 13703716,
+        "TypeScript": 13726819,
         "JavaScript": 359517,
         "Shell": 53694,
         "CSS": 23646,
@@ -249,7 +248,7 @@
       },
       "license": "MIT",
       "createdAt": "2026-06-01T06:00:45Z",
-      "pushedAt": "2026-12-07T08:15:44Z",
+      "pushedAt": "2026-12-07T12:59:59Z",
       "isFork": false,
       "role": "contributor"
     },
@@ -260,8 +259,8 @@
       "description": "Jesse's Ramen Shop Portfolio",
       "htmlUrl": "https://github.com/enderh3art/Ramen-Shop",
       "homepage": "https://ramen-shop-pro-jesse-s-pro-team-595da84f.vercel.app",
-      "stars": 1001,
-      "forks": 240,
+      "stars": 1000,
+      "forks": 239,
       "primaryLanguage": "JavaScript",
       "languages": {
         "JavaScript": 147160,
@@ -301,7 +300,7 @@
       "description": "📚“langent”由“lang”与“agent”合并而来的学习教程",
       "htmlUrl": "https://github.com/datawhalechina/easy-langent",
       "homepage": "https://datawhalechina.github.io/easy-langent/",
-      "stars": 539,
+      "stars": 540,
       "forks": 92,
       "primaryLanguage": "Python",
       "languages": {
@@ -325,7 +324,7 @@
       "description": "TensorLayerX: A Unified Deep Learning and Reinforcement Learning Framework for All Hardwares, Backends and OS.",
       "htmlUrl": "https://github.com/tensorlayer/TensorLayerX",
       "homepage": null,
-      "stars": 530,
+      "stars": 529,
       "forks": 46,
       "primaryLanguage": "Python",
       "languages": {
@@ -347,7 +346,7 @@
       "description": "🎨 把时间还给逻辑，用 AI  绘就你的科研故事",
       "htmlUrl": "https://github.com/datawhalechina/happy-figure",
       "homepage": "http://datawhalechina.github.io/happy-figure/",
-      "stars": 517,
+      "stars": 519,
       "forks": 14,
       "primaryLanguage": "Unknown",
       "languages": {},
@@ -364,15 +363,15 @@
       "description": "从0开始学习多模态大模型，从概念、架构、训练到部署，系统搭建你的第一套 MLLM 知识体系",
       "htmlUrl": "https://github.com/datawhalechina/start-mllm",
       "homepage": "https://datawhalechina.github.io/start-mllm/#/",
-      "stars": 266,
-      "forks": 13,
+      "stars": 275,
+      "forks": 16,
       "primaryLanguage": "Python",
       "languages": {
-        "Python": 3441
+        "Python": 10553
       },
       "license": null,
       "createdAt": "2026-04-21T17:43:25Z",
-      "pushedAt": "2026-12-07T07:30:49Z",
+      "pushedAt": "2026-12-10T09:53:08Z",
       "isFork": false,
       "role": "lead"
     },
@@ -443,52 +442,47 @@
     {
       "language": "Python",
       "bytes": 5111841,
-      "share": 76.53
+      "share": 73.57
     },
     {
       "language": "TypeScript",
-      "bytes": 479508,
-      "share": 7.18
+      "bytes": 794363,
+      "share": 11.43
     },
     {
       "language": "Java",
       "bytes": 427935,
-      "share": 6.41
+      "share": 6.16
     },
     {
       "language": "JavaScript",
-      "bytes": 334425,
-      "share": 5.01
+      "bytes": 344084,
+      "share": 4.95
     },
     {
       "language": "Astro",
-      "bytes": 161736,
-      "share": 2.42
+      "bytes": 107719,
+      "share": 1.55
     },
     {
       "language": "HTML",
-      "bytes": 76163,
-      "share": 1.14
+      "bytes": 76126,
+      "share": 1.1
     },
     {
       "language": "CSS",
-      "bytes": 54599,
-      "share": 0.82
+      "bytes": 53624,
+      "share": 0.77
     },
     {
       "language": "GLSL",
       "bytes": 19883,
-      "share": 0.3
+      "share": 0.29
     },
     {
       "language": "Shell",
       "bytes": 12567,
-      "share": 0.19
-    },
-    {
-      "language": "MDX",
-      "bytes": 938,
-      "share": 0.01
+      "share": 0.18
     }
   ],
   "monthlyTimeline": [
@@ -615,45 +609,45 @@
     },
     {
       "month": "2026-12",
-      "upstreamMerged": 1,
+      "upstreamMerged": 10,
       "upstreamOpen": 0,
       "upstreamClosed": 0,
-      "ownMerged": 2,
+      "ownMerged": 3,
       "ownOther": 0,
-      "additions": 10574,
-      "deletions": 6334,
-      "totalPrs": 3
+      "additions": 17426,
+      "deletions": 7186,
+      "totalPrs": 13
     }
   ],
   "categoryBreakdown": {
     "upstreamMerged": {
+      "docs": 57,
+      "ci-test": 10,
+      "fix": 34,
       "feature": 2,
-      "ci-test": 9,
-      "fix": 33,
-      "docs": 50,
       "refactor": 7
     },
     "allMerged": {
-      "feature": 47,
-      "ci-test": 20,
-      "refactor": 21,
-      "fix": 79,
-      "docs": 61
+      "docs": 68,
+      "ci-test": 21,
+      "fix": 80,
+      "feature": 48,
+      "refactor": 21
     }
   },
   "relationGraph": [
     {
       "org": "datawhalechina",
-      "mergedPrs": 97,
-      "totalPrs": 102,
+      "mergedPrs": 106,
+      "totalPrs": 111,
       "repos": [
         {
           "repo": "datawhalechina/start-mllm",
           "name": "start-mllm",
-          "mergedPrs": 86,
-          "totalPrs": 87,
-          "stars": 266,
-          "forks": 13,
+          "mergedPrs": 95,
+          "totalPrs": 96,
+          "stars": 275,
+          "forks": 16,
           "language": "Python",
           "role": "lead",
           "htmlUrl": "https://github.com/datawhalechina/start-mllm"
@@ -663,7 +657,7 @@
           "name": "easy-langent",
           "mergedPrs": 6,
           "totalPrs": 7,
-          "stars": 539,
+          "stars": 540,
           "forks": 92,
           "language": "Python",
           "role": "contributor",
@@ -674,7 +668,7 @@
           "name": "base-llm",
           "mergedPrs": 3,
           "totalPrs": 5,
-          "stars": 1165,
+          "stars": 1173,
           "forks": 128,
           "language": "Jupyter Notebook",
           "role": "contributor",
@@ -685,8 +679,8 @@
           "name": "hello-agents",
           "mergedPrs": 1,
           "totalPrs": 1,
-          "stars": 89145,
-          "forks": 11143,
+          "stars": 89930,
+          "forks": 11232,
           "language": "Python",
           "role": "contributor",
           "htmlUrl": "https://github.com/datawhalechina/hello-agents"
@@ -714,8 +708,8 @@
           "name": "Step-Code",
           "mergedPrs": 1,
           "totalPrs": 1,
-          "stars": 1084,
-          "forks": 70,
+          "stars": 1087,
+          "forks": 71,
           "language": "TypeScript",
           "role": "co-author",
           "htmlUrl": "https://github.com/stepfun-ai/Step-Code"
@@ -768,7 +762,7 @@
           "name": "TensorLayerX",
           "mergedPrs": 1,
           "totalPrs": 1,
-          "stars": 530,
+          "stars": 529,
           "forks": 46,
           "language": "Python",
           "role": "contributor",
@@ -778,6 +772,216 @@
     }
   ],
   "pullRequests": [
+    {
+      "id": "datawhalechina/start-mllm#101",
+      "repo": "datawhalechina/start-mllm",
+      "org": "datawhalechina",
+      "number": 101,
+      "title": "新增视觉 Agent 参考项目与离线讲义",
+      "status": "merged",
+      "authorRole": "author",
+      "isUpstream": true,
+      "createdAt": "2026-12-08T13:02:16Z",
+      "mergedAt": "2026-12-10T09:53:08Z",
+      "closedAt": "2026-12-10T09:53:08Z",
+      "year": 2026,
+      "month": "2026-12",
+      "language": "Python",
+      "category": "docs",
+      "htmlUrl": "https://github.com/datawhalechina/start-mllm/pull/101",
+      "additions": 290,
+      "deletions": 3,
+      "changedFiles": 6
+    },
+    {
+      "id": "datawhalechina/start-mllm#100",
+      "repo": "datawhalechina/start-mllm",
+      "org": "datawhalechina",
+      "number": 100,
+      "title": "新增 MiniLLaVA CIFAR-10 复现包工具",
+      "status": "merged",
+      "authorRole": "author",
+      "isUpstream": true,
+      "createdAt": "2026-12-08T12:55:01Z",
+      "mergedAt": "2026-12-08T12:58:29Z",
+      "closedAt": "2026-12-08T12:58:29Z",
+      "year": 2026,
+      "month": "2026-12",
+      "language": "Python",
+      "category": "ci-test",
+      "htmlUrl": "https://github.com/datawhalechina/start-mllm/pull/100",
+      "additions": 174,
+      "deletions": 0,
+      "changedFiles": 1
+    },
+    {
+      "id": "datawhalechina/start-mllm#99",
+      "repo": "datawhalechina/start-mllm",
+      "org": "datawhalechina",
+      "number": 99,
+      "title": "新增本机 Transformers HTTP 服务与压测",
+      "status": "merged",
+      "authorRole": "author",
+      "isUpstream": true,
+      "createdAt": "2026-12-08T12:54:56Z",
+      "mergedAt": "2026-12-08T12:58:11Z",
+      "closedAt": "2026-12-08T12:58:11Z",
+      "year": 2026,
+      "month": "2026-12",
+      "language": "Python",
+      "category": "docs",
+      "htmlUrl": "https://github.com/datawhalechina/start-mllm/pull/99",
+      "additions": 317,
+      "deletions": 19,
+      "changedFiles": 8
+    },
+    {
+      "id": "datawhalechina/start-mllm#98",
+      "repo": "datawhalechina/start-mllm",
+      "org": "datawhalechina",
+      "number": 98,
+      "title": "补齐 DocQA 8GB 快速入门与 PDF 留出评测",
+      "status": "merged",
+      "authorRole": "author",
+      "isUpstream": true,
+      "createdAt": "2026-12-08T12:54:51Z",
+      "mergedAt": "2026-12-08T12:57:33Z",
+      "closedAt": "2026-12-08T12:57:33Z",
+      "year": 2026,
+      "month": "2026-12",
+      "language": "Python",
+      "category": "docs",
+      "htmlUrl": "https://github.com/datawhalechina/start-mllm/pull/98",
+      "additions": 353,
+      "deletions": 4,
+      "changedFiles": 13
+    },
+    {
+      "id": "datawhalechina/start-mllm#97",
+      "repo": "datawhalechina/start-mllm",
+      "org": "datawhalechina",
+      "number": 97,
+      "title": "完善课程 Notebook、毕业项目与贡献指引",
+      "status": "merged",
+      "authorRole": "author",
+      "isUpstream": true,
+      "createdAt": "2026-12-08T10:51:47Z",
+      "mergedAt": "2026-12-08T10:53:38Z",
+      "closedAt": "2026-12-08T10:53:38Z",
+      "year": 2026,
+      "month": "2026-12",
+      "language": "Python",
+      "category": "docs",
+      "htmlUrl": "https://github.com/datawhalechina/start-mllm/pull/97",
+      "additions": 854,
+      "deletions": 8,
+      "changedFiles": 22
+    },
+    {
+      "id": "datawhalechina/start-mllm#96",
+      "repo": "datawhalechina/start-mllm",
+      "org": "datawhalechina",
+      "number": 96,
+      "title": "新增发版复测与 CUDA 检查",
+      "status": "merged",
+      "authorRole": "author",
+      "isUpstream": true,
+      "createdAt": "2026-12-08T10:48:53Z",
+      "mergedAt": "2026-12-08T10:50:21Z",
+      "closedAt": "2026-12-08T10:50:21Z",
+      "year": 2026,
+      "month": "2026-12",
+      "language": "Python",
+      "category": "docs",
+      "htmlUrl": "https://github.com/datawhalechina/start-mllm/pull/96",
+      "additions": 223,
+      "deletions": 0,
+      "changedFiles": 2
+    },
+    {
+      "id": "datawhalechina/start-mllm#95",
+      "repo": "datawhalechina/start-mllm",
+      "org": "datawhalechina",
+      "number": 95,
+      "title": "新增 8GB 单卡文档问答评测与 PDF 演示",
+      "status": "merged",
+      "authorRole": "author",
+      "isUpstream": true,
+      "createdAt": "2026-12-08T10:44:19Z",
+      "mergedAt": "2026-12-08T10:46:41Z",
+      "closedAt": "2026-12-08T10:46:42Z",
+      "year": 2026,
+      "month": "2026-12",
+      "language": "Python",
+      "category": "docs",
+      "htmlUrl": "https://github.com/datawhalechina/start-mllm/pull/95",
+      "additions": 2274,
+      "deletions": 1,
+      "changedFiles": 23
+    },
+    {
+      "id": "datawhalechina/start-mllm#94",
+      "repo": "datawhalechina/start-mllm",
+      "org": "datawhalechina",
+      "number": 94,
+      "title": "补齐 MiniLLaVA 训练、推理与模型导出",
+      "status": "merged",
+      "authorRole": "author",
+      "isUpstream": true,
+      "createdAt": "2026-12-08T10:44:15Z",
+      "mergedAt": "2026-12-08T10:45:53Z",
+      "closedAt": "2026-12-08T10:45:53Z",
+      "year": 2026,
+      "month": "2026-12",
+      "language": "Python",
+      "category": "docs",
+      "htmlUrl": "https://github.com/datawhalechina/start-mllm/pull/94",
+      "additions": 879,
+      "deletions": 53,
+      "changedFiles": 9
+    },
+    {
+      "id": "datawhalechina/start-mllm#93",
+      "repo": "datawhalechina/start-mllm",
+      "org": "datawhalechina",
+      "number": 93,
+      "title": "修复第 5 章 Transformers 推理设备选择",
+      "status": "merged",
+      "authorRole": "author",
+      "isUpstream": true,
+      "createdAt": "2026-12-08T10:44:12Z",
+      "mergedAt": "2026-12-08T10:45:29Z",
+      "closedAt": "2026-12-08T10:45:30Z",
+      "year": 2026,
+      "month": "2026-12",
+      "language": "Python",
+      "category": "fix",
+      "htmlUrl": "https://github.com/datawhalechina/start-mllm/pull/93",
+      "additions": 8,
+      "deletions": 5,
+      "changedFiles": 1
+    },
+    {
+      "id": "ZXJC-niusile/ZXJC-niusile.github.io#4",
+      "repo": "ZXJC-niusile/ZXJC-niusile.github.io",
+      "org": "ZXJC-niusile",
+      "number": 4,
+      "title": "feat(home-3d): 固化内首页 3D 半透明颅骨叙事舞台、器官热区、时间轴与全站精选全景",
+      "status": "merged",
+      "authorRole": "author",
+      "isUpstream": false,
+      "createdAt": "2026-12-08T08:03:33Z",
+      "mergedAt": "2026-12-08T08:23:50Z",
+      "closedAt": "2026-12-08T08:23:50Z",
+      "year": 2026,
+      "month": "2026-12",
+      "language": "TypeScript",
+      "category": "feature",
+      "htmlUrl": "https://github.com/ZXJC-niusile/ZXJC-niusile.github.io/pull/4",
+      "additions": 1480,
+      "deletions": 759,
+      "changedFiles": 18
+    },
     {
       "id": "datawhalechina/start-mllm#92",
       "repo": "datawhalechina/start-mllm",
@@ -855,7 +1059,7 @@
       "closedAt": "2026-12-06T06:23:29Z",
       "year": 2026,
       "month": "2026-11",
-      "language": "JavaScript",
+      "language": "TypeScript",
       "category": "feature",
       "htmlUrl": "https://github.com/ZXJC-niusile/ZXJC-niusile.github.io/pull/3",
       "additions": 24587,
