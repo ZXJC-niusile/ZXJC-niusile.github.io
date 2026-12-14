@@ -120,6 +120,21 @@ const HERO_SCULPTURE_SPECS: Record<string, HeroSculptureSpec> = {
     scale: 0.98,
     defaultQuat: new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.04, -0.28, 0, 'YXZ')),
   },
+  tensorlayer: {
+    url: '/models/tensorlayer-sculpture.glb',
+    scale: 0.95,
+    defaultQuat: new THREE.Quaternion().setFromEuler(new THREE.Euler(0.24, -0.56, 0, 'YXZ')),
+  },
+  'BUPT-GAMMA': {
+    url: '/models/gamma-sculpture.glb',
+    scale: 0.96,
+    defaultQuat: new THREE.Quaternion().setFromEuler(new THREE.Euler(0.18, 0.36, 0, 'YXZ')),
+  },
+  TsinghuaC3I: {
+    url: '/models/c3i-sculpture.glb',
+    scale: 0.96,
+    defaultQuat: new THREE.Quaternion().setFromEuler(new THREE.Euler(0.08, -0.34, 0, 'YXZ')),
+  },
 };
 
 function buildHeroSculptureSlot(
@@ -214,10 +229,35 @@ function buildHeroSculptureSlot(
           } else if (
             mat.name.includes('ChromeAccent') ||
             mat.name.includes('WarmTitanium') ||
-            mat.name.includes('ChampagneGold')
+            mat.name.includes('ChampagneGold') ||
+            mat.name.includes('BrushedSilver') ||
+            mat.name.includes('PlatinumEdge') ||
+            mat.name.includes('ImperialGold')
           ) {
             mat.envMapIntensity = 1.75;
             mat.roughness = 0.16;
+          } else if (
+            mat.name.includes('CoreGlass') ||
+            mat.name.includes('CyanGlassNode') ||
+            mat.name.includes('AmethystGlass')
+          ) {
+            mat.envMapIntensity = 1.65;
+            if (mat instanceof THREE.MeshPhysicalMaterial) {
+              mat.clearcoat = 1.0;
+              mat.clearcoatRoughness = 0.025;
+              mat.ior = 1.49;
+              mat.thickness = 0.5;
+            }
+          } else if (
+            mat.name.includes('RoyalPurple') ||
+            mat.name.includes('TealResin') ||
+            mat.name.includes('IndigoNode')
+          ) {
+            mat.envMapIntensity = 1.5;
+            if (mat instanceof THREE.MeshPhysicalMaterial) {
+              mat.clearcoat = 1.0;
+              mat.clearcoatRoughness = 0.03;
+            }
           } else if (mat.name.includes('PearlInlay') || mat.name.includes('PorcelainBlock')) {
             mat.envMapIntensity = 1.3;
           }
