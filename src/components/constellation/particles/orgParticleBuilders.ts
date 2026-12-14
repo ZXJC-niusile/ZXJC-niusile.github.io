@@ -64,6 +64,8 @@ function buildPointsGeometry(
   const motionAmps = new Float32Array(count);
   const regions = new Float32Array(count);
   const gems = new Float32Array(count);
+  const mobilities = new Float32Array(count);
+  const phaseDelays = new Float32Array(count);
 
   for (let i = 0; i < count; i++) {
     const rec = records[i];
@@ -93,6 +95,24 @@ function buildPointsGeometry(
     motionAmps[i] = rec.motionAmp;
     regions[i] = regionToCode(rec.region);
     gems[i] = rec.gemHighlight ?? 0;
+    mobilities[i] =
+      rec.mobility ??
+      (rec.layer === 'stardust'
+        ? 1.65
+        : rec.layer === 'sparkle'
+          ? 1.15
+          : rec.region === 'eye' || rec.region === 'smile'
+            ? 0.08
+            : rec.region === 'spout'
+              ? 0.95
+              : 0.62);
+    phaseDelays[i] =
+      rec.phaseDelay ??
+      (rec.layer === 'stardust'
+        ? rec.seed * 0.11
+        : rec.layer === 'sparkle'
+          ? 0.05 + rec.seed * 0.16
+          : 0.14 + rec.seed * 0.22);
   }
 
   const geo = new THREE.BufferGeometry();
@@ -106,6 +126,8 @@ function buildPointsGeometry(
   geo.setAttribute('aMotionAmp', new THREE.BufferAttribute(motionAmps, 1));
   geo.setAttribute('aRegion', new THREE.BufferAttribute(regions, 1));
   geo.setAttribute('aGem', new THREE.BufferAttribute(gems, 1));
+  geo.setAttribute('aMobility', new THREE.BufferAttribute(mobilities, 1));
+  geo.setAttribute('aPhaseDelay', new THREE.BufferAttribute(phaseDelays, 1));
   if (fades) {
     geo.setAttribute('aFade', new THREE.BufferAttribute(fades, 1));
   }
@@ -166,9 +188,8 @@ function finalizeParticleSculpture(
       mat.uniforms.uMouseLocal.value.copy(ctx.mouseLocal);
       mat.uniforms.uMouseVelLocal.value.copy(ctx.mouseVelLocal);
       mat.uniforms.uMouseActive.value = ctx.mouseActive;
-      mat.uniforms.uDragLagLocal.value.copy(ctx.dragLagLocal);
-      mat.uniforms.uBurst.value = ctx.burstAmount;
-      mat.uniforms.uBurstGlow.value = ctx.burstGlow;
+      mat.uniforms.uDragAngularVel.value.copy(ctx.dragAngularVel);
+      mat.uniforms.uActivationTime.value = ctx.activationTime;
       mat.uniforms.uBurstFlowDir.value.copy(ctx.burstFlowDir);
     }
     bodyMat.uniforms.uRimBoost.value = ctx.isDragging ? 0.72 : ctx.proximity * 0.65;
@@ -415,53 +436,57 @@ export function createDatawhaleLivingParticles(quality: ParticleQuality): Partic
     }
   }
 
-  // High-density crisp bright-white pearl clusters for Eyes & Smile (instant logo recognition!)
+  // High-density crisp bright-white pearl clusters for Eyes & Smile (protected key-feature anchors!)
   for (const em of [eyeF, eyeB]) {
     if (!em) continue;
-    const samples = sampleMeshSurfaceUniform(em, Math.round(95 * qScale), 0.0105, rand);
+    const samples = sampleMeshSurfaceUniform(em, Math.round(135 * qScale), 0.0088, rand);
     for (const s of samples) {
       const pos: [number, number, number] = [
-        s.position.x + s.normal.x * 0.01,
-        s.position.y + s.normal.y * 0.01,
-        s.position.z + s.normal.z * 0.01,
+        s.position.x + s.normal.x * 0.012,
+        s.position.y + s.normal.y * 0.012,
+        s.position.z + s.normal.z * 0.012,
       ];
       const norm: [number, number, number] = [s.normal.x, s.normal.y, s.normal.z];
       bodyRecords.push({
         origin: pos,
         target: [pos[0], pos[1], pos[2]],
         normal: norm,
-        burst: makeBurstVec(pos, norm, 0.22, rand),
+        burst: makeBurstVec(pos, norm, 0.16, rand),
         color: [cPearl.r, cPearl.g, cPearl.b],
-        size: 0.021 * (0.9 + rand() * 0.2),
+        size: 0.0225 * (0.92 + rand() * 0.18),
         seed: rand(),
         layer: 'body',
         region: 'eye',
-        motionAmp: 0.0032,
+        motionAmp: 0.0022,
+        mobility: 0.07,
+        phaseDelay: 0.34,
       });
     }
   }
 
   for (const sm of [smileF, smileB]) {
     if (!sm) continue;
-    const samples = sampleMeshSurfaceUniform(sm, Math.round(360 * qScale), 0.013, rand);
+    const samples = sampleMeshSurfaceUniform(sm, Math.round(480 * qScale), 0.0108, rand);
     for (const s of samples) {
       const pos: [number, number, number] = [
-        s.position.x + s.normal.x * 0.01,
-        s.position.y + s.normal.y * 0.01,
-        s.position.z + s.normal.z * 0.01,
+        s.position.x + s.normal.x * 0.012,
+        s.position.y + s.normal.y * 0.012,
+        s.position.z + s.normal.z * 0.012,
       ];
       const norm: [number, number, number] = [s.normal.x, s.normal.y, s.normal.z];
       bodyRecords.push({
         origin: pos,
         target: [pos[0], pos[1], pos[2]],
         normal: norm,
-        burst: makeBurstVec(pos, norm, 0.24, rand),
+        burst: makeBurstVec(pos, norm, 0.18, rand),
         color: [cPearl.r, cPearl.g, cPearl.b],
-        size: 0.0225 * (0.88 + rand() * 0.24),
+        size: 0.0235 * (0.9 + rand() * 0.2),
         seed: rand(),
         layer: 'body',
         region: 'smile',
-        motionAmp: 0.0035,
+        motionAmp: 0.0024,
+        mobility: 0.07,
+        phaseDelay: 0.34,
       });
     }
   }
@@ -583,25 +608,27 @@ export function createStepFunLivingParticles(quality: ParticleQuality): Particle
         });
       }
     } else {
-      const samples = sampleMeshSurfaceUniform(mesh, Math.round(185 * qScale), 0.0175, rand);
+      const samples = sampleMeshSurfaceUniform(mesh, Math.round(220 * qScale), 0.0155, rand);
       for (const s of samples) {
         const pos: [number, number, number] = [
-          s.position.x + s.normal.x * 0.014,
-          s.position.y + s.normal.y * 0.014,
-          s.position.z + s.normal.z * 0.014,
+          s.position.x + s.normal.x * 0.016,
+          s.position.y + s.normal.y * 0.016,
+          s.position.z + s.normal.z * 0.016,
         ];
         const norm: [number, number, number] = [s.normal.x, s.normal.y, s.normal.z];
         bodyRecords.push({
           origin: pos,
           target: [pos[0], pos[1], pos[2]],
           normal: norm,
-          burst: makeBurstVec(pos, norm, 0.26, rand),
+          burst: makeBurstVec(pos, norm, 0.22, rand),
           color: [cWhite.r, cWhite.g, cWhite.b],
-          size: 0.0275,
+          size: 0.028,
           seed: rand(),
           layer: 'body',
           region: 'eye',
-          motionAmp: 0.0028,
+          motionAmp: 0.0022,
+          mobility: 0.07,
+          phaseDelay: 0.34,
         });
       }
     }
@@ -657,16 +684,16 @@ export function createZXJCLivingParticles(quality: ParticleQuality): ParticleScu
   // Record index range of front & back avatar beads so we can color them live when /img/avatar.jpg loads!
   const avatarMappings: Array<{ recordIdx: number; u: number; v: number }> = [];
 
-  // 1. High-density gently convex circular avatar particle grid (front & back)
-  const gridN = quality === 'high' ? 46 : quality === 'medium' ? 38 : 30;
-  const rad = 0.78;
+  // 1. Ultra-crisp high-density circular avatar particle grid (front & back, strictly protected mobility)
+  const gridN = quality === 'high' ? 54 : quality === 'medium' ? 42 : 32;
+  const rad = 0.785;
   const step = (rad * 2) / (gridN - 1);
 
   for (const zSign of [1, -1] as const) {
     for (let iy = 0; iy < gridN; iy++) {
       for (let ix = 0; ix < gridN; ix++) {
-        const x = -rad + ix * step + (rand() - 0.5) * step * 0.14;
-        const y = -rad + iy * step + (rand() - 0.5) * step * 0.14;
+        const x = -rad + ix * step + (rand() - 0.5) * step * 0.08;
+        const y = -rad + iy * step + (rand() - 0.5) * step * 0.08;
         const r = Math.hypot(x, y);
         if (r > rad) continue;
 
@@ -689,13 +716,15 @@ export function createZXJCLivingParticles(quality: ParticleQuality): ParticleScu
           origin: pos,
           target: [pos[0], pos[1], pos[2]],
           normal: norm,
-          burst: makeBurstVec(pos, norm, 0.3, rand),
+          burst: makeBurstVec(pos, norm, 0.22, rand),
           color: [cPlaceholder.r, cPlaceholder.g, cPlaceholder.b],
-          size: quality === 'high' ? 0.032 : quality === 'medium' ? 0.038 : 0.046,
+          size: quality === 'high' ? 0.028 : quality === 'medium' ? 0.035 : 0.044,
           seed: rand(),
           layer: 'body',
           region: 'eye', // crisp enamel artwork shading
-          motionAmp: 0.0028,
+          motionAmp: 0.002,
+          mobility: 0.07,
+          phaseDelay: 0.35,
         });
       }
     }
@@ -825,8 +854,8 @@ export function createTensorLayerLivingParticles(quality: ParticleQuality): Part
   // meshes[0]=topBar, [1]=stem, [2]=foot, [3..7]=silver collars & caps
   meshes.forEach((mesh, idx) => {
     const isSilver = idx >= 3;
-    const count = Math.round((isSilver ? 140 : idx === 1 ? 820 : 980) * qScale);
-    const spacing = quality === 'high' ? (isSilver ? 0.022 : 0.028) : 0.036;
+    const count = Math.round((isSilver ? 185 : idx === 1 ? 980 : 1180) * qScale);
+    const spacing = quality === 'high' ? (isSilver ? 0.018 : 0.0245) : 0.033;
     const samples = sampleMeshSurfaceUniform(mesh, count, spacing, rand);
 
     for (const s of samples) {
@@ -838,19 +867,21 @@ export function createTensorLayerLivingParticles(quality: ParticleQuality): Part
       }
       const pos: [number, number, number] = [s.position.x, s.position.y, s.position.z];
       const norm: [number, number, number] = [s.normal.x, s.normal.y, s.normal.z];
-      const ts = tieredSize(isSilver ? 0.021 : 0.0255, rand, isSilver ? 0.65 : 0.2);
+      const ts = tieredSize(isSilver ? 0.021 : 0.025, rand, isSilver ? 0.65 : 0.2);
       bodyRecords.push({
         origin: pos,
         target: [pos[0], pos[1], pos[2]],
         normal: norm,
-        burst: makeBurstVec(pos, norm, 0.45, rand),
+        burst: makeBurstVec(pos, norm, 0.42, rand),
         color: [tmp.r, tmp.g, tmp.b],
         size: ts.size,
         gemHighlight: isSilver ? 0.8 : ts.gem,
         seed: rand(),
         layer: 'body',
-        region: isSilver ? 'spout' : 'body',
-        motionAmp: 0.0042,
+        region: isSilver ? 'eye' : 'body',
+        motionAmp: isSilver ? 0.0025 : 0.0036,
+        mobility: isSilver ? 0.12 : 0.42,
+        phaseDelay: isSilver ? 0.3 : 0.16 + rand() * 0.18,
       });
     }
   });
@@ -955,8 +986,8 @@ export function createBuptGammaLivingParticles(quality: ParticleQuality): Partic
         });
       }
     } else {
-      // Crisp particle chains along every network connection rod
-      const samples = sampleMeshSurfaceUniform(mesh, Math.round(32 * qScale), 0.022, rand);
+      // Crisp, continuous particle spine chains along every network connection rod
+      const samples = sampleMeshSurfaceUniform(mesh, Math.round(52 * qScale), 0.0175, rand);
       for (const s of samples) {
         const pos: [number, number, number] = [s.position.x, s.position.y, s.position.z];
         const norm: [number, number, number] = [s.normal.x, s.normal.y, s.normal.z];
@@ -964,13 +995,15 @@ export function createBuptGammaLivingParticles(quality: ParticleQuality): Partic
           origin: pos,
           target: [pos[0], pos[1], pos[2]],
           normal: norm,
-          burst: makeBurstVec(pos, norm, 0.48, rand),
+          burst: makeBurstVec(pos, norm, 0.36, rand),
           color: [cEdge.r, cEdge.g, cEdge.b],
-          size: 0.0175,
+          size: 0.0195,
           seed: rand(),
           layer: 'body',
           region: 'body',
-          motionAmp: 0.0035,
+          motionAmp: 0.0028,
+          mobility: 0.16,
+          phaseDelay: 0.28,
         });
       }
     }
@@ -1032,8 +1065,8 @@ export function createTsinghuaC3ILivingParticles(quality: ParticleQuality): Part
   // meshes[0]=D arch, [1]=amethyst spine, [2..4]=3 gold bars, [5]=inner gold trim, [6]=bottom gold triangle
   meshes.forEach((mesh, idx) => {
     const isGold = idx >= 2;
-    const count = Math.round((idx === 0 ? 1950 : idx === 1 ? 820 : idx === 5 ? 320 : 180) * qScale);
-    const spacing = quality === 'high' ? (isGold ? 0.02 : 0.028) : 0.036;
+    const count = Math.round((idx === 0 ? 2250 : idx === 1 ? 940 : idx === 5 ? 390 : 230) * qScale);
+    const spacing = quality === 'high' ? (isGold ? 0.0175 : 0.0255) : 0.034;
     const samples = sampleMeshSurfaceUniform(mesh, count, spacing, rand);
 
     for (const s of samples) {
@@ -1045,19 +1078,21 @@ export function createTsinghuaC3ILivingParticles(quality: ParticleQuality): Part
       }
       const pos: [number, number, number] = [s.position.x, s.position.y, s.position.z];
       const norm: [number, number, number] = [s.normal.x, s.normal.y, s.normal.z];
-      const ts = tieredSize(isGold ? 0.02 : 0.0255, rand, isGold ? 0.75 : 0.25);
+      const ts = tieredSize(isGold ? 0.022 : 0.026, rand, isGold ? 0.75 : 0.25);
       bodyRecords.push({
         origin: pos,
         target: [pos[0], pos[1], pos[2]],
         normal: norm,
-        burst: makeBurstVec(pos, norm, isGold ? 0.62 : 0.38, rand),
+        burst: makeBurstVec(pos, norm, isGold ? 0.35 : 0.38, rand),
         color: [tmp.r, tmp.g, tmp.b],
         size: ts.size,
-        gemHighlight: isGold ? 0.85 : ts.gem,
+        gemHighlight: isGold ? 0.88 : ts.gem,
         seed: rand(),
         layer: 'body',
-        region: isGold ? 'spout' : 'body',
-        motionAmp: isGold ? 0.006 : 0.0045,
+        region: isGold ? 'eye' : 'body',
+        motionAmp: isGold ? 0.0032 : 0.004,
+        mobility: isGold ? 0.14 : 0.42,
+        phaseDelay: isGold ? 0.3 : 0.18 + rand() * 0.16,
       });
     }
   });

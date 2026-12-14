@@ -787,7 +787,8 @@ export default function ThreeConstellationStage({
       activeVel: number;
       lastMouseLocal: THREE.Vector3;
       mouseVelLocal: THREE.Vector3;
-      dragLag: THREE.Vector3;
+      dragAngVel: THREE.Vector3;
+      dragAngAccel: THREE.Vector3;
       hasMouse: boolean;
     }
     const orgPhysics = new Map<string, OrgPhysicsState>();
@@ -1136,7 +1137,8 @@ export default function ThreeConstellationStage({
             activeVel: 0,
             lastMouseLocal: new THREE.Vector3(),
             mouseVelLocal: new THREE.Vector3(),
-            dragLag: new THREE.Vector3(),
+            dragAngVel: new THREE.Vector3(),
+            dragAngAccel: new THREE.Vector3(),
             hasMouse: false,
           };
           orgPhysics.set(id, phys);
@@ -1180,42 +1182,26 @@ export default function ThreeConstellationStage({
         phys.activeVel += accel * dt;
         phys.active = Math.max(-0.18, Math.min(1.25, phys.active + phys.activeVel * dt));
 
-        // Internal matter lag during drag rotation (whole moves, outer particles lag & rebound)
-        const targetLagX = rotState ? Math.max(-0.35, Math.min(0.35, -rotState.velYaw * 0.065)) : 0;
-        const targetLagY = rotState ? Math.max(-0.35, Math.min(0.35, rotState.velPitch * 0.065)) : 0;
-        const lagEase = 1 - Math.exp(-9.0 * dt);
-        phys.dragLag.x += (targetLagX - phys.dragLag.x) * lagEase;
-        phys.dragLag.y += (targetLagY - phys.dragLag.y) * lagEase;
+        // Under-damped spring for 3D rotational angular-velocity drag-lag (organic overshoot catch-up on release!)
+        const targetAngX = rotState ? Math.max(-5.0, Math.min(5.0, rotState.velPitch)) : 0;
+        const targetAngY = rotState ? Math.max(-5.0, Math.min(5.0, rotState.velYaw)) : 0;
+        const lagStiff = 46;
+        const lagDamp = 7.4;
+        const axLag = (targetAngX - phys.dragAngVel.x) * lagStiff - phys.dragAngAccel.x * lagDamp;
+        const ayLag = (targetAngY - phys.dragAngVel.y) * lagStiff - phys.dragAngAccel.y * lagDamp;
+        phys.dragAngAccel.x += axLag * dt;
+        phys.dragAngAccel.y += ayLag * dt;
+        phys.dragAngVel.x += phys.dragAngAccel.x * dt;
+        phys.dragAngVel.y += phys.dragAngAccel.y * dt;
 
-        // 5-Stage Dramatic Directional Click Burst -> Suspend -> Flow Migration -> Elastic Reassembly (2.15s)
-        let burstAmt = 0;
-        let burstGlow = 0;
+        // Continuous monotonic activation time passed directly to GPU C-infinity per-particle dynamics (0..3.1s)
+        let activationTime = -1;
         const bAge = orgBurstElapsed.get(id);
         if (bAge !== undefined) {
-          const t = bAge + dt;
-          if (t < 2.15) {
-            orgBurstElapsed.set(id, t);
-            if (t < 0.28) {
-              // Stage 1: Energetic outward activation
-              const u = t / 0.28;
-              burstAmt = 1 - Math.pow(1 - u, 3);
-              burstGlow = Math.sin(u * Math.PI * 0.5);
-            } else if (t < 0.68) {
-              // Stage 2: Weightless suspended hover beat
-              const u = (t - 0.28) / 0.4;
-              burstAmt = 1.0 + Math.sin(u * Math.PI) * 0.08;
-              burstGlow = 1.0 - u * 0.25;
-            } else if (t < 1.55) {
-              // Stage 3: Guided directional flow & migration
-              const u = (t - 0.68) / 0.87;
-              burstAmt = (1 - u * u * (3 - 2 * u)) * 0.9 + 0.14;
-              burstGlow = (1 - u) * 0.75;
-            } else {
-              // Stage 4-5: Elastic under-damped reassembly into focused center
-              const u = (t - 1.55) / 0.6;
-              burstAmt = 0.14 * (1 - u) * Math.cos(u * Math.PI * 1.5);
-              burstGlow = 0;
-            }
+          const nextAge = bAge + dt;
+          if (nextAge < 3.1) {
+            orgBurstElapsed.set(id, nextAge);
+            activationTime = nextAge;
           } else {
             orgBurstElapsed.delete(id);
           }
@@ -1242,9 +1228,8 @@ export default function ThreeConstellationStage({
           mouseLocal: mouseLocalVec,
           mouseVelLocal: phys.mouseVelLocal,
           mouseActive: phys.active,
-          dragLagLocal: phys.dragLag,
-          burstAmount: burstAmt,
-          burstGlow,
+          dragAngularVel: phys.dragAngVel,
+          activationTime,
           burstFlowDir: burstFlowDirVec,
         });
       });
