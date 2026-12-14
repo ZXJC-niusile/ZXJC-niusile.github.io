@@ -1,5 +1,10 @@
 import type { BilingualText } from './profile';
 
+export interface InlineSegment {
+  text: BilingualText;
+  url?: string;
+}
+
 export interface ExperienceItem {
   id: string;
   org: BilingualText;
@@ -8,7 +13,10 @@ export interface ExperienceItem {
   period: string;
   location?: BilingualText;
   advisor?: BilingualText;
-  bullets: Array<{
+  /** Concise single-sentence academic CV summary (preferred over long resume bullets) */
+  summary?: InlineSegment[];
+  summaryLinks?: Array<{ label: BilingualText; url: string }>;
+  bullets?: Array<{
     lead: BilingualText;
     detail: BilingualText;
     links?: Array<{ label: BilingualText; url: string }>;
@@ -41,39 +49,19 @@ export const RESEARCH_EXPERIENCES: ExperienceItem[] = [
     },
     period: '2026.01 — 2026.08',
     location: { zh: '北京', en: 'Beijing' },
-    advisor: { zh: '指导教师：石川', en: 'Advisor: Prof. Chuan Shi' },
-    bullets: [
+    summary: [
+      { text: { zh: '与 ', en: 'Co-released GammaGL v0.6.0 with ' } },
+      { text: { zh: '崔善元', en: 'Shanyuan Cui' }, url: 'https://github.com/CSYYYYXX' },
       {
-        lead: { zh: 'DeFoG 模型实现与框架集成：', en: 'DeFoG Implementation & Integration: ' },
-        detail: {
-          zh: '主导 ICML 2025 离散流匹配图生成模型 DeFoG 在 GammaGL 中的完整移植，PR #257 随 GammaGL v0.6.0 正式发布（官方合入 13 提交、30 文件；开发累计 55 次提交、2.18 万行 Python 代码）。',
-          en: 'Led the full migration of ICML 2025 discrete flow-matching graph generator DeFoG into GammaGL (PR #257 released in v0.6.0; 55 dev commits, 21.8k LOC Python).',
-        },
-        links: [
-          { label: { zh: 'PR #257', en: 'PR #257' }, url: 'https://github.com/BUPT-GAMMA/GammaGL/pull/257' },
-          { label: { zh: 'v0.6.0', en: 'v0.6.0' }, url: 'https://github.com/BUPT-GAMMA/GammaGL/releases/tag/v0.6.0' },
-        ],
-      },
-      {
-        lead: { zh: '多数据集基准复现与性能优化：', en: 'Benchmark Reproduction & Optimization: ' },
-        detail: {
-          zh: '构建覆盖 8 个数据集的统一训练评测流水线，Planar / Tree / QM9 三随机种子 Valid 分别达到 98.7±0.8%、98.3±2.4%、98.20±1.41%（QM9 FCD 0.2672，最优 0.1033）；抽离 FCD 为独立 CPU 子进程，消除 3 处 GPU→CPU 同步。',
-          en: 'Built an 8-dataset benchmark pipeline achieving 98.7% / 98.3% / 98.2% validity on Planar / Tree / QM9 (FCD 0.2672, best 0.1033); isolated FCD to CPU subprocesses and eliminated 3 GPU→CPU sync bottlenecks.',
+        text: {
+          zh: ' 共同发布 GammaGL v0.6.0，负责其中离散流匹配图生成模型 DeFoG 的集成。',
+          en: ', responsible for integrating the discrete flow-matching graph generator DeFoG.',
         },
       },
-      {
-        lead: { zh: 'TensorLayerX 上游贡献：', en: 'TensorLayerX Upstream Patch: ' },
-        detail: {
-          zh: '修复 PyTorch 2.6/2.7 中 Module._named_members 参数兼容性问题，补丁已合入官方主干。',
-          en: 'Fixed PyTorch 2.6/2.7 Module._named_members compatibility upstream in TensorLayerX.',
-        },
-        links: [
-          {
-            label: { zh: '上游提交', en: 'Commit' },
-            url: 'https://github.com/tensorlayer/TensorLayerX/commit/e0bcfee556ed6e430011f0b8f8dd1e8f455c5532',
-          },
-        ],
-      },
+    ],
+    summaryLinks: [
+      { label: { zh: 'PR #257', en: 'PR #257' }, url: 'https://github.com/BUPT-GAMMA/GammaGL/pull/257' },
+      { label: { zh: 'v0.6.0', en: 'v0.6.0' }, url: 'https://github.com/BUPT-GAMMA/GammaGL/releases/tag/v0.6.0' },
     ],
   },
   {
@@ -84,32 +72,18 @@ export const RESEARCH_EXPERIENCES: ExperienceItem[] = [
     },
     orgUrl: 'https://vrlab.buaa.edu.cn/',
     role: {
-      zh: '科研实习生｜生物模拟多智能体决策优化（CSC 2026 第三作者）',
-      en: 'Research Intern · Multi-Agent Decision Optimization for Biological Simulation',
+      zh: '科研实习生',
+      en: 'Research Intern',
     },
     period: '2025.11 — 至今',
     location: { zh: '北京', en: 'Beijing' },
     advisor: { zh: '指导教师：李帅', en: 'Advisor: Prof. Shuai Li' },
-    bullets: [
+    summary: [
       {
-        lead: { zh: '任务迁移与离线 MAD+DPO 架构：', en: 'Task Migration & Offline MAD+DPO: ' },
-        detail: {
-          zh: '将 MARTI 框架迁移至单细胞 RNA 测序细胞类型注释（Qwen3-1.7B，15 类），设计四级生物学层级奖励函数与双智能体三轮辩论机制，基于 DeepSpeed ZeRO-2 重构离线 MAD+DPO 训练评估架构。',
-          en: 'Migrated MARTI to single-cell RNA-seq annotation (Qwen3-1.7B, 15 cell types), designing a 4-level biological reward and 3-round dual-agent debate with offline DeepSpeed ZeRO-2 MAD+DPO.',
+        text: {
+          zh: '由李帅教授指导，与王晨光合作开展生物模拟多智能体决策优化研究。',
+          en: 'Advised by Prof. Shuai Li, collaborating with Chenguang Wang on multi-agent decision optimization for biological simulation.',
         },
-      },
-      {
-        lead: { zh: '五折对照验证与上游补丁：', en: '5-Fold Validation & Upstream Fix: ' },
-        detail: {
-          zh: '完成 SFT / Single-DPO / MAD+DPO 共 15 组对照实验，Macro F1 从 61.53% 提升至 63.53%（Accuracy 60.58% → 62.06%）；修复清华 C3I MARTI 框架过期包导入缺陷并合入主干。',
-          en: 'Ran 15 controlled runs across 5 folds, boosting Macro F1 from 61.53% to 63.53%; merged upstream import fix into TsinghuaC3I/MARTI.',
-        },
-        links: [
-          {
-            label: { zh: 'MARTI 上游合并', en: 'MARTI Commit' },
-            url: 'https://github.com/TsinghuaC3I/MARTI/commit/a2fe2c7b9ec46cf24769c90575c51d847f41d04e',
-          },
-        ],
       },
     ],
   },
@@ -121,30 +95,23 @@ export const RESEARCH_EXPERIENCES: ExperienceItem[] = [
     },
     orgUrl: 'https://ifrc-zju.github.io/',
     role: {
-      zh: '远程研究合作｜多模态长期记忆修正基准 AMMR-Bench（共同第一作者）',
-      en: 'Remote Research Collaborator · AMMR-Bench (Co-First Author)',
+      zh: '远程研究合作',
+      en: 'Remote Research Collaborator',
     },
     period: '2026.01 — 至今',
-    bullets: [
+    advisor: { zh: '指导教师：韩蒙', en: 'Advisor: Prof. Meng Han' },
+    summary: [
       {
-        lead: { zh: '记忆协议与基准评测系统：', en: 'Memory Protocol & Evaluation Harness: ' },
-        detail: {
-          zh: '将多模态长期记忆形式化为证据账本与生效断言分离的 M=(E, C)，定义四类授权事务并主导 788 个核心用例的统一评测系统研发。',
-          en: 'Formalized multimodal memory as M=(E, C) separating evidence ledger from active claims, and built the unified evaluation harness for 788 core cases.',
+        text: {
+          zh: '由韩蒙研究员指导，与李昱峰合作开展多模态长期记忆修正基准 AMMR-Bench 研究。',
+          en: 'Advised by Prof. Meng Han, collaborating with Yufeng Li on AMMR-Bench for multimodal long-term memory revision.',
         },
       },
+    ],
+    summaryLinks: [
       {
-        lead: { zh: '跨框架大规模评测与诊断：', en: 'Cross-Framework Evaluation & Diagnosis: ' },
-        detail: {
-          zh: '接入 Mem0、A-MEM、M3-Agent、WorldMM 四框架，在 Kimi K2.6 与 Qwen3.8-27B 上完成 6,280 个有效评测单元，揭示多模态记忆撤回成功率仅 4.91% 的核心鲁棒性瓶颈。',
-          en: 'Evaluated Mem0, A-MEM, M3-Agent, and WorldMM across 6,280 evaluation units on Kimi K2.6 & Qwen3.8-27B, uncovering a 4.91% retraction accuracy bottleneck.',
-        },
-        links: [
-          {
-            label: { zh: 'OpenReview', en: 'OpenReview' },
-            url: 'https://openreview.net/forum?id=rEcjpz94qa',
-          },
-        ],
+        label: { zh: 'OpenReview', en: 'OpenReview' },
+        url: 'https://openreview.net/forum?id=rEcjpz94qa',
       },
     ],
   },

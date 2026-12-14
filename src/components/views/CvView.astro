@@ -152,28 +152,63 @@ const regionalHonors = HONORS_LIST.filter((h) => h.level === 'regional');
                   {exp.advisor && <span>{exp.advisor[locale]}</span>}
                 </div>
 
-                <ul class="list-disc pl-5 space-y-2 text-[0.96rem] text-[var(--ink-secondary)] leading-[1.75]">
-                  {exp.bullets.map((b) => (
-                    <li>
-                      <strong class="font-semibold text-[var(--ink)]">{b.lead[locale]}</strong>
-                      <span>{b.detail[locale]}</span>
-                      {b.links && b.links.length > 0 && (
-                        <span class="ml-2 inline-flex flex-wrap gap-2 font-mono text-xs">
-                          {b.links.map((lk) => (
-                            <a
-                              href={lk.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              class="text-[var(--accent)] hover:underline"
-                            >
-                              [{lk.label[locale]} ↗]
-                            </a>
-                          ))}
-                        </span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
+                {exp.summary && exp.summary.length > 0 && (
+                  <p class="text-[0.96rem] text-[var(--ink-secondary)] leading-[1.75]">
+                    {exp.summary.map((seg) =>
+                      seg.url ? (
+                        <a
+                          href={seg.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="font-medium text-[var(--ink)] underline decoration-[var(--accent)]/60 underline-offset-4 hover:text-[var(--accent)] transition-colors"
+                        >
+                          {seg.text[locale]}
+                        </a>
+                      ) : (
+                        <span>{seg.text[locale]}</span>
+                      )
+                    )}
+                    {exp.summaryLinks && exp.summaryLinks.length > 0 && (
+                      <span class="ml-2 inline-flex flex-wrap gap-2 font-mono text-xs">
+                        {exp.summaryLinks.map((lk) => (
+                          <a
+                            href={lk.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="text-[var(--accent)] hover:underline"
+                          >
+                            [{lk.label[locale]} ↗]
+                          </a>
+                        ))}
+                      </span>
+                    )}
+                  </p>
+                )}
+
+                {exp.bullets && exp.bullets.length > 0 && (
+                  <ul class="list-disc pl-5 space-y-2 text-[0.96rem] text-[var(--ink-secondary)] leading-[1.75]">
+                    {exp.bullets.map((b) => (
+                      <li>
+                        <strong class="font-semibold text-[var(--ink)]">{b.lead[locale]}</strong>
+                        <span>{b.detail[locale]}</span>
+                        {b.links && b.links.length > 0 && (
+                          <span class="ml-2 inline-flex flex-wrap gap-2 font-mono text-xs">
+                            {b.links.map((lk) => (
+                              <a
+                                href={lk.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="text-[var(--accent)] hover:underline"
+                              >
+                                [{lk.label[locale]} ↗]
+                              </a>
+                            ))}
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             ))}
           </div>
@@ -290,9 +325,6 @@ const regionalHonors = HONORS_LIST.filter((h) => h.level === 'regional');
                     </>
                   ) : null}
                 </div>
-                <div class="text-sm text-[var(--muted)] leading-relaxed">
-                  {pub.contribution[locale]}
-                </div>
               </li>
             ))}
           </ol>
@@ -343,28 +375,30 @@ const regionalHonors = HONORS_LIST.filter((h) => h.level === 'regional');
                 {intern.role[locale]}
               </div>
 
-              <ul class="list-disc pl-5 space-y-2 text-[0.96rem] text-[var(--ink-secondary)] leading-[1.75]">
-                {intern.bullets.map((b) => (
-                  <li>
-                    <strong class="font-semibold text-[var(--ink)]">{b.lead[locale]}</strong>
-                    <span>{b.detail[locale]}</span>
-                    {b.links && b.links.length > 0 && (
-                      <span class="ml-2 inline-flex flex-wrap gap-2 font-mono text-xs">
-                        {b.links.map((lk) => (
-                          <a
-                            href={lk.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="text-[var(--accent)] hover:underline"
-                          >
-                            [{lk.label[locale]} ↗]
-                          </a>
-                        ))}
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
+              {intern.bullets && intern.bullets.length > 0 && (
+                <ul class="list-disc pl-5 space-y-2 text-[0.96rem] text-[var(--ink-secondary)] leading-[1.75]">
+                  {intern.bullets.map((b) => (
+                    <li>
+                      <strong class="font-semibold text-[var(--ink)]">{b.lead[locale]}</strong>
+                      <span>{b.detail[locale]}</span>
+                      {b.links && b.links.length > 0 && (
+                        <span class="ml-2 inline-flex flex-wrap gap-2 font-mono text-xs">
+                          {b.links.map((lk) => (
+                            <a
+                              href={lk.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              class="text-[var(--accent)] hover:underline"
+                            >
+                              [{lk.label[locale]} ↗]
+                            </a>
+                          ))}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           ))}
         </div>
