@@ -786,31 +786,37 @@ export default function ObservatoryDashboard({
 
                 {/* Stacked Proportion Bar */}
                 <div className="h-2 w-full rounded-full overflow-hidden flex bg-[var(--surface-dark)]">
-                  {snapshot.repoLanguageBreakdown.slice(0, 6).map((item) => (
-                    <div
-                      key={item.language}
-                      style={{
-                        width: `${Math.max(2, item.share * 100)}%`,
-                        backgroundColor: LANG_COLORS[item.language] ?? '#7a8b81',
-                      }}
-                      title={`${item.language}: ${(item.share * 100).toFixed(1)}%`}
-                    />
-                  ))}
+                  {snapshot.repoLanguageBreakdown.slice(0, 6).map((item) => {
+                    const pct = item.share <= 1 ? item.share * 100 : item.share;
+                    return (
+                      <div
+                        key={item.language}
+                        style={{
+                          width: `${Math.max(2, pct)}%`,
+                          backgroundColor: LANG_COLORS[item.language] ?? '#7a8b81',
+                        }}
+                        title={`${item.language}: ${pct.toFixed(1)}%`}
+                      />
+                    );
+                  })}
                 </div>
 
                 <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 font-mono text-[0.72rem] tabular-nums">
-                  {snapshot.repoLanguageBreakdown.slice(0, 6).map((item) => (
-                    <div key={item.language} className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-[var(--ink-secondary)] truncate">
-                        <span
-                          className="w-2 h-2 rounded-full shrink-0"
-                          style={{ backgroundColor: LANG_COLORS[item.language] ?? '#7a8b81' }}
-                        />
-                        {item.language}
-                      </span>
-                      <span className="text-[var(--muted)]">{(item.share * 100).toFixed(1)}%</span>
-                    </div>
-                  ))}
+                  {snapshot.repoLanguageBreakdown.slice(0, 6).map((item) => {
+                    const pct = item.share <= 1 ? item.share * 100 : item.share;
+                    return (
+                      <div key={item.language} className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-[var(--ink-secondary)] truncate">
+                          <span
+                            className="w-2 h-2 rounded-full shrink-0"
+                            style={{ backgroundColor: LANG_COLORS[item.language] ?? '#7a8b81' }}
+                          />
+                          {item.language}
+                        </span>
+                        <span className="text-[var(--muted)]">{pct.toFixed(1)}%</span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 

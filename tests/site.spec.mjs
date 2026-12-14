@@ -197,21 +197,39 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
     await expect(page.locator('pre code')).toContainText('@incollection{wang2026reward');
   });
 
-  test('Open Source Observatory merged inside Projects renders verified PR stats, charts, filters & redirect', async ({
+  test('Open Source 3D Constellation renders interactive sculptures, PR foldouts, and collapsible Observatory drawer', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
+
+    // 1. Direct visit to /projects/ renders 3D constellation stage and interactive org -> project -> PR hierarchy
+    await page.goto('/projects/', { waitUntil: 'networkidle' });
+    await expect(page.locator('#constellation-stage')).toBeVisible();
+    await expect(page.locator('#constellation-stage canvas')).toHaveCount(1);
+
+    // Click Datawhale label -> enters theater focus -> reveals start-mllm -> unfolds PR flip-cards
+    await page.getByRole('button', { name: 'Datawhale', exact: true }).click();
+    await expect(page.getByRole('button', { name: /Start-MLLM/i })).toBeVisible();
+    await page.getByRole('button', { name: /Start-MLLM/i }).click();
+    await expect(page.locator('.constellation-flip-card').first()).toBeVisible();
+
+    // Esc steps back cleanly
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.constellation-flip-card')).toHaveCount(0);
+
+    // 2. /open-source/ redirects to /projects/#open-source and auto-opens Observatory drawer with fixed language share
     await page.goto('/open-source/', { waitUntil: 'networkidle' });
     await expect(page).toHaveURL(/\/projects\/#open-source$/);
-
-    await expect(page.locator('#selected-works')).toBeVisible();
-    await expect(page.locator('#open-source-signals')).toBeVisible();
-    await expect(page.locator('#contribution-explorer')).toBeVisible();
 
     const explorer = page.locator('#contribution-explorer');
     await expect(explorer.getByText('BUPT-GAMMA/GammaGL').first()).toBeVisible();
     await expect(explorer.getByText('stepfun-ai/Step-Code').first()).toBeVisible();
     await expect(explorer.getByText(/共同作者/).first()).toBeVisible();
+
+    // Verify language share is NOT multiplied by 100 twice (e.g. 76.5%, never 7653%)
+    const drawerText = await page.locator('[role="dialog"]').innerText();
+    expect(drawerText).toContain('76.5%');
+    expect(drawerText).not.toContain('7653');
 
     await page.getByRole('tab', { name: '代码增删 (+/-)' }).click();
     await expect(page.getByText('已合并公开 PR 代码增删行数趋势')).toBeVisible();
