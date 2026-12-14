@@ -1,0 +1,253 @@
+import * as THREE from 'three';
+import type { ConstellationOrg } from '../constellationData';
+import { lerpColorOKLab, ORG_PARTICLE_PALETTES } from './orgColorProfiles';
+import { createSeededRandom } from './surfaceSampler';
+import type { ParticleQuality } from './types';
+
+export interface ParticleFlowSystemHandle {
+  group: THREE.Group;
+  particleCount: number;
+  update: (ctx: {
+    elapsed: number;
+    pixelRatio: number;
+    viewportHeight: number;
+    cameraFovDeg: number;
+    reducedMotion: boolean;
+    hoveredOrgId: string | null;
+    selectedOrgId: string | null;
+    theaterProgress: number;
+  }) => void;
+  dispose: () => void;
+}
+
+const FLOW_PAIRS: Array<[string, string]> = [
+  ['datawhalechina', 'stepfun-ai'],
+  ['datawhalechina', 'BUPT-GAMMA'],
+  ['datawhalechina', 'tensorlayer'],
+  ['datawhalechina', 'ZXJC'],
+  ['ZXJC', 'stepfun-ai'],
+  ['ZXJC', 'TsinghuaC3I'],
+  ['BUPT-GAMMA', 'tensorlayer'],
+  ['BUPT-GAMMA', 'TsinghuaC3I'],
+];
+
+/**
+ * Full Inter-Organization OKLab Gradient Particle Flow Network (Single Draw Call).
+ * Each connection path streams particles bidirectionally between Org A and Org B:
+ * - Color transitions smoothly in perceptually uniform OKLab space from Brand A -> Brand B.
+ * - Particles contract and merge smoothly as they enter each organization's aura.
+ * - Calm at rest, energized on hover/focus.
+ */
+export function createParticleFlowSystem(
+  orgs: ConstellationOrg[],
+  quality: ParticleQuality
+): ParticleFlowSystemHandle {
+  const orgMap = new Map<string, ConstellationOrg>();
+  orgs.forEach((o) => orgMap.set(o.id, o));
+
+  const rand = createSeededRandom(20260501);
+  const perPair = quality === 'high' ? 185 : quality === 'medium' ? 130 : 85;
+  const maxStreams = FLOW_PAIRS.length;
+
+  const p0Arr: number[] = [];
+  const p1Arr: number[] = [];
+  const p2Arr: number[] = [];
+  const colAArr: number[] = [];
+  const colMidArr: number[] = [];
+  const colBArr: number[] = [];
+  const phaseArr: number[] = [];
+  const speedArr: number[] = [];
+  const sizeArr: number[] = [];
+  const spreadArr: number[] = [];
+  const streamIdxArr: number[] = [];
+
+  const streamMeta: Array<{ aId: string; bId: string; boost: number }> = [];
+  const tmpMid = new THREE.Color();
+
+  FLOW_PAIRS.forEach(([aId, bId], sIdx) => {
+    const a = orgMap.get(aId);
+    const b = orgMap.get(bId);
+    if (!a || !b) return;
+
+    const palA = ORG_PARTICLE_PALETTES[aId];
+    const palB = ORG_PARTICLE_PALETTES[bId];
+    const hexA = palA?.flowHex ?? a.accentHex;
+    const hexB = palB?.flowHex ?? b.accentHex;
+
+    const cA = new THREE.Color(hexA);
+    const cB = new THREE.Color(hexB);
+    // Precompute exact OKLab perceptual midpoint so GPU quadratic Bezier color interpolation stays vivid & clean
+    lerpColorOKLab(hexA, hexB, 0.5, tmpMid);
+
+    const v0 = new THREE.Vector3(...a.position);
+    const v2 = new THREE.Vector3(...b.position);
+    const v1 = v0.clone().add(v2).multiplyScalar(0.5);
+    v1.z -= 0.72;
+    v1.y += sIdx % 2 === 0 ? 0.46 : -0.38;
+
+    const idx = streamMeta.length;
+    streamMeta.push({ aId, bId, boost: 0 });
+
+    for (let i = 0; i < perPair; i++) {
+      p0Arr.push(v0.x, v0.y, v0.z);
+      p1Arr.push(v1.x, v1.y, v1.z);
+      p2Arr.push(v2.x, v2.y, v2.z);
+
+      colAArr.push(cA.r, cA.g, cA.b);
+      colMidArr.push(tmpMid.r, tmpMid.g, tmpMid.b);
+      colBArr.push(cB.r, cB.g, cB.b);
+
+      phaseArr.push(rand());
+      // Bidirectional flow with varied gentle particle speeds
+      const dir = i % 3 === 0 ? -1 : 1;
+      speedArr.push(dir * (0.045 + rand() * 0.055));
+      sizeArr.push(0.022 + rand() * 0.026);
+      // Organic transverse tube scatter
+      spreadArr.push((rand() - 0.5) * 0.19, (rand() - 0.5) * 0.19, (rand() - 0.5) * 0.14);
+      streamIdxArr.push(idx);
+    }
+  });
+
+  const count = phaseArr.length;
+  const geo = new THREE.BufferGeometry();
+  // Position attribute required by Three.js (actual position computed on GPU from quadratic Bezier)
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p0Arr), 3));
+  geo.setAttribute('aP1', new THREE.BufferAttribute(new Float32Array(p1Arr), 3));
+  geo.setAttribute('aP2', new THREE.BufferAttribute(new Float32Array(p2Arr), 3));
+  geo.setAttribute('aColA', new THREE.BufferAttribute(new Float32Array(colAArr), 3));
+  geo.setAttribute('aColMid', new THREE.BufferAttribute(new Float32Array(colMidArr), 3));
+  geo.setAttribute('aColB', new THREE.BufferAttribute(new Float32Array(colBArr), 3));
+  geo.setAttribute('aPhase', new THREE.BufferAttribute(new Float32Array(phaseArr), 1));
+  geo.setAttribute('aSpeed', new THREE.BufferAttribute(new Float32Array(speedArr), 1));
+  geo.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(sizeArr), 1));
+  geo.setAttribute('aSpread', new THREE.BufferAttribute(new Float32Array(spreadArr), 3));
+  geo.setAttribute('aStreamIdx', new THREE.BufferAttribute(new Float32Array(streamIdxArr), 1));
+
+  const streamBoosts = new Float32Array(maxStreams);
+
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uScaleFactor: { value: 600 },
+      uReducedMotion: { value: 0 },
+      uGlobalFade: { value: 1 },
+      uStreamBoost: { value: streamBoosts },
+    },
+    vertexShader: /* glsl */ `
+      attribute vec3 aP1;
+      attribute vec3 aP2;
+      attribute vec3 aColA;
+      attribute vec3 aColMid;
+      attribute vec3 aColB;
+      attribute float aPhase;
+      attribute float aSpeed;
+      attribute float aSize;
+      attribute vec3 aSpread;
+      attribute float aStreamIdx;
+
+      uniform float uTime;
+      uniform float uScaleFactor;
+      uniform float uReducedMotion;
+      uniform float uGlobalFade;
+      uniform float uStreamBoost[${maxStreams}];
+
+      varying vec3 vColor;
+      varying float vAlpha;
+
+      void main() {
+        int sIdx = int(aStreamIdx + 0.5);
+        float boost = uStreamBoost[sIdx];
+
+        float spd = aSpeed * (1.0 + boost * 1.15) * (1.0 - uReducedMotion);
+        float u = fract(aPhase + uTime * spd);
+        float invU = 1.0 - u;
+
+        // Quadratic Bezier point along organic 3D stream
+        vec3 curvePos = invU * invU * position + 2.0 * invU * u * aP1 + u * u * aP2;
+
+        // Taper transverse spread near both ends so particles merge cleanly into org halos
+        float midBell = sin(u * 3.14159265);
+        float wave = sin(uTime * 1.6 + aPhase * 25.0) * 0.035 * midBell * (1.0 - uReducedMotion);
+        vec3 pos = curvePos + aSpread * (0.28 + 0.85 * midBell) + vec3(0.0, wave, wave * 0.6);
+
+        // Smooth OKLab-backed 3-stop perceptual color gradient (A -> OKLab Midpoint -> B)
+        vec3 col = u < 0.5
+          ? mix(aColA, aColMid, u * 2.0)
+          : mix(aColMid, aColB, (u - 0.5) * 2.0);
+        vColor = col;
+
+        // Seamless fade-in / merge-out at both org endpoints
+        float endFade = smoothstep(0.02, 0.14, u) * smoothstep(0.98, 0.86, u);
+        float baseOp = mix(0.46, 0.92, boost);
+        vAlpha = endFade * baseOp * uGlobalFade;
+
+        vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+        gl_Position = projectionMatrix * mvPosition;
+
+        float dist = max(0.8, -mvPosition.z);
+        float pxSize = (aSize * (1.0 + boost * 0.32) * (0.75 + 0.35 * midBell) * uScaleFactor) / dist;
+        gl_PointSize = clamp(pxSize, 1.6, 22.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      varying vec3 vColor;
+      varying float vAlpha;
+
+      void main() {
+        vec2 uv = gl_PointCoord * 2.0 - 1.0;
+        float r2 = dot(uv, uv);
+        if (r2 > 1.0) discard;
+
+        float core = exp(-r2 * 4.0);
+        float soft = smoothstep(1.0, 0.1, r2);
+        vec3 col = mix(vColor * 1.06, vec3(0.96, 0.99, 1.0), core * 0.45);
+
+        gl_FragColor = vec4(col, soft * vAlpha);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+  });
+
+  const points = new THREE.Points(geo, mat);
+  points.name = 'InterOrgParticleFlowNetwork';
+  points.frustumCulled = false;
+  points.renderOrder = 1;
+
+  const group = new THREE.Group();
+  group.name = 'ParticleFlowSystemGroup';
+  group.add(points);
+
+  const update: ParticleFlowSystemHandle['update'] = (ctx) => {
+    const halfFovRad = THREE.MathUtils.degToRad(ctx.cameraFovDeg * 0.5);
+    const scaleFactor = (ctx.viewportHeight * ctx.pixelRatio) / (2 * Math.tan(halfFovRad));
+
+    for (let i = 0; i < streamMeta.length; i++) {
+      const m = streamMeta[i];
+      const isHovered = ctx.hoveredOrgId === m.aId || ctx.hoveredOrgId === m.bId;
+      const isSelected = ctx.selectedOrgId === m.aId || ctx.selectedOrgId === m.bId;
+      const target = isSelected ? 1.0 : isHovered ? 0.78 : 0.0;
+      m.boost += (target - m.boost) * 0.1;
+      streamBoosts[i] = m.boost;
+    }
+
+    mat.uniforms.uTime.value = ctx.elapsed;
+    mat.uniforms.uScaleFactor.value = scaleFactor;
+    mat.uniforms.uReducedMotion.value = ctx.reducedMotion ? 1.0 : 0.0;
+    // Keep streams subtly alive during focus transition so org-to-org energy stays connected
+    mat.uniforms.uGlobalFade.value = Math.max(0.14, 1.0 - ctx.theaterProgress * 0.82);
+  };
+
+  return {
+    group,
+    particleCount: count,
+    update,
+    dispose: () => {
+      geo.dispose();
+      mat.dispose();
+    },
+  };
+}

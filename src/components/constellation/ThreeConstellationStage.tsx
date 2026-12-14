@@ -6,9 +6,12 @@ import {
   DEFAULT_DATAWHALE_CONFIG,
   type DatawhaleQuality,
 } from './proceduralDatawhale';
+import { createLivingOrgParticles } from './particles/orgParticleBuilders';
+import { createParticleFlowSystem } from './particles/particleFlowSystem';
 import {
-  createDatawhaleParticleSculpture,
-} from './particles/datawhaleParticles';
+  createParticleProjectNode,
+  type ParticleProjectNodeHandle,
+} from './particles/particleProjectNodes';
 import type { ParticleSculptureHandle, ParticleSculptureStats } from './particles/types';
 import {
   createProceduralOrgSculpture,
@@ -24,6 +27,8 @@ declare global {
       dpr: number;
       totalInitMs: number;
       totalSculptureTriangles: number;
+      totalUniverseParticles: number;
+      flowParticles: number;
       dwParticles: ParticleSculptureStats | null;
       sceneDrawCalls: number;
       sceneTriangles: number;
@@ -189,58 +194,6 @@ function buildFallbackOrgNode(org: ConstellationOrg): THREE.Group {
   return group;
 }
 
-function buildProjectSculpture(project: ConstellationProject): THREE.Group {
-  const group = new THREE.Group();
-  group.userData = { nodeKind: 'project', nodeId: project.id };
-
-  const col = new THREE.Color(project.colorHex);
-  const coreGeo = project.isLeadOrMaintainer
-    ? new THREE.IcosahedronGeometry(0.36, 0)
-    : new THREE.OctahedronGeometry(0.32, 0);
-
-  const coreMat = new THREE.MeshPhysicalMaterial({
-    color: col,
-    emissive: col,
-    emissiveIntensity: project.isLeadOrMaintainer ? 0.34 : 0.24,
-    roughness: 0.15,
-    metalness: 0.28,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.08,
-  });
-
-  const core = new THREE.Mesh(coreGeo, coreMat);
-  core.userData = { nodeKind: 'project', nodeId: project.id };
-  group.add(core);
-
-  // Outer crystal halo for Lead/Maintainer or multi-PR projects
-  const haloGeo = new THREE.TorusGeometry(
-    project.isLeadOrMaintainer ? 0.52 : 0.45,
-    project.isLeadOrMaintainer ? 0.032 : 0.02,
-    12,
-    40
-  );
-  const haloMat = new THREE.MeshPhysicalMaterial({
-    color: project.isLeadOrMaintainer ? '#fde68a' : '#e0f2fe',
-    emissive: col,
-    emissiveIntensity: 0.35,
-    roughness: 0.2,
-    metalness: 0.65,
-  });
-  const halo = new THREE.Mesh(haloGeo, haloMat);
-  halo.rotation.x = 0.65;
-  halo.userData = { nodeKind: 'project', nodeId: project.id };
-  group.add(halo);
-
-  const hit = new THREE.Mesh(
-    new THREE.SphereGeometry(0.62, 12, 12),
-    new THREE.MeshBasicMaterial({ visible: false })
-  );
-  hit.userData = { nodeKind: 'project', nodeId: project.id };
-  group.add(hit);
-
-  return group;
-}
-
 export default function ThreeConstellationStage({
   orgs,
   selectedOrgId,
@@ -370,27 +323,32 @@ export default function ThreeConstellationStage({
 
     let totalInitMs = 0;
     let totalSculptureTriangles = 0;
+    let totalUniverseParticles = 0;
     const proceduralHandles: ProceduralSculptureHandle[] = [];
-    let dwParticleHandle: ParticleSculptureHandle | null = null;
+    const orgParticleHandles = new Map<string, ParticleSculptureHandle>();
 
-    // Build All 6 Organization 3D Sculptures purely in Three.js (zero GLB network fetches)
-    // Datawhale defaults to the 3-layer Particle Sculpture (with ?dwMode=solid kept for comparison)
+    // Build All 6 Organization Living Particle Sculptures (with ?dwMode=solid kept for comparison)
     const orgMeshes = new Map<string, THREE.Group>();
     const orgMap = new Map<string, ConstellationOrg>();
     orgs.forEach((org, i) => {
       orgMap.set(org.id, org);
       const heroSpec = HERO_SCULPTURE_SPECS[org.id];
       let sculpture: THREE.Group;
-      if (org.id === 'datawhalechina' && heroSpec && dwMode === 'particle') {
-        const pHandle = createDatawhaleParticleSculpture({ quality });
-        dwParticleHandle = pHandle;
-        sculpture = buildProceduralOrgSlot(org, heroSpec, {
-          group: pHandle.group,
-          buildMs: pHandle.stats.buildMs,
-          triangles: 0,
-          dispose: pHandle.dispose,
-        });
-        totalInitMs += pHandle.stats.buildMs;
+      if (heroSpec && dwMode === 'particle') {
+        const pHandle = createLivingOrgParticles(org.id, quality);
+        if (pHandle) {
+          orgParticleHandles.set(org.id, pHandle);
+          sculpture = buildProceduralOrgSlot(org, heroSpec, {
+            group: pHandle.group,
+            buildMs: pHandle.stats.buildMs,
+            triangles: 0,
+            dispose: pHandle.dispose,
+          });
+          totalInitMs += pHandle.stats.buildMs;
+          totalUniverseParticles += pHandle.stats.totalCount;
+        } else {
+          sculpture = buildFallbackOrgNode(org);
+        }
       } else {
         const handle = heroSpec
           ? createProceduralOrgSculpture(org.id, quality, textureLoader)
@@ -413,78 +371,10 @@ export default function ThreeConstellationStage({
     });
     totalInitMs = Number(totalInitMs.toFixed(2));
 
-    // Curated Ambient Energy Filaments (ultra-fine, subtle glow, Datawhale filaments respond to hover proximity)
-    const ambientPairs: Array<[string, string]> = [
-      ['datawhalechina', 'stepfun-ai'],
-      ['datawhalechina', 'BUPT-GAMMA'],
-      ['ZXJC', 'stepfun-ai'],
-      ['ZXJC', 'TsinghuaC3I'],
-      ['BUPT-GAMMA', 'tensorlayer'],
-    ];
-    const ambientGroup = new THREE.Group();
-    const ambientFilaments: Array<{
-      coreMat: THREE.MeshBasicMaterial;
-      glowMat: THREE.MeshBasicMaterial | null;
-      bead: THREE.Mesh;
-      beadMat: THREE.MeshBasicMaterial;
-      curve: THREE.CatmullRomCurve3;
-      speed: number;
-      offset: number;
-      isDatawhale: boolean;
-    }> = [];
-
-    ambientPairs.forEach(([aId, bId], idx) => {
-      const a = orgMap.get(aId);
-      const b = orgMap.get(bId);
-      if (!a || !b) return;
-      const isDatawhale = aId === 'datawhalechina' || bId === 'datawhalechina';
-      const p1 = new THREE.Vector3(...a.position);
-      const p2 = new THREE.Vector3(...b.position);
-      const mid = p1.clone().add(p2).multiplyScalar(0.5);
-      mid.z -= isDatawhale ? 0.65 : 0.95;
-      mid.y += idx % 2 === 0 ? 0.42 : -0.34;
-
-      const curve = new THREE.CatmullRomCurve3([p1, mid, p2]);
-      const coreGeo = new THREE.TubeGeometry(curve, 40, isDatawhale ? 0.0065 : 0.0085, 8, false);
-      const coreMat = new THREE.MeshBasicMaterial({
-        color: isDatawhale ? themeThree.filaments.datawhaleCore : themeThree.filaments.defaultCore,
-        transparent: true,
-        opacity: isDatawhale ? 0.24 : 0.18,
-      });
-      ambientGroup.add(new THREE.Mesh(coreGeo, coreMat));
-
-      let glowMat: THREE.MeshBasicMaterial | null = null;
-      if (isDatawhale) {
-        const glowGeo = new THREE.TubeGeometry(curve, 36, 0.022, 8, false);
-        glowMat = new THREE.MeshBasicMaterial({
-          color: themeThree.filaments.datawhaleGlow,
-          transparent: true,
-          opacity: 0.08,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-        });
-        ambientGroup.add(new THREE.Mesh(glowGeo, glowMat));
-      }
-
-      const beadMat = new THREE.MeshBasicMaterial({
-        color: isDatawhale ? themeThree.filaments.datawhaleBead : themeThree.filaments.defaultBead,
-        transparent: true,
-        opacity: isDatawhale ? 0.85 : 0.65,
-      });
-      const bead = new THREE.Mesh(new THREE.SphereGeometry(isDatawhale ? 0.032 : 0.036, 10, 10), beadMat);
-      ambientGroup.add(bead);
-      ambientFilaments.push({
-        coreMat,
-        glowMat,
-        bead,
-        beadMat,
-        curve,
-        speed: isDatawhale ? 0.12 + idx * 0.025 : 0.1 + idx * 0.015,
-        offset: idx * 0.23,
-        isDatawhale,
-      });
-    });
-    scene.add(ambientGroup);
+    // Full Inter-Organization OKLab Perceptual-Gradient Particle Flow Network
+    const particleFlowSystem = createParticleFlowSystem(orgs, quality);
+    scene.add(particleFlowSystem.group);
+    totalUniverseParticles += particleFlowSystem.particleCount;
 
     // Subtle Coalescing / Floating Atmospheric Particles
     const particleCount = 130;
@@ -528,10 +418,19 @@ export default function ThreeConstellationStage({
     scene.add(projectGroup);
 
     let activeProjectOrgId: string | null = null;
-    const projectMeshes = new Map<string, { group: THREE.Group; targetPos: THREE.Vector3; project: ConstellationProject }>();
+    const projectMeshes = new Map<
+      string,
+      {
+        group: THREE.Group;
+        handle: ParticleProjectNodeHandle;
+        targetPos: THREE.Vector3;
+        project: ConstellationProject;
+      }
+    >();
     const projectBeams: Array<{ mesh: THREE.Mesh; curve: THREE.CatmullRomCurve3; pulse: THREE.Mesh; index: number }> = [];
 
     const clearProjectNodes = () => {
+      projectMeshes.forEach(({ handle }) => handle.dispose());
       while (projectGroup.children.length > 0) {
         const child = projectGroup.children[0];
         projectGroup.remove(child);
@@ -544,7 +443,8 @@ export default function ThreeConstellationStage({
       clearProjectNodes();
       const count = org.projects.length;
       org.projects.forEach((proj, idx) => {
-        const pGroup = buildProjectSculpture(proj);
+        const pHandle = createParticleProjectNode(proj, idx);
+        const pGroup = pHandle.group;
         pGroup.position.set(0, 0.2, 0.8);
         pGroup.scale.setScalar(0.01);
 
@@ -570,7 +470,7 @@ export default function ThreeConstellationStage({
 
         const targetPos = new THREE.Vector3(tx, ty, tz);
         projectGroup.add(pGroup);
-        projectMeshes.set(proj.id, { group: pGroup, targetPos, project: proj });
+        projectMeshes.set(proj.id, { group: pGroup, handle: pHandle, targetPos, project: proj });
 
         // Glowing Bezier Light Beam from org center to project
         const start = new THREE.Vector3(0, 0.2, 0.85);
@@ -578,7 +478,7 @@ export default function ThreeConstellationStage({
         mid.z += 0.55;
         mid.y += idx % 2 === 0 ? 0.35 : -0.35;
         const curve = new THREE.CatmullRomCurve3([start, mid, targetPos]);
-        const beamGeo = new THREE.TubeGeometry(curve, 32, 0.016, 8, false);
+        const beamGeo = new THREE.TubeGeometry(curve, 32, 0.014, 8, false);
         const beamMat = new THREE.MeshBasicMaterial({
           color: proj.colorHex,
           transparent: true,
@@ -588,7 +488,7 @@ export default function ThreeConstellationStage({
         projectGroup.add(beamMesh);
 
         const pulse = new THREE.Mesh(
-          new THREE.SphereGeometry(0.048, 10, 10),
+          new THREE.SphereGeometry(0.056, 10, 10),
           new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.0 })
         );
         projectGroup.add(pulse);
@@ -880,7 +780,12 @@ export default function ThreeConstellationStage({
     let prevFrameTime = startTime;
     let theaterProgress = 0; // 0 = bright overview, 1 = theater darkened
     let focusAge = 0;
-    let dwProximity = 0; // Smooth 0..1 mouse proximity field around Datawhale
+    let dwProximity = 0;
+    const orgBurstElapsed = new Map<string, number>();
+    const orgMouseProx = new Map<string, number>();
+    const mouseWorldVec = new THREE.Vector3();
+    const mouseLocalVec = new THREE.Vector3();
+    const mouseRayDir = new THREE.Vector3();
     const projVec = new THREE.Vector3();
     syncDatawhaleDomState();
 
@@ -898,18 +803,19 @@ export default function ThreeConstellationStage({
       const { selectedOrgId: selOrg, selectedProjectId: selProj, hoveredId: hovId, projectHasTreeLayout: treeLayout, reducedMotion: rm } =
         stateRef.current;
 
-      // Sync project meshes when selectedOrg changes
+      // Sync project meshes & trigger graceful org particle burst + reassembly when selectedOrg changes
       if (selOrg !== activeProjectOrgId) {
         activeProjectOrgId = selOrg;
         focusAge = 0;
         if (selOrg) {
+          orgBurstElapsed.set(selOrg, 0.001);
           const found = orgMap.get(selOrg);
           if (found) rebuildProjectNodes(found);
         } else {
           clearProjectNodes();
         }
       }
-      if (selOrg) focusAge += 0.016;
+      if (selOrg) focusAge += dt;
 
       // Smooth theater dimming choreography (keeps WebGL canvas transparent so CSS atmospheric field shines through)
       const targetTheater = selOrg ? 1 : 0;
@@ -973,29 +879,21 @@ export default function ThreeConstellationStage({
       pAttr.needsUpdate = true;
       particleMat.opacity = 0.46 - theaterProgress * 0.16;
 
-      // Ambient energy filaments (Datawhale filaments glow & pulse gently on mouse proximity)
-      ambientGroup.visible = theaterProgress < 0.92;
-      if (ambientGroup.visible) {
-        const visFade = 1 - theaterProgress;
-        ambientFilaments.forEach((f) => {
-          const boost = f.isDatawhale ? dwProximity : 0;
-          f.coreMat.opacity = visFade * (f.isDatawhale ? 0.2 + boost * 0.34 : 0.14);
-          if (f.glowMat) {
-            f.glowMat.opacity = visFade * (0.07 + boost * 0.18);
-          }
-          f.beadMat.opacity = visFade * (f.isDatawhale ? 0.78 + boost * 0.22 : 0.55);
-          if (!rm) {
-            const spd = f.speed * (1 + boost * 0.45);
-            const u = ((elapsed * spd + f.offset) % 1 + 1) % 1;
-            const pt = f.curve.getPointAt(u);
-            if (pt) f.bead.position.copy(pt);
-          }
-        });
-      }
-
       const projections = new Map<string, ProjectedNode>();
       const w = container.clientWidth;
       const h = container.clientHeight;
+
+      // Update OKLab Gradient Inter-Org Particle Flow Network
+      particleFlowSystem.update({
+        elapsed,
+        pixelRatio: dpr,
+        viewportHeight: h,
+        cameraFovDeg: camera.fov,
+        reducedMotion: rm,
+        hoveredOrgId: hovId && orgMap.has(hovId) ? hovId : null,
+        selectedOrgId: selOrg,
+        theaterProgress,
+      });
 
       // Update Organization Sculptures
       orgMeshes.forEach((group, id) => {
@@ -1062,7 +960,7 @@ export default function ThreeConstellationStage({
               const decay = Math.exp(-5.4 * dt);
               rotState.velYaw *= decay;
               rotState.velPitch *= decay;
-              if (Math.hypot(rotState.velYaw, rotState.velPitch) < 0.004) {
+              if (Math.hypot(rotState.velYaw, rotState.velPitch) < 0.015) {
                 rotState.velYaw = 0;
                 rotState.velPitch = 0;
               }
@@ -1132,9 +1030,9 @@ export default function ThreeConstellationStage({
         });
       });
 
-      // Update Project Sculptures & Sequential Glowing Beams
+      // Update Particle-Assembled Project Sculptures & Sequential Luminous Beams
       let pIdx = 0;
-      projectMeshes.forEach(({ group, targetPos }, id) => {
+      projectMeshes.forEach(({ group, handle, targetPos }, id) => {
         const isSelected = selProj === id;
         const isHovered = hovId === id;
 
@@ -1161,7 +1059,7 @@ export default function ThreeConstellationStage({
           tz += 0.3;
         }
 
-        const delayGate = Math.max(0, Math.min(1, (focusAge - pIdx * 0.07) * 3.2));
+        const delayGate = Math.max(0, Math.min(1, (focusAge - pIdx * 0.08) * 1.85));
         const speed = rm ? 0.35 : 0.1;
         group.position.x += (tx - group.position.x) * speed;
         group.position.y += (ty - group.position.y) * speed;
@@ -1173,6 +1071,17 @@ export default function ThreeConstellationStage({
           group.rotation.y += isSelected || isHovered ? 0.018 : 0.009;
           group.rotation.x = Math.sin(elapsed * 0.9 + pIdx) * 0.2;
         }
+
+        handle.update({
+          elapsed,
+          pixelRatio: dpr,
+          viewportHeight: h,
+          cameraFovDeg: camera.fov,
+          reducedMotion: rm,
+          assembleProgress: delayGate,
+          isHovered,
+          isSelected,
+        });
 
         projVec.copy(group.position);
         projVec.y -= Math.max(0.55, ns * 0.62);
@@ -1204,24 +1113,67 @@ export default function ThreeConstellationStage({
         }
       });
 
-      // Update Datawhale GPU particle shader uniforms (motion, perspective bead scaling, focus lift)
-      if (dwParticleHandle) {
-        dwParticleHandle.update({
+      // Update ALL 6 Organization Living Particle Sculptures (mouse attraction field + click burst & reassembly)
+      orgParticleHandles.forEach((pHandle, id) => {
+        const grp = orgMeshes.get(id);
+        let prox = 0;
+        mouseLocalVec.set(99, 99, 0);
+
+        if (grp && pointer.x < 50) {
+          projVec.copy(grp.position).project(camera);
+          const ndcDist = Math.hypot(pointer.x - projVec.x, pointer.y - projVec.y);
+          const rawProx = Math.max(0, 1 - ndcDist / 0.55);
+          const prevProx = orgMouseProx.get(id) ?? 0;
+          prox = prevProx + ((hovId === id ? 1 : rawProx) - prevProx) * 0.12;
+          orgMouseProx.set(id, prox);
+
+          // Project pointer ray onto the sculpture's world Z-plane and convert into its local space
+          mouseRayDir.set(pointer.x, pointer.y, 0.5).unproject(camera).sub(camera.position).normalize();
+          const tPlane = (grp.position.z - camera.position.z) / (mouseRayDir.z || -1);
+          mouseWorldVec.copy(camera.position).addScaledVector(mouseRayDir, tPlane);
+          pHandle.group.updateWorldMatrix(true, false);
+          mouseLocalVec.copy(mouseWorldVec);
+          pHandle.group.worldToLocal(mouseLocalVec);
+        } else {
+          const prevProx = orgMouseProx.get(id) ?? 0;
+          prox = prevProx * 0.88;
+          orgMouseProx.set(id, prox);
+        }
+
+        // Smooth organic burst -> reassembly curve on org activation (0..1.15s)
+        let burstAmt = 0;
+        const bAge = orgBurstElapsed.get(id);
+        if (bAge !== undefined) {
+          const nextAge = bAge + dt;
+          if (nextAge < 1.15) {
+            orgBurstElapsed.set(id, nextAge);
+            const normT = nextAge / 1.15;
+            burstAmt = Math.sin(normT * Math.PI) * Math.exp(-normT * 1.15) * 0.95;
+          } else {
+            orgBurstElapsed.delete(id);
+          }
+        }
+
+        pHandle.update({
           elapsed,
           dt,
           pixelRatio: dpr,
           viewportHeight: h,
           cameraFovDeg: camera.fov,
           reducedMotion: rm,
-          proximity: dwProximity,
-          isFocused: selOrg === 'datawhalechina',
-          isDragging: activeDragOrgId === 'datawhalechina',
+          proximity: prox,
+          isFocused: selOrg === id,
+          isDragging: activeDragOrgId === id,
+          mouseLocal: mouseLocalVec,
+          mouseActive: activeDragOrgId === id ? 0 : prox,
+          burstAmount: burstAmt,
         });
-      }
+      });
 
       callbacksRef.current.onProjectionsUpdate(projections);
       renderer.render(scene, camera);
 
+      const dwStats = orgParticleHandles.get('datawhalechina')?.stats ?? null;
       window.__CONSTELLATION_PERF__ = {
         allProcedural: true,
         dwMode,
@@ -1229,7 +1181,9 @@ export default function ThreeConstellationStage({
         dpr,
         totalInitMs,
         totalSculptureTriangles,
-        dwParticles: dwParticleHandle ? dwParticleHandle.stats : null,
+        totalUniverseParticles,
+        flowParticles: particleFlowSystem.particleCount,
+        dwParticles: dwStats,
         sceneDrawCalls: renderer.info.render.calls,
         sceneTriangles: renderer.info.render.triangles,
         geometries: renderer.info.memory.geometries,
@@ -1259,8 +1213,10 @@ export default function ThreeConstellationStage({
           else mat?.dispose();
         }
       });
+      clearProjectNodes();
       proceduralHandles.forEach((h) => h.dispose());
-      dwParticleHandle?.dispose();
+      orgParticleHandles.forEach((h) => h.dispose());
+      particleFlowSystem.dispose();
       envTex.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
