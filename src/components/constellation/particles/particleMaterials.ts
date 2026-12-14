@@ -18,26 +18,28 @@ const SHARED_GLSL_DYNAMICS = /* glsl */ `
     return vec3(nx, ny, nz) * 0.5;
   }
 
-  // Instant zero-lag burst -> brief expansion -> direct magnetic coalescence (NO slow ramp-up!)
+  // True C-infinity smooth Gamma-pulse burst -> continuous magnetic coalescence (ZERO stall, ZERO kink!)
   // Returns vec2(displacementFactor, glowIntensity)
   vec2 evalContinuousBurst(float actTime, float delay, float seed) {
     if (actTime < 0.0) return vec2(0.0, 0.0);
-    // Tiny micro-stagger (0..0.045s) so burst feels explosive on frame 1 yet organic, never sluggish
-    float localT = max(0.0, actTime - delay * 0.14);
-    if (localT <= 0.0001 || localT > 1.75) return vec2(0.0, 0.0);
+    // Subtle micro-stagger (0..0.032s) so burst erupts on frame 1 with fluid wave depth
+    float localT = max(0.0, actTime - delay * 0.09);
+    if (localT <= 0.0001 || localT > 1.85) return vec2(0.0, 0.0);
 
-    float speedVar = 0.90 + fract(seed * 9.17) * 0.24;
+    float speedVar = 0.90 + fract(seed * 9.17) * 0.22;
     float u = localT * speedVar;
 
-    // Frame-1 explosive outward velocity: shoots to peak ~1.35 within 0.18s, then sweeps into coalescence
-    float burstOut = (1.0 - exp(-u * 18.0)) * exp(-max(0.0, u - 0.16) * 2.95) * 1.45;
+    // C-infinity Gamma pulse: maximal initial velocity at u=0, smooth peak at tau=0.20s, fluid tail into coalescence
+    float tau = 0.20;
+    float r = u / tau;
+    float burstOut = r * exp(1.0 - r) * 1.48;
 
-    // Crisp magnetic snap-in overshoot as particles re-crystallize (u > 0.72s)
-    float settleT = max(0.0, u - 0.72);
-    float overshoot = -0.09 * exp(-4.2 * settleT) * sin(settleT * 9.2 + seed * 3.14159) * smoothstep(0.0, 0.16, settleT);
+    // Gentle magnetic snap-in overshoot as particles re-crystallize (u > 0.78s)
+    float settleT = max(0.0, u - 0.78);
+    float overshoot = -0.07 * exp(-4.0 * settleT) * sin(settleT * 8.5 + seed * 3.14159) * smoothstep(0.0, 0.18, settleT);
 
     float disp = burstOut + overshoot;
-    float glow = clamp(burstOut * 0.95, 0.0, 1.25);
+    float glow = clamp(burstOut * 0.92, 0.0, 1.25);
     return vec2(disp, glow);
   }
 `;

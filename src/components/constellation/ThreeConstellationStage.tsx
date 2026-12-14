@@ -19,7 +19,9 @@ import { createLivingOrgParticles } from './particles/orgParticleBuilders';
 import { createParticleFlowSystem } from './particles/particleFlowSystem';
 import {
   createParticleProjectNode,
+  createProjectParticleStream,
   type ParticleProjectNodeHandle,
+  type ProjectParticleStreamHandle,
 } from './particles/particleProjectNodes';
 import type { ParticleSculptureHandle, ParticleSculptureStats } from './particles/types';
 import {
@@ -430,42 +432,37 @@ export default function ThreeConstellationStage({
     const particles = new THREE.Points(particleGeo, particleMat);
     scene.add(particles);
 
-    // Dynamic Project Sculptures & Luminous Org -> Project Beams Container
+    // Pre-built Project Particle Sculptures & OKLab Org -> Project Particle Streams (ZERO click hitch!)
     const projectGroup = new THREE.Group();
     scene.add(projectGroup);
 
-    let activeProjectOrgId: string | null = null;
-    const projectMeshes = new Map<
-      string,
-      {
-        group: THREE.Group;
-        handle: ParticleProjectNodeHandle;
-        targetPos: THREE.Vector3;
-        project: ConstellationProject;
-      }
-    >();
-    const projectBeams: Array<{ mesh: THREE.Mesh; curve: THREE.CatmullRomCurve3; pulse: THREE.Mesh; index: number }> = [];
+    interface CachedProjectEntry {
+      id: string;
+      group: THREE.Group;
+      handle: ParticleProjectNodeHandle;
+      stream: ProjectParticleStreamHandle;
+      targetPos: THREE.Vector3;
+      project: ConstellationProject;
+      index: number;
+    }
 
-    const clearProjectNodes = () => {
-      projectMeshes.forEach(({ handle }) => handle.dispose());
-      while (projectGroup.children.length > 0) {
-        const child = projectGroup.children[0];
-        projectGroup.remove(child);
-      }
-      projectMeshes.clear();
-      projectBeams.length = 0;
-    };
+    interface OrgProjectPool {
+      container: THREE.Group;
+      entries: CachedProjectEntry[];
+    }
 
-    const rebuildProjectNodes = (org: ConstellationOrg) => {
-      clearProjectNodes();
+    const orgProjectPools = new Map<string, OrgProjectPool>();
+    orgs.forEach((org) => {
+      const container = new THREE.Group();
+      container.visible = false;
+      const entries: CachedProjectEntry[] = [];
       const count = org.projects.length;
-      org.projects.forEach((proj, idx) => {
-        const pHandle = createParticleProjectNode(proj, idx);
-        const pGroup = pHandle.group;
-        pGroup.position.set(0, 0.2, 0.8);
-        pGroup.scale.setScalar(0.01);
+      const streamStart = new THREE.Vector3(0, 0.2, 0.85);
 
-        // Artistic radial/arc placement around the focused org
+      org.projects.forEach((proj, idx) => {
+        const pHandle = createParticleProjectNode(proj, idx, org.accentHex);
+        const pGroup = pHandle.group;
+
         let tx = 0;
         let ty = 0;
         let tz = 1.1;
@@ -486,31 +483,75 @@ export default function ThreeConstellationStage({
         }
 
         const targetPos = new THREE.Vector3(tx, ty, tz);
-        projectGroup.add(pGroup);
-        projectMeshes.set(proj.id, { group: pGroup, handle: pHandle, targetPos, project: proj });
+        pGroup.position.copy(streamStart);
+        container.add(pGroup);
 
-        // Glowing Bezier Light Beam from org center to project
-        const start = new THREE.Vector3(0, 0.2, 0.85);
-        const mid = start.clone().lerp(targetPos, 0.5);
-        mid.z += 0.55;
-        mid.y += idx % 2 === 0 ? 0.35 : -0.35;
-        const curve = new THREE.CatmullRomCurve3([start, mid, targetPos]);
-        const beamGeo = new THREE.TubeGeometry(curve, 32, 0.014, 8, false);
-        const beamMat = new THREE.MeshBasicMaterial({
-          color: proj.colorHex,
-          transparent: true,
-          opacity: 0.0,
-        });
-        const beamMesh = new THREE.Mesh(beamGeo, beamMat);
-        projectGroup.add(beamMesh);
-
-        const pulse = new THREE.Mesh(
-          new THREE.SphereGeometry(0.056, 10, 10),
-          new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.0 })
+        const stream = createProjectParticleStream(
+          org.accentHex,
+          proj.colorHex,
+          streamStart,
+          targetPos,
+          idx
         );
-        projectGroup.add(pulse);
-        projectBeams.push({ mesh: beamMesh, curve, pulse, index: idx });
+        container.add(stream.points);
+
+        entries.push({
+          id: proj.id,
+          group: pGroup,
+          handle: pHandle,
+          stream,
+          targetPos,
+          project: proj,
+          index: idx,
+        });
       });
+
+      projectGroup.add(container);
+      orgProjectPools.set(org.id, { container, entries });
+    });
+
+    // Pre-compile all WebGL shaders (including hidden project pools) ONCE on init so clicks have 0ms compile stall!
+    orgProjectPools.forEach((pool) => {
+      pool.container.visible = true;
+    });
+    renderer.compile(scene, camera);
+    orgProjectPools.forEach((pool) => {
+      pool.container.visible = false;
+    });
+
+    let activeProjectOrgId: string | null = null;
+    let activeProjectEntries: CachedProjectEntry[] = [];
+
+    const hideAllProjectPools = () => {
+      orgProjectPools.forEach((pool) => {
+        pool.container.visible = false;
+      });
+      activeProjectEntries = [];
+    };
+
+    const activateOrgProjects = (orgId: string) => {
+      hideAllProjectPools();
+      const pool = orgProjectPools.get(orgId);
+      if (!pool) return;
+      const originGrp = orgMeshes.get(orgId);
+      const launchPos = originGrp ? originGrp.position : new THREE.Vector3(0, 0.2, 0.85);
+      pool.entries.forEach((entry) => {
+        entry.group.position.copy(launchPos);
+        entry.group.scale.setScalar(1.0);
+      });
+      pool.container.visible = true;
+      activeProjectEntries = pool.entries;
+    };
+
+    const disposeAllProjectPools = () => {
+      orgProjectPools.forEach((pool) => {
+        pool.entries.forEach((entry) => {
+          entry.handle.dispose();
+          entry.stream.dispose();
+        });
+      });
+      orgProjectPools.clear();
+      activeProjectEntries = [];
     };
 
     // Pointer / Raycasting & Datawhale Arcball Quaternion Drag state
@@ -524,7 +565,7 @@ export default function ThreeConstellationStage({
     const ROTATE_SENSITIVITY = 0.0085; // rad per px (~370px = 180deg full turn to back)
     const DRAG_THRESHOLD = 6; // px
     const MAX_INERTIA_SPEED = 7.2; // rad/s (restrained, never spins like a top)
-    const DBLCLICK_WINDOW_MS = 185;
+    const DBLCLICK_WINDOW_MS = 145;
 
     interface HeroRotState {
       velYaw: number;
@@ -584,7 +625,7 @@ export default function ThreeConstellationStage({
       raycaster.setFromCamera(pointer, camera);
       const targets: THREE.Object3D[] = [];
       if (stateRef.current.selectedOrgId) {
-        projectMeshes.forEach(({ group }) => targets.push(group));
+        activeProjectEntries.forEach(({ group }) => targets.push(group));
       }
       orgMeshes.forEach((group) => targets.push(group));
 
@@ -847,10 +888,9 @@ export default function ThreeConstellationStage({
         projectBurstElapsed.clear();
         if (selOrg) {
           orgBurstElapsed.set(selOrg, 0.001);
-          const found = orgMap.get(selOrg);
-          if (found) rebuildProjectNodes(found);
+          activateOrgProjects(selOrg);
         } else {
-          clearProjectNodes();
+          hideAllProjectPools();
         }
       }
       if (selProj !== activeSelectedProjectId) {
@@ -955,13 +995,16 @@ export default function ThreeConstellationStage({
 
         if (selOrg) {
           if (isSelected) {
-            // Instant burst IN PLACE on click (no sluggish pre-enlargement before bursting!):
-            // For the first 0.22s the sculpture explodes right where it is, then glides into focus as it re-coalesces.
-            const inInitialBurst = focusAge < 0.22;
-            tx = inInitialBurst ? org.position[0] : selProj ? (treeLayout ? -3.45 : -2.65) : 0;
-            ty = inInitialBurst ? org.position[1] : selProj ? 1.55 : 0.2 + (rm ? 0 : Math.sin(elapsed * 1.1) * 0.06);
-            tz = inInitialBurst ? org.position[2] : selProj ? 0.3 : 0.95;
-            tScale = inInitialBurst ? org.scale : selProj ? org.scale * 0.78 : org.scale * 1.06;
+            // Smooth continuous single-motion glide from frame 0 while bursting (zero 0.22s hard stall!)
+            const glideT = rm ? 1 : 1 - Math.pow(1 - Math.min(1, focusAge / 0.72), 3);
+            const destX = selProj ? (treeLayout ? -3.45 : -2.65) : 0;
+            const destY = selProj ? 1.55 : 0.2 + (rm ? 0 : Math.sin(elapsed * 1.1) * 0.06);
+            const destZ = selProj ? 0.3 : 0.95;
+            const destScale = selProj ? org.scale * 0.78 : org.scale * 1.06;
+            tx = org.position[0] + (destX - org.position[0]) * glideT;
+            ty = org.position[1] + (destY - org.position[1]) * glideT;
+            tz = org.position[2] + (destZ - org.position[2]) * glideT;
+            tScale = org.scale + (destScale - org.scale) * glideT;
           } else {
             // Unselected orgs shrink & recede into theater background (central ZXJC glides to upper-right backdrop so center stage stays clean)
             const isCentralHub = Math.hypot(org.position[0], org.position[1]) < 1.0;
@@ -1079,9 +1122,9 @@ export default function ThreeConstellationStage({
         });
       });
 
-      // Update Particle-Assembled Project Sculptures & Sequential Luminous Beams
-      let pIdx = 0;
-      projectMeshes.forEach(({ group, handle, targetPos }, id) => {
+      // Update Pre-Cached Particle-Assembled Project Sculptures & OKLab Project Particle Streams (0ms hitch!)
+      activeProjectEntries.forEach((entry) => {
+        const { id, group, handle, stream, targetPos, index: pIdx } = entry;
         const isSelected = selProj === id;
         const isHovered = hovId === id;
 
@@ -1092,43 +1135,44 @@ export default function ThreeConstellationStage({
 
         if (selProj) {
           if (isSelected) {
-            // Focal project moves to left-center for large tree PRs or center for radial PRs
             tx = treeLayout ? -2.35 : 0;
             ty = treeLayout ? -0.15 : 0.15;
             tz = 1.85;
-            tScale = 1.38;
+            tScale = 1.32;
           } else {
-            tx = targetPos.x * 1.15;
-            ty = targetPos.y * 1.15;
+            tx = targetPos.x * 1.12;
+            ty = targetPos.y * 1.12;
             tz = -1.6;
             tScale = 0.45;
           }
         } else if (isHovered) {
-          tScale = 1.22;
-          tz += 0.3;
+          tScale = 1.18;
+          tz += 0.28;
         }
 
-        const delayGate = Math.max(0, Math.min(1, (focusAge - pIdx * 0.08) * 1.85));
-        const speed = rm ? 0.35 : 0.1;
-        group.position.x += (tx - group.position.x) * speed;
-        group.position.y += (ty - group.position.y) * speed;
-        group.position.z += (tz - group.position.z) * speed;
-        const ns = group.scale.x + (tScale * delayGate - group.scale.x) * speed;
-        group.scale.setScalar(Math.max(0.001, ns));
+        // Smooth particle coalescence directly out of parent org burst (no pop-in scale jump!)
+        const assembleGate = rm ? 1 : Math.max(0, Math.min(1, (focusAge - 0.06 - pIdx * 0.055) / 0.62));
+        const posLerp = rm ? 0.38 : 1 - Math.exp(-dt * 6.8);
+        group.position.x += (tx - group.position.x) * posLerp;
+        group.position.y += (ty - group.position.y) * posLerp;
+        group.position.z += (tz - group.position.z) * posLerp;
+        const ns = group.scale.x + (tScale - group.scale.x) * posLerp;
+        group.scale.setScalar(Math.max(0.01, ns));
 
         if (!rm) {
-          group.rotation.y += isSelected || isHovered ? 0.018 : 0.009;
-          group.rotation.x = Math.sin(elapsed * 0.9 + pIdx) * 0.2;
+          group.rotation.y += (isSelected || isHovered ? 0.95 : 0.48) * dt;
+          group.rotation.x = Math.sin(elapsed * 0.85 + pIdx) * 0.18;
         }
 
-        // Instant project-orb burst -> PR card coalescence pulse when clicked
+        // Instant smooth project-orb burst -> PR card coalescence pulse when clicked
         let projBurst = 0;
         const pbAge = projectBurstElapsed.get(id);
         if (pbAge !== undefined) {
           const nextAge = pbAge + dt;
           if (nextAge < 1.05) {
             projectBurstElapsed.set(id, nextAge);
-            projBurst = (1 - Math.exp(-nextAge * 18)) * Math.exp(-Math.max(0, nextAge - 0.12) * 3.8);
+            const r = nextAge / 0.16;
+            projBurst = r * Math.exp(1 - r);
           } else {
             projectBurstElapsed.delete(id);
           }
@@ -1140,40 +1184,36 @@ export default function ThreeConstellationStage({
           viewportHeight: h,
           cameraFovDeg: camera.fov,
           reducedMotion: rm,
-          assembleProgress: delayGate,
+          assembleProgress: assembleGate,
           burstProgress: projBurst,
           isHovered,
           isSelected,
         });
 
+        // Unified OKLab gradient flowing particle stream (replaces solid TubeGeometry + white sphere)
+        const streamReveal = rm ? 1 : Math.max(0, Math.min(1, (focusAge - pIdx * 0.05) / 0.55));
+        stream.update({
+          elapsed,
+          pixelRatio: dpr,
+          viewportHeight: h,
+          cameraFovDeg: camera.fov,
+          reducedMotion: rm,
+          reveal: streamReveal,
+          dimFactor: selProj ? (isSelected ? 0.45 : 0.08) : 1.0,
+        });
+
         projVec.copy(group.position);
-        projVec.y -= Math.max(0.55, ns * 0.62);
+        projVec.y -= Math.max(0.58, ns * 0.65);
         projVec.project(camera);
         projections.set(id, {
           id,
           kind: 'project',
           x: (projVec.x * 0.5 + 0.5) * w,
           y: (-projVec.y * 0.5 + 0.5) * h,
-          visible: projVec.z < 1 && delayGate > 0.25,
+          visible: projVec.z < 1 && assembleGate > 0.22,
           dimmed: Boolean(selProj && !isSelected),
           focused: isSelected,
         });
-        pIdx++;
-      });
-
-      // Sequential beam ignition & traveling light pulses
-      projectBeams.forEach((b) => {
-        const beamMat = b.mesh.material as THREE.MeshBasicMaterial;
-        const pulseMat = b.pulse.material as THREE.MeshBasicMaterial;
-        const reveal = Math.max(0, Math.min(1, (focusAge - b.index * 0.08) * 2.5));
-        const targetOp = selProj ? 0.08 : 0.55 * reveal;
-        beamMat.opacity += (targetOp - beamMat.opacity) * 0.12;
-        pulseMat.opacity = selProj ? 0 : 0.92 * reveal;
-        if (!rm && pulseMat.opacity > 0.05) {
-          const u = ((elapsed * 0.42 + b.index * 0.19) % 1 + 1) % 1;
-          const pt = b.curve.getPointAt(u);
-          if (pt) b.pulse.position.copy(pt);
-        }
       });
 
       // Update ALL 6 Organization Living Particle Sculptures:
@@ -1330,7 +1370,7 @@ export default function ThreeConstellationStage({
           else mat?.dispose();
         }
       });
-      clearProjectNodes();
+      disposeAllProjectPools();
       proceduralHandles.forEach((h) => h.dispose());
       orgParticleHandles.forEach((h) => h.dispose());
       particleFlowSystem.dispose();
