@@ -18,26 +18,26 @@ const SHARED_GLSL_DYNAMICS = /* glsl */ `
     return vec3(nx, ny, nz) * 0.5;
   }
 
-  // Returns vec2(displacementFactor, glowIntensity) from continuous activationTime
+  // Instant zero-lag burst -> brief expansion -> direct magnetic coalescence (NO slow ramp-up!)
+  // Returns vec2(displacementFactor, glowIntensity)
   vec2 evalContinuousBurst(float actTime, float delay, float seed) {
     if (actTime < 0.0) return vec2(0.0, 0.0);
-    float localT = max(0.0, actTime - delay);
-    if (localT <= 0.0001 || localT > 2.8) return vec2(0.0, 0.0);
+    // Tiny micro-stagger (0..0.045s) so burst feels explosive on frame 1 yet organic, never sluggish
+    float localT = max(0.0, actTime - delay * 0.14);
+    if (localT <= 0.0001 || localT > 1.75) return vec2(0.0, 0.0);
 
-    // Individual natural timescale variation (0.86x .. 1.18x) so particles never move in lockstep
-    float speedVar = 0.86 + fract(seed * 9.17) * 0.32;
+    float speedVar = 0.90 + fract(seed * 9.17) * 0.24;
     float u = localT * speedVar;
 
-    // Smooth Gamma-like outward expansion peaking around u ~ 0.55s, then gliding back cleanly
-    float tau = u / 0.52;
-    float expand = pow(tau, 1.55) * exp(1.55 * (1.0 - tau));
+    // Frame-1 explosive outward velocity: shoots to peak ~1.35 within 0.18s, then sweeps into coalescence
+    float burstOut = (1.0 - exp(-u * 18.0)) * exp(-max(0.0, u - 0.16) * 2.95) * 1.45;
 
-    // Gentle magnetic settling overshoot as particle crystallizes back into target (u > 1.05s)
-    float settleT = max(0.0, u - 1.05);
-    float overshoot = -0.11 * exp(-3.1 * settleT) * sin(settleT * 7.8 + seed * 3.14159) * smoothstep(0.0, 0.22, settleT);
+    // Crisp magnetic snap-in overshoot as particles re-crystallize (u > 0.72s)
+    float settleT = max(0.0, u - 0.72);
+    float overshoot = -0.09 * exp(-4.2 * settleT) * sin(settleT * 9.2 + seed * 3.14159) * smoothstep(0.0, 0.16, settleT);
 
-    float disp = expand + overshoot;
-    float glow = clamp(expand * 1.05, 0.0, 1.1);
+    float disp = burstOut + overshoot;
+    float glow = clamp(burstOut * 0.95, 0.0, 1.25);
     return vec2(disp, glow);
   }
 `;
@@ -116,14 +116,17 @@ export function createBodyBeadMaterial(): THREE.ShaderMaterial {
         vec3 tangentialLag = cross(-uDragAngularVel, basePos) * (0.055 * aMobility * indLag * rm);
         vec3 dragCurl = curl * (min(angSpeed, 5.0) * 0.022 * aMobility * rm);
 
-        // 4. Continuous per-particle burst -> directional pull -> magnetic settling overshoot
+        // 4. Instant explosive click burst -> directional streaming -> magnetic coalescence
+        // Even protected core/feature beads participate cleanly in the instant burst (burstMob >= 0.78)
+        // so the ENTIRE sculpture explodes on click rather than leaving a static frozen center!
         vec2 burstRes = evalContinuousBurst(uActivationTime, aPhaseDelay, aSeed);
         float bDisp = burstRes.x * rm;
         float bGlow = burstRes.y * rm;
-        float streamWeight = smoothstep(0.58, 0.94, fract(aSeed * 11.3));
-        vec3 flowPull = uBurstFlowDir * (max(0.0, bDisp) * streamWeight * 0.72 * aMobility);
-        vec3 burstCurl = curl * (max(0.0, bDisp) * 0.18 * aMobility);
-        vec3 burstOffset = (aBurst * (1.15 * aMobility) * bDisp) + flowPull + burstCurl;
+        float burstMob = max(0.82, aMobility * 1.15);
+        float streamWeight = smoothstep(0.38, 0.88, fract(aSeed * 11.3));
+        vec3 flowPull = uBurstFlowDir * (max(0.0, bDisp) * streamWeight * 1.35);
+        vec3 burstCurl = curl * (max(0.0, bDisp) * 0.36 * burstMob);
+        vec3 burstOffset = (aBurst * (2.35 * burstMob) * bDisp) + flowPull + burstCurl;
 
         vec4 mvPosition = modelViewMatrix * vec4(basePos + drift + attract + tangentialLag + dragCurl + burstOffset, 1.0);
         gl_Position = projectionMatrix * mvPosition;

@@ -11,6 +11,7 @@ export interface ParticleProjectNodeHandle {
     cameraFovDeg: number;
     reducedMotion: boolean;
     assembleProgress: number; // 0 = dispersed at org origin, 1 = assembled project sculpture
+    burstProgress: number; // 0..1 instant burst when clicking project -> PR cards coalesce
     isHovered: boolean;
     isSelected: boolean;
   }) => void;
@@ -111,6 +112,7 @@ export function createParticleProjectNode(
       uScaleFactor: { value: 600 },
       uReducedMotion: { value: 0 },
       uAssemble: { value: 0 },
+      uBurst: { value: 0 },
       uHighlight: { value: 0 },
     },
     vertexShader: /* glsl */ `
@@ -123,14 +125,15 @@ export function createParticleProjectNode(
       uniform float uScaleFactor;
       uniform float uReducedMotion;
       uniform float uAssemble;
+      uniform float uBurst;
       uniform float uHighlight;
 
       varying vec3 vColor;
       varying float vAlpha;
 
       void main() {
-        // Staggered organic coalescence per particle
-        float delay = aSeed * 0.28;
+        // Staggered organic coalescence per particle from burst cloud -> project orb
+        float delay = aSeed * 0.24;
         float t = clamp((uAssemble - delay) / max(0.1, 1.0 - delay), 0.0, 1.0);
         float ease = 1.0 - pow(1.0 - t, 3.0);
 
@@ -140,18 +143,22 @@ export function createParticleProjectNode(
           sin(uTime * 1.4 + p1),
           cos(uTime * 1.2 + p1 * 1.3),
           sin(uTime * 1.1 + p1 * 0.7)
-        ) * ((1.0 - ease) * 0.32 + 0.012) * rm;
+        ) * ((1.0 - ease) * 0.42 + 0.014) * rm;
 
-        vec3 pos = mix(aStart, position, ease) + swirl;
+        // Instant burst toward PR card zone (+X right) when project is clicked
+        vec3 radial = normalize(position + vec3(0.001));
+        vec3 projBurst = (radial * (1.2 + fract(aSeed * 7.3) * 0.9) + vec3(1.6, (aSeed - 0.5) * 1.1, 0.3)) * (uBurst * rm);
+
+        vec3 pos = mix(aStart, position, ease) + swirl + projBurst;
         vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
         gl_Position = projectionMatrix * mvPosition;
 
         float dist = max(0.6, -mvPosition.z);
-        float pxSize = (aSize * (1.0 + uHighlight * 0.2) * uScaleFactor) / dist;
-        gl_PointSize = clamp(pxSize, 2.0, 32.0);
+        float pxSize = (aSize * (1.0 + uHighlight * 0.2 + uBurst * 0.28) * uScaleFactor) / dist;
+        gl_PointSize = clamp(pxSize, 2.0, 34.0);
 
         vColor = aColor;
-        vAlpha = smoothstep(0.0, 0.25, t);
+        vAlpha = smoothstep(0.0, 0.22, t);
       }
     `,
     fragmentShader: /* glsl */ `
@@ -200,6 +207,7 @@ export function createParticleProjectNode(
       mat.uniforms.uScaleFactor.value = scaleFactor;
       mat.uniforms.uReducedMotion.value = ctx.reducedMotion ? 1.0 : 0.0;
       mat.uniforms.uAssemble.value = ctx.assembleProgress;
+      mat.uniforms.uBurst.value = ctx.burstProgress;
       mat.uniforms.uHighlight.value = ctx.isSelected ? 1.0 : ctx.isHovered ? 0.65 : 0.0;
     },
     dispose: () => {

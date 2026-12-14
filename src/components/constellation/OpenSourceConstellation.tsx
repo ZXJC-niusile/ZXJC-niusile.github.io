@@ -107,12 +107,36 @@ export default function OpenSourceConstellation({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [drawerOpen, showGuide, selectedProjectId, selectedOrgId]);
 
-  const handleSelectOrg = useCallback((orgId: string) => {
-    setHasInteracted(true);
-    setSelectedOrgId(orgId);
-    setSelectedProjectId(null);
-    setHoveredId(null);
-    setHoveredKind(null);
+  const autoUnfoldTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleSelectOrg = useCallback(
+    (orgId: string) => {
+      if (autoUnfoldTimerRef.current) {
+        clearTimeout(autoUnfoldTimerRef.current);
+        autoUnfoldTimerRef.current = null;
+      }
+      setHasInteracted(true);
+      setSelectedOrgId(orgId);
+      setSelectedProjectId(null);
+      setHoveredId(null);
+      setHoveredKind(null);
+
+      // For single-project organizations, burst immediately then coalesce directly into all PR links
+      const targetOrg = orgs.find((o) => o.id === orgId);
+      if (targetOrg && targetOrg.projects.length === 1) {
+        const soleProjId = targetOrg.projects[0].id;
+        autoUnfoldTimerRef.current = setTimeout(() => {
+          setSelectedProjectId(soleProjId);
+        }, 320);
+      }
+    },
+    [orgs]
+  );
+
+  useEffect(() => {
+    return () => {
+      if (autoUnfoldTimerRef.current) clearTimeout(autoUnfoldTimerRef.current);
+    };
   }, []);
 
   const handleSelectProject = useCallback((projectId: string) => {

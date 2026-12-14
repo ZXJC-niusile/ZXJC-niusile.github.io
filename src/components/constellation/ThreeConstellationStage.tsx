@@ -507,7 +507,7 @@ export default function ThreeConstellationStage({
     const ROTATE_SENSITIVITY = 0.0085; // rad per px (~370px = 180deg full turn to back)
     const DRAG_THRESHOLD = 6; // px
     const MAX_INERTIA_SPEED = 7.2; // rad/s (restrained, never spins like a top)
-    const DBLCLICK_WINDOW_MS = 280;
+    const DBLCLICK_WINDOW_MS = 185;
 
     interface HeroRotState {
       velYaw: number;
@@ -780,6 +780,8 @@ export default function ThreeConstellationStage({
     let prevFrameTime = startTime;
     let theaterProgress = 0; // 0 = bright overview, 1 = theater darkened
     let focusAge = 0;
+    let activeSelectedProjectId: string | null = null;
+    const projectBurstElapsed = new Map<string, number>();
     let dwProximity = 0;
     const orgBurstElapsed = new Map<string, number>();
     interface OrgPhysicsState {
@@ -813,16 +815,24 @@ export default function ThreeConstellationStage({
       const { selectedOrgId: selOrg, selectedProjectId: selProj, hoveredId: hovId, projectHasTreeLayout: treeLayout, reducedMotion: rm } =
         stateRef.current;
 
-      // Sync project meshes & trigger graceful org particle burst + reassembly when selectedOrg changes
+      // Sync project meshes & trigger instant zero-lag org burst when selectedOrg changes
       if (selOrg !== activeProjectOrgId) {
         activeProjectOrgId = selOrg;
         focusAge = 0;
+        activeSelectedProjectId = null;
+        projectBurstElapsed.clear();
         if (selOrg) {
           orgBurstElapsed.set(selOrg, 0.001);
           const found = orgMap.get(selOrg);
           if (found) rebuildProjectNodes(found);
         } else {
           clearProjectNodes();
+        }
+      }
+      if (selProj !== activeSelectedProjectId) {
+        activeSelectedProjectId = selProj;
+        if (selProj) {
+          projectBurstElapsed.set(selProj, 0.001);
         }
       }
       if (selOrg) focusAge += dt;
@@ -919,11 +929,13 @@ export default function ThreeConstellationStage({
 
         if (selOrg) {
           if (isSelected) {
-            // Move selected org to stage center (or slightly left when project tree is open)
-            tx = selProj ? (treeLayout ? -3.45 : -2.65) : 0;
-            ty = selProj ? 1.55 : 0.2 + (rm ? 0 : Math.sin(elapsed * 1.1) * 0.06);
-            tz = selProj ? 0.3 : 0.95;
-            tScale = selProj ? org.scale * 0.78 : org.scale * 1.15;
+            // Instant burst IN PLACE on click (no sluggish pre-enlargement before bursting!):
+            // For the first 0.22s the sculpture explodes right where it is, then glides into focus as it re-coalesces.
+            const inInitialBurst = focusAge < 0.22;
+            tx = inInitialBurst ? org.position[0] : selProj ? (treeLayout ? -3.45 : -2.65) : 0;
+            ty = inInitialBurst ? org.position[1] : selProj ? 1.55 : 0.2 + (rm ? 0 : Math.sin(elapsed * 1.1) * 0.06);
+            tz = inInitialBurst ? org.position[2] : selProj ? 0.3 : 0.95;
+            tScale = inInitialBurst ? org.scale : selProj ? org.scale * 0.78 : org.scale * 1.06;
           } else {
             // Unselected orgs shrink & recede into theater background
             tx = org.position[0] * 1.28;
@@ -1082,6 +1094,19 @@ export default function ThreeConstellationStage({
           group.rotation.x = Math.sin(elapsed * 0.9 + pIdx) * 0.2;
         }
 
+        // Instant project-orb burst -> PR card coalescence pulse when clicked
+        let projBurst = 0;
+        const pbAge = projectBurstElapsed.get(id);
+        if (pbAge !== undefined) {
+          const nextAge = pbAge + dt;
+          if (nextAge < 1.05) {
+            projectBurstElapsed.set(id, nextAge);
+            projBurst = (1 - Math.exp(-nextAge * 18)) * Math.exp(-Math.max(0, nextAge - 0.12) * 3.8);
+          } else {
+            projectBurstElapsed.delete(id);
+          }
+        }
+
         handle.update({
           elapsed,
           pixelRatio: dpr,
@@ -1089,6 +1114,7 @@ export default function ThreeConstellationStage({
           cameraFovDeg: camera.fov,
           reducedMotion: rm,
           assembleProgress: delayGate,
+          burstProgress: projBurst,
           isHovered,
           isSelected,
         });
@@ -1194,12 +1220,12 @@ export default function ThreeConstellationStage({
         phys.dragAngVel.x += phys.dragAngAccel.x * dt;
         phys.dragAngVel.y += phys.dragAngAccel.y * dt;
 
-        // Continuous monotonic activation time passed directly to GPU C-infinity per-particle dynamics (0..3.1s)
+        // Continuous monotonic activation time passed directly to GPU instant-burst dynamics (0..1.85s)
         let activationTime = -1;
         const bAge = orgBurstElapsed.get(id);
         if (bAge !== undefined) {
           const nextAge = bAge + dt;
-          if (nextAge < 3.1) {
+          if (nextAge < 1.85) {
             orgBurstElapsed.set(id, nextAge);
             activationTime = nextAge;
           } else {
