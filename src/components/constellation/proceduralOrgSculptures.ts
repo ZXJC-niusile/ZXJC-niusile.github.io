@@ -107,25 +107,25 @@ export function createProceduralStepFun(
   const cStep = CONSTELLATION_THEME.sculptures.stepfun;
   const matObsidian = new THREE.MeshPhysicalMaterial({
     color: cStep.obsidian,
-    metalness: 0.1,
-    roughness: 0.14,
-    clearcoat: 0.9,
-    clearcoatRoughness: 0.05,
-    envMapIntensity: 1.05,
+    metalness: 0.08,
+    roughness: 0.28,
+    clearcoat: 0.35,
+    clearcoatRoughness: 0.26,
+    envMapIntensity: 0.65,
   });
   const matTitanium = new THREE.MeshStandardMaterial({
     color: cStep.warmTitanium,
-    metalness: 0.9,
-    roughness: 0.2,
-    envMapIntensity: 1.3,
+    metalness: 0.68,
+    roughness: 0.32,
+    envMapIntensity: 0.82,
   });
   const matPorcelain = new THREE.MeshPhysicalMaterial({
     color: cStep.porcelain,
-    metalness: 0.04,
-    roughness: 0.16,
-    clearcoat: 0.85,
-    clearcoatRoughness: 0.06,
-    envMapIntensity: 0.95,
+    metalness: 0.02,
+    roughness: 0.32,
+    clearcoat: 0.25,
+    clearcoatRoughness: 0.28,
+    envMapIntensity: 0.55,
   });
   mats.push(matObsidian, matTitanium, matPorcelain);
 
@@ -196,17 +196,17 @@ export function createProceduralZXJC(
   const cZxjc = CONSTELLATION_THEME.sculptures.zxjc;
   const matJade = new THREE.MeshPhysicalMaterial({
     color: cZxjc.jadeResin,
-    metalness: 0.06,
-    roughness: 0.14,
-    clearcoat: 0.88,
-    clearcoatRoughness: 0.05,
-    envMapIntensity: 1.0,
+    metalness: 0.04,
+    roughness: 0.32,
+    clearcoat: 0.3,
+    clearcoatRoughness: 0.28,
+    envMapIntensity: 0.58,
   });
   const matGold = new THREE.MeshStandardMaterial({
     color: cZxjc.champagneGold,
-    metalness: 0.9,
-    roughness: 0.18,
-    envMapIntensity: 1.3,
+    metalness: 0.58,
+    roughness: 0.36,
+    envMapIntensity: 0.78,
   });
 
   const avatarTex = textureLoader.load('/img/avatar.jpg');
@@ -215,27 +215,27 @@ export function createProceduralZXJC(
 
   const matAvatar = new THREE.MeshPhysicalMaterial({
     map: avatarTex,
-    roughness: 0.18,
+    roughness: 0.36,
     metalness: 0.0,
-    clearcoat: 0.85,
-    clearcoatRoughness: 0.06,
-    envMapIntensity: 0.85,
+    clearcoat: 0.22,
+    clearcoatRoughness: 0.32,
+    envMapIntensity: 0.42,
   });
   mats.push(matJade, matGold, matAvatar);
 
-  // Pine-jade beveled medallion housing
-  const housingGeo = makeBeveledDiscGeometry(0.94, 0.16, 0.072, 0.072, curveSegs, bevelSegs);
+  // Clean slim ceramic housing (keeps original avatar center stage without loud double-border clutter)
+  const housingGeo = makeBeveledDiscGeometry(0.91, 0.15, 0.062, 0.058, curveSegs, bevelSegs);
   geos.push(housingGeo);
   group.add(new THREE.Mesh(housingGeo, matJade));
 
-  // Brushed champagne-gold front bezel & equator trim
-  const frontBezelGeo = new THREE.TorusGeometry(0.83, 0.042, 16, curveSegs);
+  // Subtle hairline front bezel & equator trim
+  const frontBezelGeo = new THREE.TorusGeometry(0.835, 0.018, 14, curveSegs);
   geos.push(frontBezelGeo);
   const frontBezel = new THREE.Mesh(frontBezelGeo, matGold);
-  frontBezel.position.z = 0.145;
+  frontBezel.position.z = 0.14;
   group.add(frontBezel);
 
-  const eqGeo = new THREE.TorusGeometry(0.945, 0.022, 12, curveSegs);
+  const eqGeo = new THREE.TorusGeometry(0.912, 0.013, 12, curveSegs);
   geos.push(eqGeo);
   group.add(new THREE.Mesh(eqGeo, matGold));
 
@@ -330,28 +330,25 @@ export function createProceduralTensorLayer(
   const cTl = CONSTELLATION_THEME.sculptures.tensorlayer;
   const matTeal = new THREE.MeshPhysicalMaterial({
     color: cTl.tealResin,
-    metalness: 0.05,
-    roughness: 0.13,
-    clearcoat: 0.88,
-    clearcoatRoughness: 0.05,
-    envMapIntensity: 1.05,
+    metalness: 0.04,
+    roughness: 0.28,
+    clearcoat: 0.34,
+    clearcoatRoughness: 0.26,
+    envMapIntensity: 0.62,
   });
   const matAqua = new THREE.MeshPhysicalMaterial({
     color: cTl.aquaGlass,
-    metalness: 0.04,
-    roughness: 0.1,
-    clearcoat: 0.9,
-    clearcoatRoughness: 0.04,
-    transparent: true,
-    opacity: 0.88,
-    ior: 1.48,
-    envMapIntensity: 1.15,
+    metalness: 0.03,
+    roughness: 0.24,
+    clearcoat: 0.38,
+    clearcoatRoughness: 0.22,
+    envMapIntensity: 0.68,
   });
   const matSilver = new THREE.MeshStandardMaterial({
     color: cTl.brushedSilver,
-    metalness: 0.88,
-    roughness: 0.2,
-    envMapIntensity: 1.3,
+    metalness: 0.66,
+    roughness: 0.32,
+    envMapIntensity: 0.82,
   });
   mats.push(matTeal, matAqua, matSilver);
 
@@ -417,47 +414,44 @@ export function createProceduralBuptGamma(
   const cGamma = CONSTELLATION_THEME.sculptures.buptGamma;
   const matIndigo = new THREE.MeshPhysicalMaterial({
     color: cGamma.indigoNode,
-    metalness: 0.1,
-    roughness: 0.14,
-    clearcoat: 0.9,
-    clearcoatRoughness: 0.05,
-    envMapIntensity: 1.05,
+    metalness: 0.06,
+    roughness: 0.28,
+    clearcoat: 0.36,
+    clearcoatRoughness: 0.26,
+    envMapIntensity: 0.65,
   });
   const matObsidian = new THREE.MeshPhysicalMaterial({
     color: cGamma.obsidianNode,
-    metalness: 0.22,
-    roughness: 0.16,
-    clearcoat: 0.9,
-    clearcoatRoughness: 0.05,
-    envMapIntensity: 1.05,
+    metalness: 0.12,
+    roughness: 0.3,
+    clearcoat: 0.34,
+    clearcoatRoughness: 0.26,
+    envMapIntensity: 0.65,
   });
   const matCyan = new THREE.MeshPhysicalMaterial({
     color: cGamma.cyanNode,
-    metalness: 0.06,
-    roughness: 0.1,
-    clearcoat: 0.9,
-    clearcoatRoughness: 0.04,
-    transparent: true,
-    opacity: 0.88,
-    ior: 1.48,
-    envMapIntensity: 1.2,
+    metalness: 0.04,
+    roughness: 0.26,
+    clearcoat: 0.38,
+    clearcoatRoughness: 0.24,
+    envMapIntensity: 0.68,
   });
   const matCore = new THREE.MeshPhysicalMaterial({
     color: cGamma.coreGlass,
-    metalness: 0.04,
-    roughness: 0.12,
-    clearcoat: 0.88,
-    clearcoatRoughness: 0.04,
+    metalness: 0.03,
+    roughness: 0.22,
+    clearcoat: 0.35,
+    clearcoatRoughness: 0.24,
     transparent: true,
-    opacity: 0.72,
-    ior: 1.48,
-    envMapIntensity: 1.15,
+    opacity: 0.66,
+    ior: 1.46,
+    envMapIntensity: 0.7,
   });
   const matEdge = new THREE.MeshStandardMaterial({
     color: cGamma.platinumEdge,
-    metalness: 0.88,
-    roughness: 0.18,
-    envMapIntensity: 1.3,
+    metalness: 0.66,
+    roughness: 0.32,
+    envMapIntensity: 0.82,
   });
   mats.push(matIndigo, matObsidian, matCyan, matCore, matEdge);
 
@@ -552,25 +546,25 @@ export function createProceduralTsinghuaC3I(
   const cC3i = CONSTELLATION_THEME.sculptures.tsinghuaC3I;
   const matPurple = new THREE.MeshPhysicalMaterial({
     color: cC3i.royalPurple,
-    metalness: 0.06,
-    roughness: 0.13,
-    clearcoat: 0.88,
-    clearcoatRoughness: 0.05,
-    envMapIntensity: 1.0,
+    metalness: 0.05,
+    roughness: 0.28,
+    clearcoat: 0.35,
+    clearcoatRoughness: 0.26,
+    envMapIntensity: 0.62,
   });
   const matAmethyst = new THREE.MeshPhysicalMaterial({
     color: cC3i.amethyst,
     metalness: 0.04,
-    roughness: 0.11,
-    clearcoat: 0.9,
-    clearcoatRoughness: 0.04,
-    envMapIntensity: 1.05,
+    roughness: 0.26,
+    clearcoat: 0.36,
+    clearcoatRoughness: 0.25,
+    envMapIntensity: 0.65,
   });
   const matGold = new THREE.MeshStandardMaterial({
     color: cC3i.imperialGold,
-    metalness: 0.9,
-    roughness: 0.18,
-    envMapIntensity: 1.32,
+    metalness: 0.62,
+    roughness: 0.34,
+    envMapIntensity: 0.82,
   });
   mats.push(matPurple, matAmethyst, matGold);
 
@@ -613,8 +607,8 @@ export function createProceduralTsinghuaC3I(
   spine.position.set(spineX - 0.16, 0, 0.03);
   group.add(spine);
 
-  // 3 Imperial-gold horizontal bars (shared geometry!)
-  const barGeo = makeBeveledBoxGeometry(0.43, 0.09, 0.47, 0.018, 3);
+  // 3 Slim muted-gold horizontal bars (shared geometry!)
+  const barGeo = makeBeveledBoxGeometry(0.41, 0.064, 0.44, 0.014, 3);
   geos.push(barGeo);
   for (const by of [0.68, 0.48, 0.28]) {
     const bar = new THREE.Mesh(barGeo, matGold);
@@ -622,28 +616,28 @@ export function createProceduralTsinghuaC3I(
     group.add(bar);
   }
 
-  // Inner imperial-gold trim arc
+  // Slim inner antique-gold trim arc
   const trimShape = new THREE.Shape();
   for (let i = 0; i <= arcSegs; i++) {
     const ang = Math.PI * 0.5 - (Math.PI * i) / arcSegs;
-    const x = spineX + 0.14 + (rIn + 0.01) * Math.cos(ang);
-    const y = (rIn + 0.01) * Math.sin(ang);
+    const x = spineX + 0.14 + (rIn + 0.008) * Math.cos(ang);
+    const y = (rIn + 0.008) * Math.sin(ang);
     if (i === 0) trimShape.moveTo(x, y);
     else trimShape.lineTo(x, y);
   }
   for (let i = 0; i <= arcSegs; i++) {
     const ang = -Math.PI * 0.5 + (Math.PI * i) / arcSegs;
-    trimShape.lineTo(spineX + 0.14 + (rIn - 0.055) * Math.cos(ang), (rIn - 0.055) * Math.sin(ang));
+    trimShape.lineTo(spineX + 0.14 + (rIn - 0.032) * Math.cos(ang), (rIn - 0.032) * Math.sin(ang));
   }
   trimShape.closePath();
   const trimGeo = new THREE.ExtrudeGeometry(trimShape, {
-    depth: 0.4,
+    depth: 0.36,
     bevelEnabled: true,
-    bevelThickness: 0.018,
-    bevelSize: 0.018,
+    bevelThickness: 0.014,
+    bevelSize: 0.014,
     bevelSegments: 3,
   });
-  trimGeo.translate(0, 0, -0.2);
+  trimGeo.translate(0, 0, -0.18);
   trimGeo.computeVertexNormals();
   geos.push(trimGeo);
   group.add(new THREE.Mesh(trimGeo, matGold));

@@ -160,8 +160,8 @@ export default function OpenSourceConstellation({
       id="constellation-stage"
       className={`relative w-full transition-colors duration-700 ${
         isTheaterDark
-          ? 'bg-[#0E172A] text-white'
-          : 'bg-[#F5F9FF] text-[#23344D]'
+          ? 'bg-[#111827] text-white'
+          : 'bg-[#F7F6F2] text-[#243242]'
       }`}
     >
       {/* ====================================================================
@@ -252,7 +252,7 @@ export default function OpenSourceConstellation({
                       ? selectedOrgId === org.id
                         ? 'bg-white/16 border-white/35 text-white shadow-lg'
                         : 'bg-slate-900/40 border-white/10 text-slate-300'
-                      : 'bg-white/88 border-[#3478E5]/15 text-[#23344D] shadow-[0_4px_14px_rgba(35,52,77,0.08)] hover:bg-white hover:border-[#3478E5]/35'
+                      : 'bg-white/86 border-slate-900/10 text-[#243242] shadow-[0_3px_12px_rgba(36,50,66,0.07)] hover:bg-white hover:border-slate-900/20'
                   }`}
                 >
                   {org.displayName}

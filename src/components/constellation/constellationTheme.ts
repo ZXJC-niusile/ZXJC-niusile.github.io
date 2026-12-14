@@ -1,122 +1,110 @@
 /**
- * Unified Color, Material & Lighting System for the Projects 3D Open Source Constellation.
+ * Restrained Neutral Gallery & Authentic Brand Material System
+ * for the Projects 3D Open Source Constellation.
  *
- * Palette anchors:
- * - Stage Base:       #F5F9FF (bright, airy canvas)
- * - Spatial Cool:     #E5F1FF (depth tint & soft fog)
- * - Tech Blue:        #3478E5 (primary accent & Datawhale / GAMMA anchor)
- * - Teal Cyan:        #30B8B1 (secondary accent & TensorLayer / ZXJC anchor)
- * - Violet Purple:    #9374E8 (tertiary accent & TsinghuaC3I anchor)
- * - Warm Gold:        #FFC76A (sparing warm highlight for metallic trims & leads)
- * - Deep Ink:         #23344D (high-contrast typography & controls)
+ * Design principles:
+ * - Warm-neutral off-white backdrop (#F7F6F2 -> #F3F5F8) seamlessly bridging the cream top navbar.
+ * - Extremely subtle cool-mist / pale-aqua spatial depth (zero heavy blue/purple blotches).
+ * - Authentic brand colors unified by shared diffused studio reflections and satin-ceramic material precision.
+ * - No harsh white plastic hotspots or gaudy saturated metallic double-frames.
  */
 
 export const CONSTELLATION_THEME = {
-  // Core semantic tokens
   palette: {
-    stageBase: '#F5F9FF',
-    spatialCool: '#E5F1FF',
-    techBlue: '#3478E5',
-    tealCyan: '#30B8B1',
-    violetPurple: '#9374E8',
-    warmGold: '#FFC76A',
-    deepInk: '#23344D',
-    darkTheaterBase: '#0E172A',
-    darkTheaterDeep: '#162442',
+    stageBase: '#F7F6F2',
+    spatialCool: '#EFF3F8',
+    deepInk: '#243242',
+    darkTheaterBase: '#111827',
+    darkTheaterDeep: '#182235',
   },
 
-  // Stage CSS atmosphere backgrounds (light gallery vs focused dark theater)
   stageCss: {
     lightBackground: [
-      'radial-gradient(66% 58% at 22% 40%, rgba(52, 120, 229, 0.14) 0%, rgba(229, 241, 255, 0.45) 42%, rgba(245, 249, 255, 0) 76%)',
-      'radial-gradient(52% 48% at 80% 30%, rgba(48, 184, 177, 0.12) 0%, rgba(229, 241, 255, 0) 70%)',
-      'radial-gradient(48% 44% at 64% 80%, rgba(147, 116, 232, 0.11) 0%, rgba(229, 241, 255, 0) 72%)',
-      'radial-gradient(36% 32% at 50% 18%, rgba(255, 199, 106, 0.09) 0%, rgba(245, 249, 255, 0) 68%)',
-      'linear-gradient(180deg, #F5F9FF 0%, #EDF5FF 52%, #E5F1FF 100%)',
+      'radial-gradient(58% 50% at 24% 42%, rgba(214, 229, 244, 0.28) 0%, rgba(247, 246, 242, 0) 70%)',
+      'radial-gradient(48% 44% at 78% 36%, rgba(216, 236, 234, 0.22) 0%, rgba(247, 246, 242, 0) 68%)',
+      'linear-gradient(180deg, #F7F6F2 0%, #F5F6F7 56%, #F1F4F8 100%)',
     ].join(', '),
     darkBackground: [
-      'radial-gradient(54% 48% at 50% 48%, rgba(52, 120, 229, 0.22) 0%, rgba(22, 36, 66, 0.72) 52%, rgba(14, 23, 42, 0.96) 100%)',
-      'radial-gradient(42% 38% at 24% 26%, rgba(48, 184, 177, 0.10) 0%, rgba(14, 23, 42, 0) 70%)',
-      'radial-gradient(40% 36% at 78% 74%, rgba(147, 116, 232, 0.12) 0%, rgba(14, 23, 42, 0) 72%)',
-      'linear-gradient(180deg, #0E172A 0%, #13203A 55%, #0B1324 100%)',
+      'radial-gradient(52% 46% at 50% 48%, rgba(56, 98, 158, 0.18) 0%, rgba(24, 34, 53, 0.78) 54%, rgba(17, 24, 39, 0.98) 100%)',
+      'linear-gradient(180deg, #111827 0%, #151E30 58%, #0E1524 100%)',
     ].join(', '),
   },
 
-  // Three.js renderer, fog, studio PMREM environment & 3-point lighting
   three: {
-    toneMappingExposure: 1.02,
-    brightFogColor: '#E5F1FF',
-    darkFogColor: '#0E172A',
-    fogDensity: 0.014,
-    // Studio PMREM dome: deeper cool-slate midtone prevents milky Fresnel washout on glossy resin,
-    // while crisp focused softboxes carve jewel-like highlights
+    toneMappingExposure: 0.96,
+    brightFogColor: '#F3F5F8',
+    darkFogColor: '#111827',
+    fogDensity: 0.011,
+    // Broad, softly diffused gallery studio dome: eliminates harsh plastic specular blobs
     env: {
-      domeBackground: '#546E94',
-      topSoftbox: '#FFFFFF',
-      warmKeyRibbon: '#FFF4DC',
-      coolFillRibbon: '#9ED0FF',
-      backRimRibbon: '#E8F3FF',
-      floorBounce: '#263854',
+      domeBackground: '#C4CCD8',
+      topSoftbox: '#F8F9FB',
+      warmKeyRibbon: '#F7F3EA',
+      coolFillRibbon: '#DDE7F2',
+      backRimRibbon: '#E8EEF5',
+      floorBounce: '#8A96A6',
     },
     lights: {
-      hemiSky: '#F5F9FF',
-      hemiGround: '#5C7498',
-      hemiIntensity: 0.88,
-      keyColor: '#FFFBF2',
-      keyIntensity: 1.85,
-      fillColor: '#7DC3FA',
-      fillIntensity: 0.85,
-      rimColor: '#C5E0FF',
-      rimIntensity: 1.85,
-      datawhaleRimColor: '#76C2FF',
-      datawhaleRimIntensity: 1.65,
+      hemiSky: '#FAF9F6',
+      hemiGround: '#7C8899',
+      hemiIntensity: 1.05,
+      keyColor: '#FFFDF8',
+      keyIntensity: 1.35,
+      fillColor: '#C8DDF2',
+      fillIntensity: 0.55,
+      rimColor: '#DCE8F5',
+      rimIntensity: 1.1,
+      datawhaleRimColor: '#C5DCF5',
+      datawhaleRimIntensity: 0.45,
     },
     filaments: {
-      datawhaleCore: '#3478E5',
-      datawhaleGlow: '#6EB3FF',
-      defaultCore: '#9374E8',
-      datawhaleBead: '#E5F1FF',
-      defaultBead: '#FFFFFF',
+      datawhaleCore: '#7EA2CC',
+      datawhaleGlow: '#A5C4E8',
+      defaultCore: '#A3B1C4',
+      datawhaleBead: '#E6EFFA',
+      defaultBead: '#F3F6FA',
     },
-    particles: ['#3478E5', '#30B8B1', '#9374E8', '#FFC76A', '#64A2F5'],
+    particles: ['#8EA8C7', '#8DBAB6', '#A79EC7', '#C9B99B', '#9FB2C9'],
   },
 
-  // Harmonized PBR material colors for all 6 procedural organization sculptures
   sculptures: {
     datawhale: {
-      bodyColor: '#256BE0',
-      bodyEmissive: '#1646A8',
-      spoutColor: '#30B8B1',
-      spoutEmissive: '#1B8C8A',
-      pearlColor: '#F7FAFF',
-      chromeColor: '#DCE9FA',
+      // Authentic calm Datawhale brand blue from official datawhalechina.png
+      bodyColor: '#2569B4',
+      spoutColor: '#4A8FD6',
+      pearlColor: '#F8FAFC',
     },
     stepfun: {
-      obsidian: '#1D293D',
-      warmTitanium: '#EBC87A',
-      porcelain: '#F5F9FF',
+      // Deep navy-slate body + understated satin-titanium rim + clean porcelain blocks
+      obsidian: '#1C2940',
+      warmTitanium: '#B8C1CE',
+      porcelain: '#F4F6F9',
     },
     zxjc: {
-      jadeResin: '#26A69F',
-      champagneGold: '#F2C162',
+      // Restrained soft sage-slate ceramic housing + muted hairline champagne trim (keeps avatar center stage)
+      jadeResin: '#5B766E',
+      champagneGold: '#C7B89C',
       avatarEnamel: '#FFFFFF',
     },
     tensorlayer: {
-      tealResin: '#219F99',
-      aquaGlass: '#4FD0C9',
-      brushedSilver: '#DCE7F5',
+      // Refreshing clean brand teal (never washed-out white) + matte brushed silver
+      tealResin: '#238F8C',
+      aquaGlass: '#3AAEA9',
+      brushedSilver: '#CED7E2',
     },
     buptGamma: {
-      indigoNode: '#3478E5',
-      obsidianNode: '#23344D',
-      cyanNode: '#30B8B1',
-      coreGlass: '#7B69E6',
-      platinumEdge: '#D7E3F3',
+      // Unified cool-indigo & slate-blue molecular family (zero cluttered multi-color competition)
+      indigoNode: '#3B5EA3',
+      obsidianNode: '#2A3B54',
+      cyanNode: '#5A8EC9',
+      coreGlass: '#5C73BF',
+      platinumEdge: '#C7D1DE',
     },
     tsinghuaC3I: {
-      royalPurple: '#7855D6',
-      amethyst: '#9A7CF0',
-      imperialGold: '#F7C45E',
+      // Official Tsinghua purple hero + restrained, muted antique-gold accent
+      royalPurple: '#6A3F9E',
+      amethyst: '#825BB5',
+      imperialGold: '#C8A96E',
     },
   },
 } as const;

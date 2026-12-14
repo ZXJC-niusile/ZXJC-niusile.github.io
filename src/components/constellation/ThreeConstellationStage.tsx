@@ -72,15 +72,15 @@ function createStudioEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
     envScene.add(mesh);
   };
 
-  // Crisp, focused studio softbox ribbons (smaller footprint -> vivid saturated base colors + jewel highlights)
-  makeBox(envCfg.topSoftbox, [8.5, 3.6], [3.8, 9.2, 4.5], [Math.PI / 2.2, 0, -0.3]);
-  makeBox(envCfg.warmKeyRibbon, [5.2, 7.5], [11.2, 2.8, 4.2], [0, -Math.PI / 2.2, 0]);
-  makeBox(envCfg.coolFillRibbon, [6.2, 7.5], [-11.2, 1.8, 3.6], [0, Math.PI / 2.2, 0]);
-  makeBox(envCfg.backRimRibbon, [7.5, 2.4], [-2.0, 5.8, -9.8], [0.35, 0, 0]);
-  // Rich slate floor bounce for clean lower-belly volume separation
+  // Broad, softly diffused gallery studio softboxes (eliminates harsh plastic specular blobs)
+  makeBox(envCfg.topSoftbox, [11, 6], [2.5, 9.5, 4.5], [Math.PI / 2.2, 0, -0.25]);
+  makeBox(envCfg.warmKeyRibbon, [7, 9], [11.5, 3.0, 4.2], [0, -Math.PI / 2.2, 0]);
+  makeBox(envCfg.coolFillRibbon, [8, 9], [-11.5, 2.0, 3.6], [0, Math.PI / 2.2, 0]);
+  makeBox(envCfg.backRimRibbon, [9, 4], [-2.0, 5.5, -10.0], [0.35, 0, 0]);
+  // Soft neutral floor bounce
   makeBox(envCfg.floorBounce, [18, 18], [0, -9.5, 0], [-Math.PI / 2, 0, 0]);
 
-  const rt = pmrem.fromScene(envScene, 0.04);
+  const rt = pmrem.fromScene(envScene, 0.068);
   envScene.traverse((obj) => {
     if (obj instanceof THREE.Mesh) {
       obj.geometry.dispose();
@@ -91,8 +91,9 @@ function createStudioEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
   return rt.texture;
 }
 
+// Default front-facing angle with gentle 12-deg turn for immediate official Datawhale logo recognition
 const DEFAULT_DW_QUAT = new THREE.Quaternion().setFromEuler(
-  new THREE.Euler(-0.06, 0.31, 0, 'YXZ')
+  new THREE.Euler(-0.04, 0.21, 0, 'YXZ')
 );
 const AXIS_Y = new THREE.Vector3(0, 1, 0);
 const AXIS_X = new THREE.Vector3(1, 0, 0);
@@ -910,10 +911,10 @@ export default function ThreeConstellationStage({
       }
       dwProximity += (targetProx - dwProximity) * 0.08;
 
-      hemiLight.intensity = lCfg.hemiIntensity - theaterProgress * 0.48;
-      keyLight.intensity = lCfg.keyIntensity - theaterProgress * 0.35;
-      fillLight.intensity = lCfg.fillIntensity - theaterProgress * 0.25;
-      focusSpot.intensity = theaterProgress * 2.2;
+      hemiLight.intensity = lCfg.hemiIntensity - theaterProgress * 0.55;
+      keyLight.intensity = lCfg.keyIntensity - theaterProgress * 0.25;
+      fillLight.intensity = lCfg.fillIntensity - theaterProgress * 0.15;
+      focusSpot.intensity = theaterProgress * 1.9;
 
       // Datawhale dedicated rim spotlight tracks its world position & intensifies subtly on hover/focus
       if (dwGroup) {
@@ -923,7 +924,7 @@ export default function ThreeConstellationStage({
           dwGroup.position.z - 1.35
         );
         const isDwFocused = selOrg === 'datawhalechina';
-        const targetRim = isDwFocused ? 3.8 : lCfg.datawhaleRimIntensity + dwProximity * 1.4;
+        const targetRim = isDwFocused ? 2.4 : lCfg.datawhaleRimIntensity + dwProximity * 0.85;
         datawhaleRimLight.intensity += (targetRim - datawhaleRimLight.intensity) * 0.08;
       }
 
