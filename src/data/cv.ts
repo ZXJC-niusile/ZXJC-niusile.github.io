@@ -9,6 +9,7 @@ export interface ExperienceItem {
   id: string;
   org: BilingualText;
   orgUrl?: string;
+  logo?: string;
   role: BilingualText;
   period: string;
   location?: BilingualText;
@@ -42,7 +43,8 @@ export const RESEARCH_EXPERIENCES: ExperienceItem[] = [
   {
     id: 'bupt-gamma',
     org: { zh: '北京邮电大学 · GAMMA Lab', en: 'BUPT · GAMMA Lab' },
-    orgUrl: 'https://github.com/BUPT-GAMMA',
+    orgUrl: 'http://shichuan.org/',
+    logo: '/images/orgs/BUPT-GAMMA.png',
     role: {
       zh: '图学习算法实习生｜图数据挖掘与机器学习实验室',
       en: 'Graph Learning Algorithm Intern · Graph Data Mining & ML Lab',
@@ -71,6 +73,7 @@ export const RESEARCH_EXPERIENCES: ExperienceItem[] = [
       en: 'Beihang University · State Key Lab of VR Technology & Systems',
     },
     orgUrl: 'https://vrlab.buaa.edu.cn/',
+    logo: '/images/orgs/buaa-logo.svg',
     role: {
       zh: '科研实习生',
       en: 'Research Intern',
@@ -94,6 +97,7 @@ export const RESEARCH_EXPERIENCES: ExperienceItem[] = [
       en: 'ZJU Binjiang Institute · IFRC',
     },
     orgUrl: 'https://ifrc-zju.github.io/',
+    logo: '/images/orgs/zju-logo.svg',
     role: {
       zh: '远程研究合作',
       en: 'Remote Research Collaborator',

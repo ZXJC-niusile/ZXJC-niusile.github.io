@@ -125,90 +125,121 @@ const regionalHonors = HONORS_LIST.filter((h) => h.level === 'regional');
           <!-- Research Experiences -->
           <div class="space-y-8">
             {RESEARCH_EXPERIENCES.map((exp) => (
-              <div class="space-y-3">
-                <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1.5">
-                  <h3 class="text-xl font-semibold text-[var(--ink)]">
-                    {exp.orgUrl ? (
-                      <a
-                        href={exp.orgUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="hover:text-[var(--accent)] transition-colors"
-                      >
-                        {exp.org[locale]}
-                      </a>
-                    ) : (
-                      exp.org[locale]
-                    )}
-                  </h3>
-                  <span class="font-mono text-sm text-[var(--muted)] shrink-0">
-                    {exp.period}
-                    {exp.location ? ` · ${exp.location[locale]}` : ''}
-                  </span>
-                </div>
+              <div class="flex items-start gap-4 sm:gap-5">
+                {exp.logo && (
+                  exp.orgUrl ? (
+                    <a
+                      href={exp.orgUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={exp.org[locale]}
+                      class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-white border border-[var(--hairline)] p-1.5 flex items-center justify-center shrink-0 shadow-[0_1px_3px_rgba(0,0,0,0.04)] hover:border-[var(--accent)] transition-colors mt-0.5"
+                    >
+                      <img
+                        src={exp.logo}
+                        alt={exp.org[locale]}
+                        loading="lazy"
+                        class="w-full h-full object-contain"
+                      />
+                    </a>
+                  ) : (
+                    <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-white border border-[var(--hairline)] p-1.5 flex items-center justify-center shrink-0 shadow-[0_1px_3px_rgba(0,0,0,0.04)] mt-0.5">
+                      <img
+                        src={exp.logo}
+                        alt={exp.org[locale]}
+                        loading="lazy"
+                        class="w-full h-full object-contain"
+                      />
+                    </div>
+                  )
+                )}
 
-                <div class="flex flex-wrap items-baseline justify-between gap-2 text-sm text-[var(--muted)]">
-                  <span class="font-medium text-[var(--accent)]">{exp.role[locale]}</span>
-                  {exp.advisor && <span>{exp.advisor[locale]}</span>}
-                </div>
-
-                {exp.summary && exp.summary.length > 0 && (
-                  <p class="text-[0.96rem] text-[var(--ink-secondary)] leading-[1.75]">
-                    {exp.summary.map((seg) =>
-                      seg.url ? (
+                <div class="flex-1 min-w-0 space-y-2.5">
+                  <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1.5">
+                    <h3 class="text-xl font-semibold text-[var(--ink)]">
+                      {exp.orgUrl ? (
                         <a
-                          href={seg.url}
+                          href={exp.orgUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          class="font-medium text-[var(--ink)] underline decoration-[var(--accent)]/60 underline-offset-4 hover:text-[var(--accent)] transition-colors"
+                          class="hover:text-[var(--accent)] transition-colors inline-flex items-baseline gap-1.5"
                         >
-                          {seg.text[locale]}
+                          <span>{exp.org[locale]}</span>
+                          <span class="font-mono text-xs font-normal text-[var(--accent)]">↗</span>
                         </a>
                       ) : (
-                        <span>{seg.text[locale]}</span>
-                      )
-                    )}
-                    {exp.summaryLinks && exp.summaryLinks.length > 0 && (
-                      <span class="ml-2 inline-flex flex-wrap gap-2 font-mono text-xs">
-                        {exp.summaryLinks.map((lk) => (
+                        exp.org[locale]
+                      )}
+                    </h3>
+                    <span class="font-mono text-sm text-[var(--muted)] shrink-0">
+                      {exp.period}
+                      {exp.location ? ` · ${exp.location[locale]}` : ''}
+                    </span>
+                  </div>
+
+                  <div class="flex flex-wrap items-baseline justify-between gap-2 text-sm text-[var(--muted)]">
+                    <span class="font-medium text-[var(--accent)]">{exp.role[locale]}</span>
+                    {exp.advisor && <span>{exp.advisor[locale]}</span>}
+                  </div>
+
+                  {exp.summary && exp.summary.length > 0 && (
+                    <p class="text-[0.96rem] text-[var(--ink-secondary)] leading-[1.75]">
+                      {exp.summary.map((seg) =>
+                        seg.url ? (
                           <a
-                            href={lk.url}
+                            href={seg.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            class="text-[var(--accent)] hover:underline"
+                            class="font-medium text-[var(--ink)] underline decoration-[var(--accent)]/60 underline-offset-4 hover:text-[var(--accent)] transition-colors"
                           >
-                            [{lk.label[locale]} ↗]
+                            {seg.text[locale]}
                           </a>
-                        ))}
-                      </span>
-                    )}
-                  </p>
-                )}
+                        ) : (
+                          <span>{seg.text[locale]}</span>
+                        )
+                      )}
+                      {exp.summaryLinks && exp.summaryLinks.length > 0 && (
+                        <span class="ml-2 inline-flex flex-wrap gap-2 font-mono text-xs">
+                          {exp.summaryLinks.map((lk) => (
+                            <a
+                              href={lk.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              class="text-[var(--accent)] hover:underline"
+                            >
+                              [{lk.label[locale]} ↗]
+                            </a>
+                          ))}
+                        </span>
+                      )}
+                    </p>
+                  )}
 
-                {exp.bullets && exp.bullets.length > 0 && (
-                  <ul class="list-disc pl-5 space-y-2 text-[0.96rem] text-[var(--ink-secondary)] leading-[1.75]">
-                    {exp.bullets.map((b) => (
-                      <li>
-                        <strong class="font-semibold text-[var(--ink)]">{b.lead[locale]}</strong>
-                        <span>{b.detail[locale]}</span>
-                        {b.links && b.links.length > 0 && (
-                          <span class="ml-2 inline-flex flex-wrap gap-2 font-mono text-xs">
-                            {b.links.map((lk) => (
-                              <a
-                                href={lk.url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                class="text-[var(--accent)] hover:underline"
-                              >
-                                [{lk.label[locale]} ↗]
-                              </a>
-                            ))}
-                          </span>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                  {exp.bullets && exp.bullets.length > 0 && (
+                    <ul class="list-disc pl-5 space-y-2 text-[0.96rem] text-[var(--ink-secondary)] leading-[1.75]">
+                      {exp.bullets.map((b) => (
+                        <li>
+                          <strong class="font-semibold text-[var(--ink)]">{b.lead[locale]}</strong>
+                          <span>{b.detail[locale]}</span>
+                          {b.links && b.links.length > 0 && (
+                            <span class="ml-2 inline-flex flex-wrap gap-2 font-mono text-xs">
+                              {b.links.map((lk) => (
+                                <a
+                                  href={lk.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  class="text-[var(--accent)] hover:underline"
+                                >
+                                  [{lk.label[locale]} ↗]
+                                </a>
+                              ))}
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
               </div>
             ))}
           </div>
