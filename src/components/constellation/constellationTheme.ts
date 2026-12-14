@@ -1,108 +1,148 @@
 /**
- * Restrained Neutral Gallery & Authentic Brand Material System
- * for the Projects 3D Open Source Constellation.
+ * V2 Matte Neutral-Gray Spatial Gallery & Particle Universe Theme
  *
- * Design principles:
- * - Warm-neutral off-white backdrop (#F7F6F2 -> #F3F5F8) seamlessly bridging the cream top navbar.
- * - Extremely subtle cool-mist / pale-aqua spatial depth (zero heavy blue/purple blotches).
- * - Authentic brand colors unified by shared diffused studio reflections and satin-ceramic material precision.
- * - No harsh white plastic hotspots or gaudy saturated metallic double-frames.
+ * Includes 3 calibrated matte backdrop luminance presets (`light`, `mid`, `deep`)
+ * selectable via `?bg=light|mid|deep` for side-by-side visual evaluation so light
+ * particles, StepFun's white logo, and ZXJC's white avatar stand out with rich contrast.
  */
+
+export type BackdropTone = 'light' | 'mid' | 'deep';
+
+export const BACKDROP_PRESETS: Record<
+  BackdropTone,
+  {
+    label: string;
+    baseHex: string;
+    fogHex: string;
+    backgroundCss: string;
+  }
+> = {
+  // Preset 1: Soft Warm Gallery Matte (#F1EFEB / #E8E4DE / #E9EEF3)
+  light: {
+    label: 'Warm Matte Light',
+    baseHex: '#EAE7E1',
+    fogHex: '#E5E8EC',
+    backgroundCss: [
+      'radial-gradient(56% 52% at 50% 48%, rgba(246, 244, 240, 0.88) 0%, rgba(235, 232, 226, 0.35) 50%, rgba(220, 226, 233, 0) 82%)',
+      'radial-gradient(46% 42% at 22% 38%, rgba(214, 228, 243, 0.42) 0%, rgba(232, 236, 241, 0) 70%)',
+      'radial-gradient(42% 38% at 78% 58%, rgba(222, 218, 238, 0.28) 0%, rgba(232, 236, 241, 0) 72%)',
+      'radial-gradient(44% 40% at 38% 82%, rgba(208, 230, 229, 0.30) 0%, rgba(232, 236, 241, 0) 70%)',
+      'linear-gradient(168deg, #EFECE7 0%, #E7E5DF 48%, #DEE4EB 100%)',
+    ].join(', '),
+  },
+  // Preset 2: Balanced Mid-Tone Matte Mist (#DEDBD5 -> #CFD7E0) — strong contrast for white logos & ice-blue gems
+  mid: {
+    label: 'Balanced Matte Mist',
+    baseHex: '#D8D6D1',
+    fogHex: '#D2D8E0',
+    backgroundCss: [
+      'radial-gradient(54% 50% at 50% 48%, rgba(236, 234, 229, 0.78) 0%, rgba(216, 216, 214, 0.28) 52%, rgba(196, 205, 216, 0) 84%)',
+      'radial-gradient(46% 42% at 20% 36%, rgba(192, 213, 236, 0.45) 0%, rgba(210, 216, 224, 0) 70%)',
+      'radial-gradient(44% 38% at 80% 56%, rgba(204, 200, 228, 0.30) 0%, rgba(210, 216, 224, 0) 72%)',
+      'radial-gradient(44% 38% at 36% 84%, rgba(188, 218, 218, 0.32) 0%, rgba(210, 216, 224, 0) 70%)',
+      'linear-gradient(168deg, #E2DFD9 0%, #D7D9DC 50%, #C9D2DC 100%)',
+    ].join(', '),
+  },
+  // Preset 3: Deeper Slate-Warm Architectural Mist (#C9CED4 -> #B8C2CE) — gallery jewel-box contrast
+  deep: {
+    label: 'Architectural Slate Mist',
+    baseHex: '#C5CBD3',
+    fogHex: '#BFC7D1',
+    backgroundCss: [
+      'radial-gradient(52% 48% at 50% 48%, rgba(220, 221, 218, 0.65) 0%, rgba(194, 200, 208, 0.22) 54%, rgba(170, 180, 194, 0) 86%)',
+      'radial-gradient(46% 42% at 20% 36%, rgba(166, 194, 224, 0.44) 0%, rgba(186, 196, 208, 0) 70%)',
+      'radial-gradient(44% 38% at 80% 56%, rgba(184, 180, 214, 0.32) 0%, rgba(186, 196, 208, 0) 72%)',
+      'radial-gradient(44% 38% at 36% 84%, rgba(164, 202, 202, 0.32) 0%, rgba(186, 196, 208, 0) 70%)',
+      'linear-gradient(168deg, #D1CFCB 0%, #C2C8D0 50%, #B4BECA 100%)',
+    ].join(', '),
+  },
+};
+
+export const DEFAULT_BACKDROP_TONE: BackdropTone = 'mid';
 
 export const CONSTELLATION_THEME = {
   palette: {
-    stageBase: '#F7F6F2',
-    spatialCool: '#EFF3F8',
-    deepInk: '#243242',
-    darkTheaterBase: '#111827',
-    darkTheaterDeep: '#182235',
+    stageBase: BACKDROP_PRESETS[DEFAULT_BACKDROP_TONE].baseHex,
+    spatialCool: '#CFD7E0',
+    deepInk: '#1F2C3D',
+    darkTheaterBase: '#131C2D',
+    darkTheaterDeep: '#1A263D',
   },
 
   stageCss: {
-    lightBackground: [
-      'radial-gradient(58% 50% at 24% 42%, rgba(214, 229, 244, 0.28) 0%, rgba(247, 246, 242, 0) 70%)',
-      'radial-gradient(48% 44% at 78% 36%, rgba(216, 236, 234, 0.22) 0%, rgba(247, 246, 242, 0) 68%)',
-      'linear-gradient(180deg, #F7F6F2 0%, #F5F6F7 56%, #F1F4F8 100%)',
-    ].join(', '),
+    lightBackground: BACKDROP_PRESETS[DEFAULT_BACKDROP_TONE].backgroundCss,
     darkBackground: [
-      'radial-gradient(52% 46% at 50% 48%, rgba(56, 98, 158, 0.18) 0%, rgba(24, 34, 53, 0.78) 54%, rgba(17, 24, 39, 0.98) 100%)',
-      'linear-gradient(180deg, #111827 0%, #151E30 58%, #0E1524 100%)',
+      'radial-gradient(54% 48% at 50% 48%, rgba(56, 102, 168, 0.22) 0%, rgba(26, 38, 61, 0.80) 54%, rgba(19, 28, 45, 0.98) 100%)',
+      'linear-gradient(180deg, #131C2D 0%, #172236 58%, #101829 100%)',
     ].join(', '),
   },
 
   three: {
-    toneMappingExposure: 0.96,
-    brightFogColor: '#F3F5F8',
-    darkFogColor: '#111827',
-    fogDensity: 0.011,
-    // Broad, softly diffused gallery studio dome: eliminates harsh plastic specular blobs
+    toneMappingExposure: 0.98,
+    brightFogColor: BACKDROP_PRESETS[DEFAULT_BACKDROP_TONE].fogHex,
+    darkFogColor: '#131C2D',
+    fogDensity: 0.012,
     env: {
-      domeBackground: '#C4CCD8',
+      domeBackground: '#BCC5D2',
       topSoftbox: '#F8F9FB',
       warmKeyRibbon: '#F7F3EA',
       coolFillRibbon: '#DDE7F2',
       backRimRibbon: '#E8EEF5',
-      floorBounce: '#8A96A6',
+      floorBounce: '#828E9E',
     },
     lights: {
       hemiSky: '#FAF9F6',
-      hemiGround: '#7C8899',
+      hemiGround: '#758294',
       hemiIntensity: 1.05,
       keyColor: '#FFFDF8',
-      keyIntensity: 1.35,
+      keyIntensity: 1.38,
       fillColor: '#C8DDF2',
-      fillIntensity: 0.55,
+      fillIntensity: 0.58,
       rimColor: '#DCE8F5',
-      rimIntensity: 1.1,
+      rimIntensity: 1.15,
       datawhaleRimColor: '#C5DCF5',
-      datawhaleRimIntensity: 0.45,
+      datawhaleRimIntensity: 0.5,
     },
     filaments: {
       datawhaleCore: '#7EA2CC',
       datawhaleGlow: '#A5C4E8',
-      defaultCore: '#A3B1C4',
+      defaultCore: '#95A5BA',
       datawhaleBead: '#E6EFFA',
       defaultBead: '#F3F6FA',
     },
-    particles: ['#8EA8C7', '#8DBAB6', '#A79EC7', '#C9B99B', '#9FB2C9'],
+    particles: ['#6C8DB5', '#5DA6A0', '#8A80B8', '#BA9E6B', '#7C93B0'],
   },
 
   sculptures: {
     datawhale: {
-      // Authentic calm Datawhale brand blue from official datawhalechina.png
       bodyColor: '#2569B4',
       spoutColor: '#4A8FD6',
       pearlColor: '#F8FAFC',
     },
     datawhaleParticles: {
-      // Luminous, airy Datawhale brand-blue range (clear light-blue top, rich cobalt underside, never black)
-      bodyDeep: '#1E58A6',
-      bodyMid: '#2B72CE',
-      bodyLight: '#5CA6F0',
+      bodyDeep: '#1C62C9',
+      bodyMid: '#358CF5',
+      bodyLight: '#7FD0FF',
       spoutBase: '#2BA2CC',
-      spoutTip: '#5AC5E6',
+      spoutTip: '#64D4F2',
       pearl: '#FFFFFF',
     },
     stepfun: {
-      // Deep navy-slate body + understated satin-titanium rim + clean porcelain blocks
       obsidian: '#1C2940',
       warmTitanium: '#B8C1CE',
       porcelain: '#F4F6F9',
     },
     zxjc: {
-      // Restrained soft sage-slate ceramic housing + muted hairline champagne trim (keeps avatar center stage)
       jadeResin: '#5B766E',
       champagneGold: '#C7B89C',
       avatarEnamel: '#FFFFFF',
     },
     tensorlayer: {
-      // Refreshing clean brand teal (never washed-out white) + matte brushed silver
       tealResin: '#238F8C',
       aquaGlass: '#3AAEA9',
       brushedSilver: '#CED7E2',
     },
     buptGamma: {
-      // Unified cool-indigo & slate-blue molecular family (zero cluttered multi-color competition)
       indigoNode: '#3B5EA3',
       obsidianNode: '#2A3B54',
       cyanNode: '#5A8EC9',
@@ -110,7 +150,6 @@ export const CONSTELLATION_THEME = {
       platinumEdge: '#C7D1DE',
     },
     tsinghuaC3I: {
-      // Official Tsinghua purple hero + restrained, muted antique-gold accent
       royalPurple: '#6A3F9E',
       amethyst: '#825BB5',
       imperialGold: '#C8A96E',

@@ -684,49 +684,54 @@ export function createZXJCLivingParticles(quality: ParticleQuality): ParticleScu
   // Record index range of front & back avatar beads so we can color them live when /img/avatar.jpg loads!
   const avatarMappings: Array<{ recordIdx: number; u: number; v: number }> = [];
 
-  // 1. Ultra-crisp high-density circular avatar particle grid (front & back, strictly protected mobility)
-  const gridN = quality === 'high' ? 54 : quality === 'medium' ? 42 : 32;
+  // 1. Ultra-crisp golden-angle Vogel spiral avatar disc (front & back, zero orthogonal grid moire!)
+  const discSamplesPerSide = quality === 'high' ? 2450 : quality === 'medium' ? 1550 : 920;
   const rad = 0.785;
-  const step = (rad * 2) / (gridN - 1);
+  const goldenAngle = 2.3999632297286533;
+  const meanSpacing = (rad * 1.77) / Math.sqrt(discSamplesPerSide);
 
   for (const zSign of [1, -1] as const) {
-    for (let iy = 0; iy < gridN; iy++) {
-      for (let ix = 0; ix < gridN; ix++) {
-        const x = -rad + ix * step + (rand() - 0.5) * step * 0.08;
-        const y = -rad + iy * step + (rand() - 0.5) * step * 0.08;
-        const r = Math.hypot(x, y);
-        if (r > rad) continue;
+    for (let i = 0; i < discSamplesPerSide; i++) {
+      const frac = (i + 0.5) / discSamplesPerSide;
+      const baseR = rad * Math.sqrt(frac);
+      const baseAng = i * goldenAngle + (zSign < 0 ? 1.1 : 0);
+      const jx = (rand() - 0.5) * meanSpacing * 0.24;
+      const jy = (rand() - 0.5) * meanSpacing * 0.24;
+      const x = baseR * Math.cos(baseAng) + jx;
+      const y = baseR * Math.sin(baseAng) + jy;
+      const r = Math.hypot(x, y);
+      if (r > rad) continue;
 
-        const rNorm = r / rad;
-        const z = zSign * (0.11 + 0.055 * Math.cos(rNorm * Math.PI * 0.5));
-        const nx = (x / (rad + 1e-4)) * 0.22;
-        const ny = (y / (rad + 1e-4)) * 0.22;
-        const nz = zSign * 0.95;
-        const nLen = Math.hypot(nx, ny, nz);
-        const pos: [number, number, number] = [x, y, z];
-        const norm: [number, number, number] = [nx / nLen, ny / nLen, nz / nLen];
+      const rNorm = r / rad;
+      const z = zSign * (0.11 + 0.055 * Math.cos(rNorm * Math.PI * 0.5));
+      const nx = (x / (rad + 1e-4)) * 0.22;
+      const ny = (y / (rad + 1e-4)) * 0.22;
+      const nz = zSign * 0.95;
+      const nLen = Math.hypot(nx, ny, nz);
+      const pos: [number, number, number] = [x, y, z];
+      const norm: [number, number, number] = [nx / nLen, ny / nLen, nz / nLen];
 
-        const recIdx = bodyRecords.length;
-        // UV mapped identically to upright circular avatar
-        const u = zSign > 0 ? 0.5 + x / (rad * 2) : 0.5 - x / (rad * 2);
-        const v = 0.5 - y / (rad * 2);
-        avatarMappings.push({ recordIdx: recIdx, u, v });
+      const recIdx = bodyRecords.length;
+      // UV mapped identically to upright circular avatar
+      const u = zSign > 0 ? 0.5 + x / (rad * 2) : 0.5 - x / (rad * 2);
+      const v = 0.5 - y / (rad * 2);
+      avatarMappings.push({ recordIdx: recIdx, u, v });
 
-        bodyRecords.push({
-          origin: pos,
-          target: [pos[0], pos[1], pos[2]],
-          normal: norm,
-          burst: makeBurstVec(pos, norm, 0.22, rand),
-          color: [cPlaceholder.r, cPlaceholder.g, cPlaceholder.b],
-          size: quality === 'high' ? 0.028 : quality === 'medium' ? 0.035 : 0.044,
-          seed: rand(),
-          layer: 'body',
-          region: 'eye', // crisp enamel artwork shading
-          motionAmp: 0.002,
-          mobility: 0.07,
-          phaseDelay: 0.35,
-        });
-      }
+      const baseSize = quality === 'high' ? 0.0275 : quality === 'medium' ? 0.0345 : 0.0435;
+      bodyRecords.push({
+        origin: pos,
+        target: [pos[0], pos[1], pos[2]],
+        normal: norm,
+        burst: makeBurstVec(pos, norm, 0.22, rand),
+        color: [cPlaceholder.r, cPlaceholder.g, cPlaceholder.b],
+        size: baseSize * (0.94 + rand() * 0.14),
+        seed: rand(),
+        layer: 'body',
+        region: 'eye', // crisp enamel artwork shading
+        motionAmp: 0.002,
+        mobility: 0.07,
+        phaseDelay: 0.35,
+      });
     }
   }
 

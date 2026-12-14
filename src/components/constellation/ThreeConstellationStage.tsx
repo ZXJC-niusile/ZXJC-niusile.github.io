@@ -1,7 +1,16 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import type { ConstellationOrg, ConstellationProject } from './constellationData';
-import { CONSTELLATION_THEME } from './constellationTheme';
+import {
+  BACKDROP_PRESETS,
+  CONSTELLATION_THEME,
+  DEFAULT_BACKDROP_TONE,
+  type BackdropTone,
+} from './constellationTheme';
+import {
+  DEFAULT_PARTICLE_TUNING,
+  type ParticleTuningConfig,
+} from './particles/particleTuning';
 import {
   DEFAULT_DATAWHALE_CONFIG,
   type DatawhaleQuality,
@@ -55,6 +64,8 @@ interface ThreeConstellationStageProps {
   hoveredId: string | null;
   projectHasTreeLayout: boolean;
   reducedMotion: boolean;
+  backdropTone?: BackdropTone;
+  tuning?: ParticleTuningConfig;
   onSelectOrg: (orgId: string) => void;
   onSelectProject: (projectId: string) => void;
   onHoverChange: (id: string | null, kind: 'org' | 'project' | null) => void;
@@ -201,6 +212,8 @@ export default function ThreeConstellationStage({
   hoveredId,
   projectHasTreeLayout,
   reducedMotion,
+  backdropTone = DEFAULT_BACKDROP_TONE,
+  tuning = DEFAULT_PARTICLE_TUNING,
   onSelectOrg,
   onSelectProject,
   onHoverChange,
@@ -216,6 +229,8 @@ export default function ThreeConstellationStage({
     hoveredId,
     projectHasTreeLayout,
     reducedMotion,
+    backdropTone,
+    tuning,
   });
   stateRef.current = {
     selectedOrgId,
@@ -223,6 +238,8 @@ export default function ThreeConstellationStage({
     hoveredId,
     projectHasTreeLayout,
     reducedMotion,
+    backdropTone,
+    tuning,
   };
 
   const callbacksRef = useRef({
@@ -812,8 +829,15 @@ export default function ThreeConstellationStage({
       prevFrameTime = now;
       const elapsed = Math.max(0, (now - startTime) * 0.001);
       const entranceT = 0.86 + Math.min(1, elapsed / 0.75) * 0.14;
-      const { selectedOrgId: selOrg, selectedProjectId: selProj, hoveredId: hovId, projectHasTreeLayout: treeLayout, reducedMotion: rm } =
-        stateRef.current;
+      const {
+        selectedOrgId: selOrg,
+        selectedProjectId: selProj,
+        hoveredId: hovId,
+        projectHasTreeLayout: treeLayout,
+        reducedMotion: rm,
+        backdropTone: curBackdrop,
+        tuning: curTuning,
+      } = stateRef.current;
 
       // Sync project meshes & trigger instant zero-lag org burst when selectedOrg changes
       if (selOrg !== activeProjectOrgId) {
@@ -841,6 +865,7 @@ export default function ThreeConstellationStage({
       const targetTheater = selOrg ? 1 : 0;
       theaterProgress += (targetTheater - theaterProgress) * (rm ? 0.35 : 0.075);
 
+      brightFogColor.set(BACKDROP_PRESETS[curBackdrop].fogHex);
       const currentFogColor = brightFogColor.clone().lerp(darkFogColor, theaterProgress);
       if (scene.fog instanceof THREE.FogExp2) {
         scene.fog.color.copy(currentFogColor);
@@ -913,6 +938,7 @@ export default function ThreeConstellationStage({
         hoveredOrgId: hovId && orgMap.has(hovId) ? hovId : null,
         selectedOrgId: selOrg,
         theaterProgress,
+        visibilityScale: curTuning.flowVisibility,
       });
 
       // Update Organization Sculptures
@@ -937,9 +963,10 @@ export default function ThreeConstellationStage({
             tz = inInitialBurst ? org.position[2] : selProj ? 0.3 : 0.95;
             tScale = inInitialBurst ? org.scale : selProj ? org.scale * 0.78 : org.scale * 1.06;
           } else {
-            // Unselected orgs shrink & recede into theater background
-            tx = org.position[0] * 1.28;
-            ty = org.position[1] * 1.18;
+            // Unselected orgs shrink & recede into theater background (central ZXJC glides to upper-right backdrop so center stage stays clean)
+            const isCentralHub = Math.hypot(org.position[0], org.position[1]) < 1.0;
+            tx = isCentralHub ? 3.25 : org.position[0] * 1.28;
+            ty = isCentralHub ? 2.05 : org.position[1] * 1.18;
             tz = org.position[2] - 4.4;
             tScale = org.scale * 0.52;
           }
@@ -1252,10 +1279,10 @@ export default function ThreeConstellationStage({
           isFocused: selOrg === id,
           isDragging: activeDragOrgId === id,
           mouseLocal: mouseLocalVec,
-          mouseVelLocal: phys.mouseVelLocal,
-          mouseActive: phys.active,
-          dragAngularVel: phys.dragAngVel,
-          activationTime,
+          mouseVelLocal: phys.mouseVelLocal.clone().multiplyScalar(curTuning.mouseAttract),
+          mouseActive: phys.active * curTuning.mouseAttract,
+          dragAngularVel: phys.dragAngVel.clone().multiplyScalar(curTuning.dragLag),
+          activationTime: activationTime >= 0 ? activationTime * curTuning.burstScale : -1,
           burstFlowDir: burstFlowDirVec,
         });
       });

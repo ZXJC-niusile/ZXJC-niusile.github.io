@@ -9,7 +9,15 @@ import {
   type ConstellationOrg,
   type ConstellationProject,
 } from './constellationData';
-import { CONSTELLATION_THEME } from './constellationTheme';
+import {
+  BACKDROP_PRESETS,
+  CONSTELLATION_THEME,
+  type BackdropTone,
+} from './constellationTheme';
+import {
+  DEFAULT_PARTICLE_TUNING,
+  type ParticleTuningConfig,
+} from './particles/particleTuning';
 import PrFlipCards from './PrFlipCards';
 import ThreeConstellationStage, { type ProjectedNode } from './ThreeConstellationStage';
 
@@ -44,6 +52,8 @@ export default function OpenSourceConstellation({
   const [webglFailed, setWebglFailed] = useState<boolean>(false);
   const [isMobile, setIsMobile] = useState<boolean>(false);
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
+  const [debugMode, setDebugMode] = useState<boolean>(false);
+  const [tuning, setTuning] = useState<ParticleTuningConfig>(DEFAULT_PARTICLE_TUNING);
 
   // Direct DOM refs for 60fps 3D-projected floating labels (zero React re-renders per frame)
   const labelRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
@@ -81,6 +91,15 @@ export default function OpenSourceConstellation({
 
     if (window.location.hash === '#open-source') {
       setDrawerOpen(true);
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const bgParam = params.get('bg');
+    if (bgParam === 'light' || bgParam === 'mid' || bgParam === 'deep') {
+      setTuning((prev) => ({ ...prev, backdropTone: bgParam }));
+    }
+    if (params.get('debug') === '1') {
+      setDebugMode(true);
     }
 
     return () => {
@@ -182,10 +201,13 @@ export default function OpenSourceConstellation({
   return (
     <div
       id="constellation-stage"
+      style={{
+        backgroundColor: isTheaterDark
+          ? CONSTELLATION_THEME.palette.darkTheaterBase
+          : BACKDROP_PRESETS[tuning.backdropTone].baseHex,
+      }}
       className={`relative w-full transition-colors duration-700 ${
-        isTheaterDark
-          ? 'bg-[#111827] text-white'
-          : 'bg-[#F7F6F2] text-[#243242]'
+        isTheaterDark ? 'text-white' : 'text-[#1F2C3D]'
       }`}
     >
       {/* ====================================================================
@@ -193,14 +215,14 @@ export default function OpenSourceConstellation({
           ==================================================================== */}
       {!isMobile && (
         <section className="relative w-full h-[calc(100vh-4rem)] min-h-[650px] max-h-[980px] overflow-hidden select-none">
-          {/* Unified bright spatial canvas (#F5F9FF -> #E5F1FF) with subtle colored depth layers */}
+          {/* Matte neutral-gray spatial gallery backdrop with subtle cool/warm depth layers */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 transition-all duration-700"
             style={{
               background: isTheaterDark
                 ? CONSTELLATION_THEME.stageCss.darkBackground
-                : CONSTELLATION_THEME.stageCss.lightBackground,
+                : BACKDROP_PRESETS[tuning.backdropTone].backgroundCss,
             }}
           />
 
@@ -213,6 +235,8 @@ export default function OpenSourceConstellation({
               hoveredId={hoveredId}
               projectHasTreeLayout={projectHasTreeLayout}
               reducedMotion={reducedMotion}
+              backdropTone={tuning.backdropTone}
+              tuning={tuning}
               onSelectOrg={handleSelectOrg}
               onSelectProject={handleSelectProject}
               onHoverChange={handleHoverChange}
@@ -276,7 +300,7 @@ export default function OpenSourceConstellation({
                       ? selectedOrgId === org.id
                         ? 'bg-white/16 border-white/35 text-white shadow-lg'
                         : 'bg-slate-900/40 border-white/10 text-slate-300'
-                      : 'bg-white/86 border-slate-900/10 text-[#243242] shadow-[0_3px_12px_rgba(36,50,66,0.07)] hover:bg-white hover:border-slate-900/20'
+                      : 'bg-[#F2F0EB]/72 border-[#1F2C3D]/12 text-[#1F2C3D] shadow-[0_2px_10px_rgba(25,36,52,0.06)] hover:bg-[#F7F6F2]/90 hover:border-[#1F2C3D]/22'
                   }`}
                 >
                   {org.displayName}
@@ -322,7 +346,7 @@ export default function OpenSourceConstellation({
               className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-mono text-xs backdrop-blur-md border transition-colors ${
                 isTheaterDark
                   ? 'bg-[#10172b]/82 border-white/15 text-slate-200'
-                  : 'bg-white/80 border-slate-900/10 text-slate-700 shadow-sm'
+                  : 'bg-[#F2F0EB]/70 border-[#1F2C3D]/12 text-[#1F2C3D] shadow-[0_2px_8px_rgba(25,36,52,0.05)]'
               }`}
             >
               <button
@@ -385,7 +409,7 @@ export default function OpenSourceConstellation({
               className={`cursor-pointer w-8 h-8 rounded-full font-mono text-xs font-semibold backdrop-blur-md border transition-colors ${
                 isTheaterDark
                   ? 'bg-[#10172b]/82 border-white/18 text-slate-200 hover:border-white/40'
-                  : 'bg-white/82 border-slate-900/12 text-slate-700 hover:bg-white shadow-sm'
+                  : 'bg-[#F2F0EB]/72 border-[#1F2C3D]/12 text-[#1F2C3D] hover:bg-[#F7F6F2]/92 shadow-[0_2px_8px_rgba(25,36,52,0.05)]'
               }`}
             >
               ?
@@ -397,7 +421,7 @@ export default function OpenSourceConstellation({
               className={`cursor-pointer inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-mono text-xs backdrop-blur-md border transition-colors ${
                 isTheaterDark
                   ? 'bg-[#10172b]/82 border-white/20 text-white hover:border-sky-300'
-                  : 'bg-white/85 border-slate-900/12 text-slate-800 hover:border-sky-500 shadow-sm'
+                  : 'bg-[#F2F0EB]/74 border-[#1F2C3D]/12 text-[#1F2C3D] hover:border-sky-600/45 shadow-[0_2px_8px_rgba(25,36,52,0.05)]'
               }`}
             >
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
@@ -441,10 +465,10 @@ export default function OpenSourceConstellation({
           {/* Progressive Hover Telemetry Card (Bottom-Right, only on hover) */}
           {(hoveredOrg || hoveredProject) && !selectedProject && (
             <div
-              className={`pointer-events-none absolute bottom-6 right-6 z-20 max-w-xs rounded-2xl border p-4 backdrop-blur-xl transition-all shadow-xl ${
+              className={`pointer-events-none absolute bottom-6 right-6 z-20 max-w-xs rounded-2xl border p-4 backdrop-blur-xl transition-all shadow-lg ${
                 isTheaterDark
                   ? 'bg-[#111830]/88 border-white/15 text-white'
-                  : 'bg-white/88 border-slate-900/10 text-slate-900'
+                  : 'bg-[#F4F2ED]/82 border-[#1F2C3D]/12 text-[#1F2C3D]'
               }`}
             >
               {hoveredOrg && (
@@ -536,7 +560,7 @@ export default function OpenSourceConstellation({
             className={`absolute bottom-5 left-5 sm:left-7 z-20 flex flex-wrap items-center gap-3 rounded-full px-3.5 py-1.5 font-mono text-[0.68rem] backdrop-blur-md border transition-colors ${
               isTheaterDark
                 ? 'bg-[#10172b]/80 border-white/12 text-slate-300'
-                : 'bg-white/80 border-slate-900/10 text-slate-600 shadow-sm'
+                : 'bg-[#F2F0EB]/70 border-[#1F2C3D]/12 text-[#2F3E50] shadow-[0_2px_8px_rgba(25,36,52,0.05)]'
             }`}
           >
             <span className="inline-flex items-center gap-1.5">
@@ -557,10 +581,113 @@ export default function OpenSourceConstellation({
 
           {/* First-Visit Hint Pill (auto-disappears after first click) */}
           {!hasInteracted && !selectedOrg && (
-            <div className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 z-20 rounded-full border border-slate-900/10 bg-white/85 backdrop-blur-md px-4 py-1.5 font-mono text-xs text-slate-700 shadow-md">
+            <div className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 z-20 rounded-full border border-[#1F2C3D]/12 bg-[#F2F0EB]/74 backdrop-blur-md px-4 py-1.5 font-mono text-xs text-[#1F2C3D] shadow-[0_2px_10px_rgba(25,36,52,0.06)]">
               {isZh
                 ? '点击任意开源组织雕塑，开启星图探索'
                 : 'Click any organization sculpture to explore the constellation'}
+            </div>
+          )}
+
+          {/* Debug-Only Live Tuning Panel (visible ONLY when ?debug=1 is in URL) */}
+          {debugMode && (
+            <div className="absolute top-16 left-5 sm:left-7 z-40 w-64 rounded-2xl border border-[#1F2C3D]/15 bg-[#121A2A]/90 text-slate-100 backdrop-blur-xl p-3.5 shadow-2xl space-y-3 font-mono text-[0.7rem]">
+              <div className="flex items-center justify-between text-sky-300 font-semibold">
+                <span>V2 Particle Debug</span>
+                <button
+                  type="button"
+                  onClick={() => setTuning(DEFAULT_PARTICLE_TUNING)}
+                  className="cursor-pointer text-[0.65rem] text-slate-300 hover:text-white underline"
+                >
+                  Reset
+                </button>
+              </div>
+              <div className="space-y-1">
+                <div className="text-slate-300">Backdrop Preset</div>
+                <div className="grid grid-cols-3 gap-1">
+                  {(['light', 'mid', 'deep'] as BackdropTone[]).map((tone) => (
+                    <button
+                      key={tone}
+                      type="button"
+                      onClick={() => setTuning((p) => ({ ...p, backdropTone: tone }))}
+                      className={`cursor-pointer rounded-lg py-1 border text-[0.66rem] capitalize transition-colors ${
+                        tuning.backdropTone === tone
+                          ? 'bg-sky-400/25 border-sky-300 text-white'
+                          : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'
+                      }`}
+                    >
+                      {tone}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <label className="block space-y-1">
+                <div className="flex justify-between">
+                  <span>Mouse Attract</span>
+                  <span>{tuning.mouseAttract.toFixed(2)}x</span>
+                </div>
+                <input
+                  type="range"
+                  min={0.4}
+                  max={2.0}
+                  step={0.05}
+                  value={tuning.mouseAttract}
+                  onChange={(e) =>
+                    setTuning((p) => ({ ...p, mouseAttract: parseFloat(e.target.value) }))
+                  }
+                  className="w-full accent-sky-400"
+                />
+              </label>
+              <label className="block space-y-1">
+                <div className="flex justify-between">
+                  <span>Drag Lag</span>
+                  <span>{tuning.dragLag.toFixed(2)}x</span>
+                </div>
+                <input
+                  type="range"
+                  min={0.4}
+                  max={2.0}
+                  step={0.05}
+                  value={tuning.dragLag}
+                  onChange={(e) =>
+                    setTuning((p) => ({ ...p, dragLag: parseFloat(e.target.value) }))
+                  }
+                  className="w-full accent-sky-400"
+                />
+              </label>
+              <label className="block space-y-1">
+                <div className="flex justify-between">
+                  <span>Burst Speed</span>
+                  <span>{tuning.burstScale.toFixed(2)}x</span>
+                </div>
+                <input
+                  type="range"
+                  min={0.6}
+                  max={1.6}
+                  step={0.05}
+                  value={tuning.burstScale}
+                  onChange={(e) =>
+                    setTuning((p) => ({ ...p, burstScale: parseFloat(e.target.value) }))
+                  }
+                  className="w-full accent-sky-400"
+                />
+              </label>
+              <label className="block space-y-1">
+                <div className="flex justify-between">
+                  <span>Flow Glow</span>
+                  <span>{tuning.flowVisibility.toFixed(2)}x</span>
+                </div>
+                <input
+                  type="range"
+                  min={0.4}
+                  max={1.8}
+                  step={0.05}
+                  value={tuning.flowVisibility}
+                  onChange={(e) =>
+                    setTuning((p) => ({ ...p, flowVisibility: parseFloat(e.target.value) }))
+                  }
+                  className="w-full accent-sky-400"
+                />
+              </label>
             </div>
           )}
         </section>

@@ -16,19 +16,31 @@ export interface ParticleFlowSystemHandle {
     hoveredOrgId: string | null;
     selectedOrgId: string | null;
     theaterProgress: number;
+    visibilityScale?: number;
   }) => void;
   dispose: () => void;
 }
 
-const FLOW_PAIRS: Array<[string, string]> = [
-  ['datawhalechina', 'stepfun-ai'],
-  ['datawhalechina', 'BUPT-GAMMA'],
-  ['datawhalechina', 'tensorlayer'],
-  ['datawhalechina', 'ZXJC'],
-  ['ZXJC', 'stepfun-ai'],
-  ['ZXJC', 'TsinghuaC3I'],
-  ['BUPT-GAMMA', 'tensorlayer'],
-  ['BUPT-GAMMA', 'TsinghuaC3I'],
+interface SemanticFlowEdge {
+  aId: string;
+  bId: string;
+  kind: 'contribution' | 'framework-dependency';
+  arcY: number;
+  arcZ: number;
+}
+
+/**
+ * Strictly 6 authentic semantic connections:
+ * - 5 direct personal open-source contribution streams radiating from ZXJC
+ * - 1 technical framework dependency stream (TensorLayerX -> GammaGL) forming the bottom triangle
+ */
+const FLOW_EDGES: SemanticFlowEdge[] = [
+  { aId: 'ZXJC', bId: 'datawhalechina', kind: 'contribution', arcY: 0.52, arcZ: -0.55 },
+  { aId: 'ZXJC', bId: 'stepfun-ai', kind: 'contribution', arcY: 0.25, arcZ: -0.65 },
+  { aId: 'ZXJC', bId: 'TsinghuaC3I', kind: 'contribution', arcY: 0.45, arcZ: -0.55 },
+  { aId: 'ZXJC', bId: 'tensorlayer', kind: 'contribution', arcY: -0.35, arcZ: -0.6 },
+  { aId: 'ZXJC', bId: 'BUPT-GAMMA', kind: 'contribution', arcY: -0.32, arcZ: -0.5 },
+  { aId: 'tensorlayer', bId: 'BUPT-GAMMA', kind: 'framework-dependency', arcY: -0.48, arcZ: -0.45 },
 ];
 
 /**
@@ -46,8 +58,8 @@ export function createParticleFlowSystem(
   orgs.forEach((o) => orgMap.set(o.id, o));
 
   const rand = createSeededRandom(20260501);
-  const perPair = quality === 'high' ? 235 : quality === 'medium' ? 160 : 100;
-  const maxStreams = FLOW_PAIRS.length;
+  const perPair = quality === 'high' ? 260 : quality === 'medium' ? 180 : 115;
+  const maxStreams = FLOW_EDGES.length;
 
   const p0Arr: number[] = [];
   const p1Arr: number[] = [];
@@ -64,7 +76,8 @@ export function createParticleFlowSystem(
   const streamMeta: Array<{ aId: string; bId: string; boost: number }> = [];
   const tmpMid = new THREE.Color();
 
-  FLOW_PAIRS.forEach(([aId, bId], sIdx) => {
+  FLOW_EDGES.forEach((edge, sIdx) => {
+    const { aId, bId, kind, arcY, arcZ } = edge;
     const a = orgMap.get(aId);
     const b = orgMap.get(bId);
     if (!a || !b) return;
@@ -76,17 +89,18 @@ export function createParticleFlowSystem(
 
     const cA = new THREE.Color(hexA);
     const cB = new THREE.Color(hexB);
-    // Precompute exact OKLab perceptual midpoint so GPU quadratic Bezier color interpolation stays vivid & clean
+    // Exact OKLab perceptual midpoint so mid-stream gradient stays luminous & clean
     lerpColorOKLab(hexA, hexB, 0.5, tmpMid);
 
     const v0 = new THREE.Vector3(...a.position);
     const v2 = new THREE.Vector3(...b.position);
     const v1 = v0.clone().add(v2).multiplyScalar(0.5);
-    v1.z -= 0.72;
-    v1.y += sIdx % 2 === 0 ? 0.46 : -0.38;
+    v1.z += arcZ;
+    v1.y += arcY;
 
     const idx = streamMeta.length;
     streamMeta.push({ aId, bId, boost: 0 });
+    const isDep = kind === 'framework-dependency';
 
     for (let i = 0; i < perPair; i++) {
       p0Arr.push(v0.x, v0.y, v0.z);
@@ -98,14 +112,13 @@ export function createParticleFlowSystem(
       colBArr.push(cB.r, cB.g, cB.b);
 
       phaseArr.push(rand());
-      // Distinct per-stream speed rhythm + bidirectional exchange + bright energy carrier particles
-      const dir = i % 3 === 0 ? -1 : 1;
-      const streamRhythm = 0.78 + (sIdx % 4) * 0.16;
-      const isEnergyCarrier = i % 9 === 0;
-      speedArr.push(dir * (0.042 + rand() * 0.058) * streamRhythm * (isEnergyCarrier ? 1.25 : 1.0));
-      sizeArr.push(isEnergyCarrier ? 0.044 + rand() * 0.022 : 0.018 + rand() * 0.024);
-      // Organic transverse tube scatter (narrower for bright carriers)
-      const sc = isEnergyCarrier ? 0.09 : 0.22;
+      // Dependency flow (TensorLayerX -> GammaGL) runs tighter, directed & brisker; contribution flows are organic bidirectional exchange
+      const dir = isDep ? (i % 5 === 0 ? -1 : 1) : i % 3 === 0 ? -1 : 1;
+      const streamRhythm = isDep ? 1.28 : 0.78 + (sIdx % 4) * 0.15;
+      const isEnergyCarrier = i % 8 === 0;
+      speedArr.push(dir * (0.044 + rand() * 0.056) * streamRhythm * (isEnergyCarrier ? 1.25 : 1.0));
+      sizeArr.push(isEnergyCarrier ? 0.046 + rand() * 0.022 : (isDep ? 0.017 : 0.02) + rand() * 0.024);
+      const sc = isEnergyCarrier ? 0.085 : isDep ? 0.13 : 0.22;
       spreadArr.push((rand() - 0.5) * sc, (rand() - 0.5) * sc, (rand() - 0.5) * sc * 0.7);
       streamIdxArr.push(idx);
     }
@@ -242,7 +255,8 @@ export function createParticleFlowSystem(
     mat.uniforms.uScaleFactor.value = scaleFactor;
     mat.uniforms.uReducedMotion.value = ctx.reducedMotion ? 1.0 : 0.0;
     // Keep streams subtly alive during focus transition so org-to-org energy stays connected
-    mat.uniforms.uGlobalFade.value = Math.max(0.14, 1.0 - ctx.theaterProgress * 0.82);
+    const visScale = ctx.visibilityScale ?? 1.0;
+    mat.uniforms.uGlobalFade.value = Math.max(0.14, 1.0 - ctx.theaterProgress * 0.82) * visScale;
   };
 
   return {
