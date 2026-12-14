@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CONSTELLATION_THEME } from './constellationTheme';
 import {
   createProceduralDatawhale,
   type DatawhaleQuality,
@@ -103,27 +104,28 @@ export function createProceduralStepFun(
   const geos: THREE.BufferGeometry[] = [];
   const mats: THREE.Material[] = [];
 
+  const cStep = CONSTELLATION_THEME.sculptures.stepfun;
   const matObsidian = new THREE.MeshPhysicalMaterial({
-    color: '#141824',
-    metalness: 0.08,
-    roughness: 0.1,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.03,
-    envMapIntensity: 1.5,
+    color: cStep.obsidian,
+    metalness: 0.1,
+    roughness: 0.14,
+    clearcoat: 0.9,
+    clearcoatRoughness: 0.05,
+    envMapIntensity: 1.05,
   });
   const matTitanium = new THREE.MeshStandardMaterial({
-    color: '#ebb076',
-    metalness: 0.93,
-    roughness: 0.18,
-    envMapIntensity: 1.75,
+    color: cStep.warmTitanium,
+    metalness: 0.9,
+    roughness: 0.2,
+    envMapIntensity: 1.3,
   });
   const matPorcelain = new THREE.MeshPhysicalMaterial({
-    color: '#f8fbff',
-    metalness: 0.06,
-    roughness: 0.14,
-    clearcoat: 0.95,
-    clearcoatRoughness: 0.04,
-    envMapIntensity: 1.3,
+    color: cStep.porcelain,
+    metalness: 0.04,
+    roughness: 0.16,
+    clearcoat: 0.85,
+    clearcoatRoughness: 0.06,
+    envMapIntensity: 0.95,
   });
   mats.push(matObsidian, matTitanium, matPorcelain);
 
@@ -191,19 +193,20 @@ export function createProceduralZXJC(
   const geos: THREE.BufferGeometry[] = [];
   const mats: THREE.Material[] = [];
 
+  const cZxjc = CONSTELLATION_THEME.sculptures.zxjc;
   const matJade = new THREE.MeshPhysicalMaterial({
-    color: '#1b8a62',
+    color: cZxjc.jadeResin,
     metalness: 0.06,
-    roughness: 0.11,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.03,
-    envMapIntensity: 1.45,
+    roughness: 0.14,
+    clearcoat: 0.88,
+    clearcoatRoughness: 0.05,
+    envMapIntensity: 1.0,
   });
   const matGold = new THREE.MeshStandardMaterial({
-    color: '#f0ce7c',
-    metalness: 0.92,
-    roughness: 0.16,
-    envMapIntensity: 1.75,
+    color: cZxjc.champagneGold,
+    metalness: 0.9,
+    roughness: 0.18,
+    envMapIntensity: 1.3,
   });
 
   const avatarTex = textureLoader.load('/img/avatar.jpg');
@@ -212,11 +215,11 @@ export function createProceduralZXJC(
 
   const matAvatar = new THREE.MeshPhysicalMaterial({
     map: avatarTex,
-    roughness: 0.15,
+    roughness: 0.18,
     metalness: 0.0,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.04,
-    envMapIntensity: 1.15,
+    clearcoat: 0.85,
+    clearcoatRoughness: 0.06,
+    envMapIntensity: 0.85,
   });
   mats.push(matJade, matGold, matAvatar);
 
@@ -324,30 +327,31 @@ export function createProceduralTensorLayer(
   const geos: THREE.BufferGeometry[] = [];
   const mats: THREE.Material[] = [];
 
+  const cTl = CONSTELLATION_THEME.sculptures.tensorlayer;
   const matTeal = new THREE.MeshPhysicalMaterial({
-    color: '#1b99a4',
+    color: cTl.tealResin,
     metalness: 0.05,
-    roughness: 0.1,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.03,
-    envMapIntensity: 1.5,
+    roughness: 0.13,
+    clearcoat: 0.88,
+    clearcoatRoughness: 0.05,
+    envMapIntensity: 1.05,
   });
   const matAqua = new THREE.MeshPhysicalMaterial({
-    color: '#46c6d0',
+    color: cTl.aquaGlass,
     metalness: 0.04,
-    roughness: 0.06,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.025,
+    roughness: 0.1,
+    clearcoat: 0.9,
+    clearcoatRoughness: 0.04,
     transparent: true,
-    opacity: 0.86,
+    opacity: 0.88,
     ior: 1.48,
-    envMapIntensity: 1.75,
+    envMapIntensity: 1.15,
   });
   const matSilver = new THREE.MeshStandardMaterial({
-    color: '#dce6f0',
-    metalness: 0.92,
-    roughness: 0.18,
-    envMapIntensity: 1.75,
+    color: cTl.brushedSilver,
+    metalness: 0.88,
+    roughness: 0.2,
+    envMapIntensity: 1.3,
   });
   mats.push(matTeal, matAqua, matSilver);
 
@@ -410,49 +414,50 @@ export function createProceduralBuptGamma(
   const geos: THREE.BufferGeometry[] = [];
   const mats: THREE.Material[] = [];
 
+  const cGamma = CONSTELLATION_THEME.sculptures.buptGamma;
   const matIndigo = new THREE.MeshPhysicalMaterial({
-    color: '#3442b8',
-    metalness: 0.12,
-    roughness: 0.1,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.03,
-    envMapIntensity: 1.5,
+    color: cGamma.indigoNode,
+    metalness: 0.1,
+    roughness: 0.14,
+    clearcoat: 0.9,
+    clearcoatRoughness: 0.05,
+    envMapIntensity: 1.05,
   });
   const matObsidian = new THREE.MeshPhysicalMaterial({
-    color: '#1b2030',
-    metalness: 0.25,
-    roughness: 0.12,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.03,
-    envMapIntensity: 1.5,
+    color: cGamma.obsidianNode,
+    metalness: 0.22,
+    roughness: 0.16,
+    clearcoat: 0.9,
+    clearcoatRoughness: 0.05,
+    envMapIntensity: 1.05,
   });
   const matCyan = new THREE.MeshPhysicalMaterial({
-    color: '#46c6f6',
+    color: cGamma.cyanNode,
     metalness: 0.06,
-    roughness: 0.05,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.02,
+    roughness: 0.1,
+    clearcoat: 0.9,
+    clearcoatRoughness: 0.04,
     transparent: true,
-    opacity: 0.84,
+    opacity: 0.88,
     ior: 1.48,
-    envMapIntensity: 1.85,
+    envMapIntensity: 1.2,
   });
   const matCore = new THREE.MeshPhysicalMaterial({
-    color: '#5b72f2',
+    color: cGamma.coreGlass,
     metalness: 0.04,
-    roughness: 0.07,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.02,
+    roughness: 0.12,
+    clearcoat: 0.88,
+    clearcoatRoughness: 0.04,
     transparent: true,
-    opacity: 0.68,
+    opacity: 0.72,
     ior: 1.48,
-    envMapIntensity: 1.75,
+    envMapIntensity: 1.15,
   });
   const matEdge = new THREE.MeshStandardMaterial({
-    color: '#d2deee',
-    metalness: 0.92,
-    roughness: 0.16,
-    envMapIntensity: 1.75,
+    color: cGamma.platinumEdge,
+    metalness: 0.88,
+    roughness: 0.18,
+    envMapIntensity: 1.3,
   });
   mats.push(matIndigo, matObsidian, matCyan, matCore, matEdge);
 
@@ -544,27 +549,28 @@ export function createProceduralTsinghuaC3I(
   const geos: THREE.BufferGeometry[] = [];
   const mats: THREE.Material[] = [];
 
+  const cC3i = CONSTELLATION_THEME.sculptures.tsinghuaC3I;
   const matPurple = new THREE.MeshPhysicalMaterial({
-    color: '#6b2ca8',
+    color: cC3i.royalPurple,
     metalness: 0.06,
-    roughness: 0.095,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.03,
-    envMapIntensity: 1.5,
+    roughness: 0.13,
+    clearcoat: 0.88,
+    clearcoatRoughness: 0.05,
+    envMapIntensity: 1.0,
   });
   const matAmethyst = new THREE.MeshPhysicalMaterial({
-    color: '#9156cc',
+    color: cC3i.amethyst,
     metalness: 0.04,
-    roughness: 0.075,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.025,
-    envMapIntensity: 1.55,
+    roughness: 0.11,
+    clearcoat: 0.9,
+    clearcoatRoughness: 0.04,
+    envMapIntensity: 1.05,
   });
   const matGold = new THREE.MeshStandardMaterial({
-    color: '#f2c45a',
-    metalness: 0.94,
-    roughness: 0.15,
-    envMapIntensity: 1.8,
+    color: cC3i.imperialGold,
+    metalness: 0.9,
+    roughness: 0.18,
+    envMapIntensity: 1.32,
   });
   mats.push(matPurple, matAmethyst, matGold);
 

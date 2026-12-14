@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import type { ConstellationOrg, ConstellationProject } from './constellationData';
+import { CONSTELLATION_THEME } from './constellationTheme';
 import {
   DEFAULT_DATAWHALE_CONFIG,
   type DatawhaleQuality,
@@ -53,8 +54,9 @@ interface ThreeConstellationStageProps {
 function createStudioEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envScene = new THREE.Scene();
-  // Balanced cool-slate studio dome so bright softboxes carve crisp glossy reflections on resin & glass
-  envScene.background = new THREE.Color('#c8d8f2');
+  const envCfg = CONSTELLATION_THEME.three.env;
+  // Deeper cool-slate studio dome prevents milky Fresnel washout while focused softboxes carve crisp specular highlights
+  envScene.background = new THREE.Color(envCfg.domeBackground);
 
   const makeBox = (
     color: string,
@@ -70,15 +72,15 @@ function createStudioEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
     envScene.add(mesh);
   };
 
-  // High-contrast studio softboxes (Luni / Adobe Taking Shape style specular ribbons)
-  makeBox('#ffffff', [12, 5], [3.5, 8.5, 4.5], [Math.PI / 2.2, 0, -0.3]);
-  makeBox('#fffbeb', [7, 10], [10.5, 2.5, 4.0], [0, -Math.PI / 2.2, 0]);
-  makeBox('#bae6fd', [8, 10], [-10.5, 1.5, 3.5], [0, Math.PI / 2.2, 0]);
-  makeBox('#ffffff', [10, 3.2], [-2.0, 5.5, -9.0], [0.35, 0, 0]);
-  // Cool contrast floor bounce for clear lower-belly volume separation
-  makeBox('#64748b', [18, 18], [0, -9.5, 0], [-Math.PI / 2, 0, 0]);
+  // Crisp, focused studio softbox ribbons (smaller footprint -> vivid saturated base colors + jewel highlights)
+  makeBox(envCfg.topSoftbox, [8.5, 3.6], [3.8, 9.2, 4.5], [Math.PI / 2.2, 0, -0.3]);
+  makeBox(envCfg.warmKeyRibbon, [5.2, 7.5], [11.2, 2.8, 4.2], [0, -Math.PI / 2.2, 0]);
+  makeBox(envCfg.coolFillRibbon, [6.2, 7.5], [-11.2, 1.8, 3.6], [0, Math.PI / 2.2, 0]);
+  makeBox(envCfg.backRimRibbon, [7.5, 2.4], [-2.0, 5.8, -9.8], [0.35, 0, 0]);
+  // Rich slate floor bounce for clean lower-belly volume separation
+  makeBox(envCfg.floorBounce, [18, 18], [0, -9.5, 0], [-Math.PI / 2, 0, 0]);
 
-  const rt = pmrem.fromScene(envScene, 0.035);
+  const rt = pmrem.fromScene(envScene, 0.04);
   envScene.traverse((obj) => {
     if (obj instanceof THREE.Mesh) {
       obj.geometry.dispose();
@@ -162,179 +164,21 @@ function buildProceduralOrgSlot(
   return worldAnchor;
 }
 
-function buildOrgSculpture(
-  org: ConstellationOrg,
-  textureLoader: THREE.TextureLoader
-): THREE.Group {
+function buildFallbackOrgNode(org: ConstellationOrg): THREE.Group {
   const group = new THREE.Group();
   group.userData = { nodeKind: 'org', nodeId: org.id };
-
-  const accent = new THREE.Color(org.accentHex);
-  const secondary = new THREE.Color(org.secondaryHex);
-
-  // 1. Metallic precision housing bezel
-  const bezelGeo = new THREE.CylinderGeometry(0.68, 0.68, 0.14, 48);
-  bezelGeo.rotateX(Math.PI / 2);
-  const bezelMat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#f8fafc').lerp(accent, 0.18),
-    metalness: 0.72,
-    roughness: 0.2,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.12,
-  });
-  const bezel = new THREE.Mesh(bezelGeo, bezelMat);
-  bezel.userData = { nodeKind: 'org', nodeId: org.id };
-  group.add(bezel);
-
-  // 2. Official Org Logo front & back medallions (white porcelain backing so transparent PNGs stay crisp)
-  const logoTex = textureLoader.load(org.logoUrl);
-  logoTex.colorSpace = THREE.SRGBColorSpace;
-  logoTex.anisotropy = 4;
-
-  const backPlateGeo = new THREE.CircleGeometry(0.618, 48);
-  const backPlateMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
-  const frontPlate = new THREE.Mesh(backPlateGeo, backPlateMat);
-  frontPlate.position.z = 0.072;
-  frontPlate.userData = { nodeKind: 'org', nodeId: org.id };
-  group.add(frontPlate);
-
-  const rearPlate = new THREE.Mesh(backPlateGeo, backPlateMat);
-  rearPlate.position.z = -0.072;
-  rearPlate.rotation.y = Math.PI;
-  rearPlate.userData = { nodeKind: 'org', nodeId: org.id };
-  group.add(rearPlate);
-
-  const faceGeo = new THREE.CircleGeometry(0.605, 48);
-  const faceMat = new THREE.MeshBasicMaterial({ map: logoTex, transparent: true });
-  const frontFace = new THREE.Mesh(faceGeo, faceMat);
-  frontFace.position.z = 0.075;
-  frontFace.userData = { nodeKind: 'org', nodeId: org.id };
-  group.add(frontFace);
-
-  const backFace = new THREE.Mesh(faceGeo, faceMat);
-  backFace.position.z = -0.075;
-  backFace.rotation.y = Math.PI;
-  backFace.userData = { nodeKind: 'org', nodeId: org.id };
-  group.add(backFace);
-
-  // 3. Protective translucent glass lens cap
-  const lensGeo = new THREE.SphereGeometry(0.63, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.25);
-  lensGeo.rotateX(Math.PI / 2);
-  const lensMat = new THREE.MeshPhysicalMaterial({
-    color: '#ffffff',
-    transparent: true,
-    opacity: 0.24,
-    roughness: 0.05,
-    metalness: 0.0,
-    clearcoat: 1.0,
-    ior: 1.45,
-  });
-  const frontLens = new THREE.Mesh(lensGeo, lensMat);
-  frontLens.position.z = -0.39;
-  frontLens.userData = { nodeKind: 'org', nodeId: org.id };
-  group.add(frontLens);
-
-  // 4. Bespoke sculptural outer frame by organization identity
-  const resinMat = new THREE.MeshPhysicalMaterial({
-    color: accent,
-    emissive: accent,
-    emissiveIntensity: 0.14,
-    roughness: 0.16,
-    metalness: 0.15,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.08,
-    transparent: true,
-    opacity: 0.9,
-  });
-
-  const metalAccentMat = new THREE.MeshPhysicalMaterial({
-    color: secondary,
-    emissive: secondary,
-    emissiveIntensity: 0.18,
-    roughness: 0.22,
-    metalness: 0.8,
-    clearcoat: 0.8,
-  });
-
-  const frameGroup = new THREE.Group();
-  frameGroup.name = 'sculptureFrame';
-
-  if (org.sculptureKind === 'whale-torus') {
-    const torus = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.075, 24, 64), resinMat);
-    torus.rotation.x = 0.35;
-    torus.rotation.y = -0.25;
-    frameGroup.add(torus);
-
-    const bead = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 20), metalAccentMat);
-    bead.position.set(0.95, 0.18, 0.25);
-    frameGroup.add(bead);
-  } else if (org.sculptureKind === 'jade-prism') {
-    const hexRing = new THREE.Mesh(new THREE.TorusGeometry(0.96, 0.085, 6, 6), resinMat);
-    hexRing.rotation.z = Math.PI / 6;
-    frameGroup.add(hexRing);
-
-    const innerHalo = new THREE.Mesh(new THREE.TorusGeometry(0.81, 0.025, 16, 48), metalAccentMat);
-    innerHalo.rotation.x = 0.4;
-    frameGroup.add(innerHalo);
-  } else if (org.sculptureKind === 'gamma-octa') {
-    const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.94, 0.055, 8, 4), resinMat);
-    ring1.rotation.z = Math.PI / 4;
-    frameGroup.add(ring1);
-
-    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.98, 0.03, 12, 48), metalAccentMat);
-    ring2.rotation.x = Math.PI / 3;
-    frameGroup.add(ring2);
-  } else if (org.sculptureKind === 'step-halo') {
-    const arc1 = new THREE.Mesh(
-      new THREE.TorusGeometry(0.92, 0.068, 18, 40, Math.PI * 1.15),
-      resinMat
-    );
-    arc1.rotation.z = 0.2;
-    frameGroup.add(arc1);
-
-    const arc2 = new THREE.Mesh(
-      new THREE.TorusGeometry(1.04, 0.042, 16, 36, Math.PI * 0.9),
-      metalAccentMat
-    );
-    arc2.rotation.z = Math.PI + 0.3;
-    arc2.rotation.x = 0.35;
-    frameGroup.add(arc2);
-  } else if (org.sculptureKind === 'c3i-orbit') {
-    const orbit1 = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.048, 16, 56), resinMat);
-    orbit1.rotation.x = 0.55;
-    orbit1.rotation.y = 0.4;
-    frameGroup.add(orbit1);
-
-    const orbit2 = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.038, 16, 56), metalAccentMat);
-    orbit2.rotation.x = -0.55;
-    orbit2.rotation.y = -0.35;
-    frameGroup.add(orbit2);
-  } else {
-    // tensor-stack: 3 layered translucent rings
-    [-0.14, 0, 0.14].forEach((zOff, i) => {
-      const layer = new THREE.Mesh(
-        new THREE.TorusGeometry(0.9 + i * 0.04, 0.038, 16, 48),
-        i === 1 ? metalAccentMat : resinMat
-      );
-      layer.position.z = zOff;
-      layer.rotation.x = 0.22;
-      frameGroup.add(layer);
-    });
-  }
-
-  frameGroup.traverse((obj) => {
-    obj.userData = { nodeKind: 'org', nodeId: org.id };
-  });
-  group.add(frameGroup);
-
-  // Invisible slightly larger hit sphere for effortless clicking
-  const hitMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(1.05, 16, 16),
-    new THREE.MeshBasicMaterial({ visible: false })
+  const mesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.62, 28, 20),
+    new THREE.MeshPhysicalMaterial({
+      color: org.accentHex,
+      roughness: 0.16,
+      metalness: 0.08,
+      clearcoat: 0.85,
+      envMapIntensity: 1.0,
+    })
   );
-  hitMesh.userData = { nodeKind: 'org', nodeId: org.id };
-  group.add(hitMesh);
-
+  mesh.userData = { nodeKind: 'org', nodeId: org.id };
+  group.add(mesh);
   return group;
 }
 
@@ -463,18 +307,19 @@ export default function ThreeConstellationStage({
     const dpr = Math.min(window.devicePixelRatio || 1, dprCap);
     renderer.setPixelRatio(dpr);
     renderer.setSize(container.clientWidth, container.clientHeight);
+    const themeThree = CONSTELLATION_THEME.three;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = themeThree.toneMappingExposure;
     // Shadow map disabled: eliminates heavy grounded floor shadows & cuts per-frame GPU pass for true weightless space floating
     renderer.shadowMap.enabled = false;
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    // Transparent WebGL canvas lets the multi-layered cold-white / pale-cyan atmospheric field & stage halo breathe behind sculptures
+    // Transparent WebGL canvas lets the multi-layered #F5F9FF -> #E5F1FF spatial field breathe behind sculptures
     scene.background = null;
-    const brightFogColor = new THREE.Color('#eef5ff');
-    const darkFogColor = new THREE.Color('#0c1222');
-    scene.fog = new THREE.FogExp2('#eef5ff', 0.022);
+    const brightFogColor = new THREE.Color(themeThree.brightFogColor);
+    const darkFogColor = new THREE.Color(themeThree.darkFogColor);
+    scene.fog = new THREE.FogExp2(themeThree.brightFogColor, themeThree.fogDensity);
 
     const envTex = createStudioEnvironment(renderer);
     scene.environment = envTex;
@@ -487,19 +332,20 @@ export default function ThreeConstellationStage({
     );
     camera.position.set(0, 0.18, 11.4);
 
-    // 3-Point Weightless Studio Lighting (no harsh floor shadow — pure space reflections & rim depth)
-    const hemiLight = new THREE.HemisphereLight('#ffffff', '#94a3b8', 1.15);
+    // Calibrated 3-Point Studio Lighting (vivid base colors + crisp contour depth without washing out resin)
+    const lCfg = themeThree.lights;
+    const hemiLight = new THREE.HemisphereLight(lCfg.hemiSky, lCfg.hemiGround, lCfg.hemiIntensity);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight('#fff8ee', 2.0);
+    const keyLight = new THREE.DirectionalLight(lCfg.keyColor, lCfg.keyIntensity);
     keyLight.position.set(5.5, 7.5, 8.5);
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight('#7dd3fc', 1.1);
+    const fillLight = new THREE.DirectionalLight(lCfg.fillColor, lCfg.fillIntensity);
     fillLight.position.set(-7, 1.5, 5.5);
     scene.add(fillLight);
 
-    const rimLight = new THREE.PointLight('#bae6fd', 2.4, 24);
+    const rimLight = new THREE.PointLight(lCfg.rimColor, lCfg.rimIntensity, 24);
     rimLight.position.set(-2.5, 4.2, -3.5);
     scene.add(rimLight);
 
@@ -507,8 +353,8 @@ export default function ThreeConstellationStage({
     focusSpot.position.set(0, 2.8, 4.8);
     scene.add(focusSpot);
 
-    // Dedicated Datawhale edge-rim accent light (carves luminous contour separation in open space)
-    const datawhaleRimLight = new THREE.PointLight('#7dd3fc', 2.6, 9.5);
+    // Dedicated Datawhale edge-rim accent light (carves clean contour separation without overexposing silhouette)
+    const datawhaleRimLight = new THREE.PointLight(lCfg.datawhaleRimColor, lCfg.datawhaleRimIntensity, 9.5);
     datawhaleRimLight.position.set(-4.3, 2.2, -1.2);
     scene.add(datawhaleRimLight);
 
@@ -534,7 +380,7 @@ export default function ThreeConstellationStage({
         totalInitMs += handle.buildMs;
         totalSculptureTriangles += handle.triangles;
       } else {
-        sculpture = buildOrgSculpture(org, textureLoader);
+        sculpture = buildFallbackOrgNode(org);
       }
       // Subtle dignified float-in offset
       sculpture.position.set(org.position[0], org.position[1] - 0.32, org.position[2] - 0.45);
@@ -579,9 +425,9 @@ export default function ThreeConstellationStage({
       const curve = new THREE.CatmullRomCurve3([p1, mid, p2]);
       const coreGeo = new THREE.TubeGeometry(curve, 40, isDatawhale ? 0.0065 : 0.0085, 8, false);
       const coreMat = new THREE.MeshBasicMaterial({
-        color: isDatawhale ? '#38bdf8' : '#a78bfa',
+        color: isDatawhale ? themeThree.filaments.datawhaleCore : themeThree.filaments.defaultCore,
         transparent: true,
-        opacity: isDatawhale ? 0.22 : 0.16,
+        opacity: isDatawhale ? 0.24 : 0.18,
       });
       ambientGroup.add(new THREE.Mesh(coreGeo, coreMat));
 
@@ -589,7 +435,7 @@ export default function ThreeConstellationStage({
       if (isDatawhale) {
         const glowGeo = new THREE.TubeGeometry(curve, 36, 0.022, 8, false);
         glowMat = new THREE.MeshBasicMaterial({
-          color: '#7dd3fc',
+          color: themeThree.filaments.datawhaleGlow,
           transparent: true,
           opacity: 0.08,
           blending: THREE.AdditiveBlending,
@@ -599,7 +445,7 @@ export default function ThreeConstellationStage({
       }
 
       const beadMat = new THREE.MeshBasicMaterial({
-        color: isDatawhale ? '#e0f2fe' : '#ffffff',
+        color: isDatawhale ? themeThree.filaments.datawhaleBead : themeThree.filaments.defaultBead,
         transparent: true,
         opacity: isDatawhale ? 0.85 : 0.65,
       });
@@ -623,13 +469,7 @@ export default function ThreeConstellationStage({
     const particlePos = new Float32Array(particleCount * 3);
     const particleTargets = new Float32Array(particleCount * 3);
     const particleColors = new Float32Array(particleCount * 3);
-    const palette = [
-      new THREE.Color('#38bdf8'),
-      new THREE.Color('#34d399'),
-      new THREE.Color('#a78bfa'),
-      new THREE.Color('#fbbf24'),
-      new THREE.Color('#f472b6'),
-    ];
+    const palette = themeThree.particles.map((hex) => new THREE.Color(hex));
     for (let i = 0; i < particleCount; i++) {
       const tx = (Math.random() - 0.5) * 14;
       const ty = (Math.random() - 0.5) * 8;
@@ -741,7 +581,7 @@ export default function ThreeConstellationStage({
     let isPointerDown = false;
     let pointerDownPos = { x: 0, y: 0 };
 
-    // Free 360-deg Arcball Quaternion rotation controllers for all Blender hero sculptures
+    // Free 360-deg Arcball Quaternion rotation controllers for all procedural organization sculptures
     const ROTATE_SENSITIVITY = 0.0085; // rad per px (~370px = 180deg full turn to back)
     const DRAG_THRESHOLD = 6; // px
     const MAX_INERTIA_SPEED = 7.2; // rad/s (restrained, never spins like a top)
@@ -1056,7 +896,7 @@ export default function ThreeConstellationStage({
       const currentFogColor = brightFogColor.clone().lerp(darkFogColor, theaterProgress);
       if (scene.fog instanceof THREE.FogExp2) {
         scene.fog.color.copy(currentFogColor);
-        scene.fog.density = 0.02 + theaterProgress * 0.024;
+        scene.fog.density = themeThree.fogDensity + theaterProgress * 0.022;
       }
 
       // Compute continuous spatial proximity of mouse pointer to Datawhale in NDC
@@ -1070,10 +910,10 @@ export default function ThreeConstellationStage({
       }
       dwProximity += (targetProx - dwProximity) * 0.08;
 
-      hemiLight.intensity = 1.15 - theaterProgress * 0.62;
-      keyLight.intensity = 2.0 - theaterProgress * 0.45;
-      fillLight.intensity = 1.1 - theaterProgress * 0.35;
-      focusSpot.intensity = theaterProgress * 2.4;
+      hemiLight.intensity = lCfg.hemiIntensity - theaterProgress * 0.48;
+      keyLight.intensity = lCfg.keyIntensity - theaterProgress * 0.35;
+      fillLight.intensity = lCfg.fillIntensity - theaterProgress * 0.25;
+      focusSpot.intensity = theaterProgress * 2.2;
 
       // Datawhale dedicated rim spotlight tracks its world position & intensifies subtly on hover/focus
       if (dwGroup) {
@@ -1083,7 +923,7 @@ export default function ThreeConstellationStage({
           dwGroup.position.z - 1.35
         );
         const isDwFocused = selOrg === 'datawhalechina';
-        const targetRim = isDwFocused ? 5.2 : 2.3 + dwProximity * 2.1;
+        const targetRim = isDwFocused ? 3.8 : lCfg.datawhaleRimIntensity + dwProximity * 1.4;
         datawhaleRimLight.intensity += (targetRim - datawhaleRimLight.intensity) * 0.08;
       }
 

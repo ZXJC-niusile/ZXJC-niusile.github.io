@@ -9,6 +9,7 @@ import {
   type ConstellationOrg,
   type ConstellationProject,
 } from './constellationData';
+import { CONSTELLATION_THEME } from './constellationTheme';
 import PrFlipCards from './PrFlipCards';
 import ThreeConstellationStage, { type ProjectedNode } from './ThreeConstellationStage';
 
@@ -159,8 +160,8 @@ export default function OpenSourceConstellation({
       id="constellation-stage"
       className={`relative w-full transition-colors duration-700 ${
         isTheaterDark
-          ? 'bg-[#0d1324] text-white'
-          : 'bg-gradient-to-br from-[#eef4ff] via-[#f5f3ff] to-[#ecfdf5] text-slate-900'
+          ? 'bg-[#0E172A] text-white'
+          : 'bg-[#F5F9FF] text-[#23344D]'
       }`}
     >
       {/* ====================================================================
@@ -168,14 +169,14 @@ export default function OpenSourceConstellation({
           ==================================================================== */}
       {!isMobile && (
         <section className="relative w-full h-[calc(100vh-4rem)] min-h-[650px] max-h-[980px] overflow-hidden select-none">
-          {/* Restrained cold-white / pale-cyan spatial field + volumetric stage aura lifting Datawhale */}
+          {/* Unified bright spatial canvas (#F5F9FF -> #E5F1FF) with subtle colored depth layers */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 transition-all duration-700"
             style={{
               background: isTheaterDark
-                ? 'radial-gradient(circle at 50% 44%, rgba(56,189,248,0.22) 0%, rgba(30,58,138,0.16) 36%, rgba(12,18,34,0.96) 76%)'
-                : 'radial-gradient(ellipse 36% 42% at 28% 39%, rgba(255,255,255,0.95) 0%, rgba(186,230,253,0.34) 44%, transparent 74%), radial-gradient(circle at 76% 32%, rgba(209,250,229,0.28) 0%, transparent 46%), linear-gradient(155deg, #f8fbff 0%, #eef5ff 48%, #e8f3f9 100%)',
+                ? CONSTELLATION_THEME.stageCss.darkBackground
+                : CONSTELLATION_THEME.stageCss.lightBackground,
             }}
           />
 
@@ -251,7 +252,7 @@ export default function OpenSourceConstellation({
                       ? selectedOrgId === org.id
                         ? 'bg-white/16 border-white/35 text-white shadow-lg'
                         : 'bg-slate-900/40 border-white/10 text-slate-300'
-                      : 'bg-white/78 border-slate-900/10 text-slate-900 shadow-sm hover:bg-white'
+                      : 'bg-white/88 border-[#3478E5]/15 text-[#23344D] shadow-[0_4px_14px_rgba(35,52,77,0.08)] hover:bg-white hover:border-[#3478E5]/35'
                   }`}
                 >
                   {org.displayName}
