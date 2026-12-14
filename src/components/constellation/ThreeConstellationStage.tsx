@@ -98,29 +98,54 @@ const DEFAULT_DW_QUAT = new THREE.Quaternion().setFromEuler(
 const AXIS_Y = new THREE.Vector3(0, 1, 0);
 const AXIS_X = new THREE.Vector3(1, 0, 0);
 
-function buildDatawhaleSculptureSlot(
+interface HeroSculptureSpec {
+  url: string;
+  scale: number;
+  defaultQuat: THREE.Quaternion;
+}
+
+const HERO_SCULPTURE_SPECS: Record<string, HeroSculptureSpec> = {
+  datawhalechina: {
+    url: '/models/datawhale-sculpture.glb',
+    scale: 1.08,
+    defaultQuat: DEFAULT_DW_QUAT.clone(),
+  },
+  'stepfun-ai': {
+    url: '/models/stepfun-sculpture.glb',
+    scale: 0.96,
+    defaultQuat: new THREE.Quaternion().setFromEuler(new THREE.Euler(0.05, -0.24, 0, 'YXZ')),
+  },
+  ZXJC: {
+    url: '/models/zxjc-sculpture.glb',
+    scale: 0.98,
+    defaultQuat: new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.04, -0.28, 0, 'YXZ')),
+  },
+};
+
+function buildHeroSculptureSlot(
   org: ConstellationOrg,
+  spec: HeroSculptureSpec,
   gltfLoader: GLTFLoader
 ): THREE.Group {
   // Layer 1: WorldAnchor (controls constellation world position & focus transition)
   const worldAnchor = new THREE.Group();
-  worldAnchor.name = 'datawhaleWorldAnchor';
+  worldAnchor.name = `${org.id}_WorldAnchor`;
   worldAnchor.userData = { nodeKind: 'org', nodeId: org.id, isHeroSculpture: true };
 
   // Layer 2: FloatPivot (decoupled zero-gravity vertical float only — never overwrites user rotation)
   const floatPivot = new THREE.Group();
-  floatPivot.name = 'datawhaleFloatPivot';
+  floatPivot.name = 'heroFloatPivot';
   worldAnchor.add(floatPivot);
 
   // Layer 3: UserRotationPivot (authoritative Quaternion orientation for free 360deg Arcball drag)
   const userRotationPivot = new THREE.Group();
-  userRotationPivot.name = 'datawhaleUserRotationPivot';
-  userRotationPivot.quaternion.copy(DEFAULT_DW_QUAT);
+  userRotationPivot.name = 'heroUserRotationPivot';
+  userRotationPivot.quaternion.copy(spec.defaultQuat);
   floatPivot.add(userRotationPivot);
 
   // Clean invisible hit volume attached to FloatPivot for reliable raycasting at any rotation angle
   const hitMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(1.18, 16, 16),
+    new THREE.SphereGeometry(1.12, 16, 16),
     new THREE.MeshBasicMaterial({ visible: false })
   );
   hitMesh.userData = { nodeKind: 'org', nodeId: org.id };
@@ -128,12 +153,12 @@ function buildDatawhaleSculptureSlot(
 
   // Layer 4: ModelRoot (holds Blender GLB sculpture)
   const modelRoot = new THREE.Group();
-  modelRoot.name = 'datawhaleModelRoot';
+  modelRoot.name = 'heroModelRoot';
   userRotationPivot.add(modelRoot);
 
-  gltfLoader.load('/models/datawhale-sculpture.glb', (gltf) => {
+  gltfLoader.load(spec.url, (gltf) => {
     const model = gltf.scene;
-    model.scale.setScalar(1.08);
+    model.scale.setScalar(spec.scale);
     model.traverse((obj) => {
       obj.userData = { nodeKind: 'org', nodeId: org.id };
       if (obj instanceof THREE.Mesh) {
@@ -165,11 +190,36 @@ function buildDatawhaleSculptureSlot(
               mat.clearcoat = 1.0;
               mat.clearcoatRoughness = 0.02;
             }
-          } else if (mat.name.includes('PearlInlay')) {
-            mat.envMapIntensity = 1.3;
-          } else if (mat.name.includes('ChromeAccent')) {
-            mat.envMapIntensity = 1.8;
+          } else if (mat.name.includes('Obsidian')) {
+            mat.envMapIntensity = 1.5;
+            mat.roughness = 0.1;
+            if (mat instanceof THREE.MeshPhysicalMaterial) {
+              mat.clearcoat = 1.0;
+              mat.clearcoatRoughness = 0.03;
+            }
+          } else if (mat.name.includes('JadeResin')) {
+            mat.envMapIntensity = 1.45;
+            mat.roughness = 0.11;
+            if (mat instanceof THREE.MeshPhysicalMaterial) {
+              mat.clearcoat = 1.0;
+              mat.clearcoatRoughness = 0.03;
+            }
+          } else if (mat.name.includes('AvatarEnamel')) {
+            mat.envMapIntensity = 1.15;
+            mat.roughness = 0.15;
+            if (mat instanceof THREE.MeshPhysicalMaterial) {
+              mat.clearcoat = 1.0;
+              mat.clearcoatRoughness = 0.04;
+            }
+          } else if (
+            mat.name.includes('ChromeAccent') ||
+            mat.name.includes('WarmTitanium') ||
+            mat.name.includes('ChampagneGold')
+          ) {
+            mat.envMapIntensity = 1.75;
             mat.roughness = 0.16;
+          } else if (mat.name.includes('PearlInlay') || mat.name.includes('PorcelainBlock')) {
+            mat.envMapIntensity = 1.3;
           }
           mat.needsUpdate = true;
         }
@@ -559,15 +609,15 @@ export default function ThreeConstellationStage({
     const textureLoader = new THREE.TextureLoader();
     const gltfLoader = new GLTFLoader();
 
-    // Build Organization 3D Sculptures (Datawhale uses true Blender GLB sculpture)
+    // Build Organization 3D Sculptures (Datawhale, StepFun & ZXJC use true Blender GLB sculptures)
     const orgMeshes = new Map<string, THREE.Group>();
     const orgMap = new Map<string, ConstellationOrg>();
     orgs.forEach((org, i) => {
       orgMap.set(org.id, org);
-      const sculpture =
-        org.id === 'datawhalechina'
-          ? buildDatawhaleSculptureSlot(org, gltfLoader)
-          : buildOrgSculpture(org, textureLoader);
+      const heroSpec = HERO_SCULPTURE_SPECS[org.id];
+      const sculpture = heroSpec
+        ? buildHeroSculptureSlot(org, heroSpec, gltfLoader)
+        : buildOrgSculpture(org, textureLoader);
       // Subtle dignified float-in offset (never starts as a tiny dot)
       sculpture.position.set(org.position[0], org.position[1] - 0.32, org.position[2] - 0.45);
       sculpture.scale.setScalar(org.scale * 0.86);
@@ -772,38 +822,56 @@ export default function ThreeConstellationStage({
     let isPointerDown = false;
     let pointerDownPos = { x: 0, y: 0 };
 
-    // Datawhale free-rotation controller (decoupled from automatic float)
+    // Free 360-deg Arcball Quaternion rotation controllers for all Blender hero sculptures
     const ROTATE_SENSITIVITY = 0.0085; // rad per px (~370px = 180deg full turn to back)
     const DRAG_THRESHOLD = 6; // px
     const MAX_INERTIA_SPEED = 7.2; // rad/s (restrained, never spins like a top)
     const DBLCLICK_WINDOW_MS = 280;
 
+    interface HeroRotState {
+      velYaw: number;
+      velPitch: number;
+      isResetting: boolean;
+      lastTapTime: number;
+      singleClickTimer: ReturnType<typeof setTimeout> | null;
+      defaultQuat: THREE.Quaternion;
+    }
+
+    const heroRotStates = new Map<string, HeroRotState>();
+    for (const [id, spec] of Object.entries(HERO_SCULPTURE_SPECS)) {
+      heroRotStates.set(id, {
+        velYaw: 0,
+        velPitch: 0,
+        isResetting: false,
+        lastTapTime: 0,
+        singleClickTimer: null,
+        defaultQuat: spec.defaultQuat.clone(),
+      });
+    }
+
     let activeDragPointerId: number | null = null;
-    let isDraggingDatawhale = false;
-    let dwHasDragged = false;
-    let dwTotalDragDist = 0;
-    let dwLastPos = { x: 0, y: 0 };
-    let dwLastMoveTime = 0;
-    let dwVelYaw = 0; // rad/s
-    let dwVelPitch = 0; // rad/s
-    let dwIsResetting = false;
-    let dwLastTapTime = 0;
-    let dwSingleClickTimer: ReturnType<typeof setTimeout> | null = null;
+    let activeDragOrgId: string | null = null;
+    let dragHasMoved = false;
+    let dragTotalDist = 0;
+    let dragLastPos = { x: 0, y: 0 };
+    let dragLastMoveTime = 0;
 
     const qStepYaw = new THREE.Quaternion();
     const qStepPitch = new THREE.Quaternion();
 
-    const getDatawhaleRotationPivot = (): THREE.Object3D | null => {
-      const dw = orgMeshes.get('datawhalechina');
-      return dw ? dw.getObjectByName('datawhaleUserRotationPivot') ?? null : null;
+    const getHeroRotationPivot = (orgId: string): THREE.Object3D | null => {
+      const grp = orgMeshes.get(orgId);
+      return grp ? grp.getObjectByName('heroUserRotationPivot') ?? null : null;
     };
 
-    const syncDatawhaleDomState = (pivot: THREE.Object3D | null) => {
-      if (!pivot) return;
+    const syncDatawhaleDomState = () => {
+      const pivot = getHeroRotationPivot('datawhalechina');
+      const st = heroRotStates.get('datawhalechina');
+      if (!pivot || !st) return;
       const q = pivot.quaternion;
       renderer.domElement.dataset.dwQuat = `${q.x.toFixed(4)},${q.y.toFixed(4)},${q.z.toFixed(4)},${q.w.toFixed(4)}`;
-      renderer.domElement.dataset.dwDragging = isDraggingDatawhale ? 'true' : 'false';
-      renderer.domElement.dataset.dwResetting = dwIsResetting ? 'true' : 'false';
+      renderer.domElement.dataset.dwDragging = activeDragOrgId === 'datawhalechina' ? 'true' : 'false';
+      renderer.domElement.dataset.dwResetting = st.isResetting ? 'true' : 'false';
     };
 
     const updatePointer = (clientX: number, clientY: number) => {
@@ -832,7 +900,8 @@ export default function ThreeConstellationStage({
       return null;
     };
 
-    const finishDatawhaleDrag = (cancelInertia: boolean) => {
+    const finishHeroDrag = (cancelInertia: boolean) => {
+      const draggedId = activeDragOrgId;
       if (activeDragPointerId !== null) {
         try {
           if (renderer.domElement.hasPointerCapture(activeDragPointerId)) {
@@ -843,63 +912,73 @@ export default function ThreeConstellationStage({
         }
       }
       activeDragPointerId = null;
-      isDraggingDatawhale = false;
-      if (cancelInertia || performance.now() - dwLastMoveTime > 90) {
-        dwVelYaw = 0;
-        dwVelPitch = 0;
+      activeDragOrgId = null;
+      if (draggedId) {
+        const st = heroRotStates.get(draggedId);
+        if (st && (cancelInertia || performance.now() - dragLastMoveTime > 90)) {
+          st.velYaw = 0;
+          st.velPitch = 0;
+        }
       }
       const picked = pickNode();
       renderer.domElement.style.cursor =
-        picked?.id === 'datawhalechina' ? 'grab' : picked ? 'pointer' : 'default';
-      syncDatawhaleDomState(getDatawhaleRotationPivot());
+        picked && picked.kind === 'org' && heroRotStates.has(picked.id)
+          ? 'grab'
+          : picked
+            ? 'pointer'
+            : 'default';
+      syncDatawhaleDomState();
     };
 
     const onPointerMove = (e: PointerEvent) => {
       updatePointer(e.clientX, e.clientY);
 
-      if (isDraggingDatawhale && e.pointerId === activeDragPointerId) {
+      if (activeDragOrgId && e.pointerId === activeDragPointerId) {
+        const st = heroRotStates.get(activeDragOrgId);
         const now = performance.now();
-        const dx = e.clientX - dwLastPos.x;
-        const dy = e.clientY - dwLastPos.y;
-        const stepDist = Math.hypot(dx, dy);
-        dwTotalDragDist += stepDist;
-        dwLastPos = { x: e.clientX, y: e.clientY };
+        const dx = e.clientX - dragLastPos.x;
+        const dy = e.clientY - dragLastPos.y;
+        dragTotalDist += Math.hypot(dx, dy);
+        dragLastPos = { x: e.clientX, y: e.clientY };
 
-        if (dwTotalDragDist > DRAG_THRESHOLD) {
-          dwHasDragged = true;
-          dwIsResetting = false;
-          if (dwSingleClickTimer) {
-            clearTimeout(dwSingleClickTimer);
-            dwSingleClickTimer = null;
+        if (dragTotalDist > DRAG_THRESHOLD && st) {
+          dragHasMoved = true;
+          st.isResetting = false;
+          if (st.singleClickTimer) {
+            clearTimeout(st.singleClickTimer);
+            st.singleClickTimer = null;
           }
         }
 
-        if (dwHasDragged) {
-          const rotPivot = getDatawhaleRotationPivot();
+        if (dragHasMoved && st) {
+          const rotPivot = getHeroRotationPivot(activeDragOrgId);
           if (rotPivot) {
             const dYaw = dx * ROTATE_SENSITIVITY;
             const dPitch = dy * ROTATE_SENSITIVITY;
-            // Arcball / Trackball quaternion premultiplication: continuous 360deg with zero gimbal lock
             qStepYaw.setFromAxisAngle(AXIS_Y, dYaw);
             qStepPitch.setFromAxisAngle(AXIS_X, dPitch);
             rotPivot.quaternion.premultiply(qStepYaw).premultiply(qStepPitch).normalize();
 
-            const dtSec = Math.max(0.004, Math.min(0.05, (now - dwLastMoveTime) * 0.001));
+            const dtSec = Math.max(0.004, Math.min(0.05, (now - dragLastMoveTime) * 0.001));
             const instYaw = Math.max(-MAX_INERTIA_SPEED, Math.min(MAX_INERTIA_SPEED, dYaw / dtSec));
             const instPitch = Math.max(-MAX_INERTIA_SPEED, Math.min(MAX_INERTIA_SPEED, dPitch / dtSec));
-            dwVelYaw = dwVelYaw * 0.55 + instYaw * 0.45;
-            dwVelPitch = dwVelPitch * 0.55 + instPitch * 0.45;
-            syncDatawhaleDomState(rotPivot);
+            st.velYaw = st.velYaw * 0.55 + instYaw * 0.45;
+            st.velPitch = st.velPitch * 0.55 + instPitch * 0.45;
+            if (activeDragOrgId === 'datawhalechina') syncDatawhaleDomState();
           }
         }
-        dwLastMoveTime = now;
+        dragLastMoveTime = now;
         renderer.domElement.style.cursor = 'grabbing';
         return;
       }
 
       const picked = pickNode();
       renderer.domElement.style.cursor =
-        picked?.id === 'datawhalechina' ? 'grab' : picked ? 'pointer' : 'default';
+        picked && picked.kind === 'org' && heroRotStates.has(picked.id)
+          ? 'grab'
+          : picked
+            ? 'pointer'
+            : 'default';
       if (picked) {
         callbacksRef.current.onHoverChange(picked.id, picked.kind);
       } else if (stateRef.current.hoveredId !== null) {
@@ -914,57 +993,57 @@ export default function ThreeConstellationStage({
       updatePointer(e.clientX, e.clientY);
 
       const picked = pickNode();
-      if (picked?.kind === 'org' && picked.id === 'datawhalechina') {
-        isDraggingDatawhale = true;
+      if (picked?.kind === 'org' && heroRotStates.has(picked.id)) {
+        const st = heroRotStates.get(picked.id)!;
+        activeDragOrgId = picked.id;
         activeDragPointerId = e.pointerId;
-        dwHasDragged = false;
-        dwTotalDragDist = 0;
-        dwLastPos = { x: e.clientX, y: e.clientY };
-        dwLastMoveTime = performance.now();
-        dwVelYaw = 0;
-        dwVelPitch = 0;
-        dwIsResetting = false;
+        dragHasMoved = false;
+        dragTotalDist = 0;
+        dragLastPos = { x: e.clientX, y: e.clientY };
+        dragLastMoveTime = performance.now();
+        st.velYaw = 0;
+        st.velPitch = 0;
+        st.isResetting = false;
         renderer.domElement.style.cursor = 'grabbing';
         try {
           renderer.domElement.setPointerCapture(e.pointerId);
         } catch {
           // Synthetic events without active pointerId can skip capture safely
         }
-        syncDatawhaleDomState(getDatawhaleRotationPivot());
+        if (picked.id === 'datawhalechina') syncDatawhaleDomState();
       }
     };
 
     const onPointerUp = (e: PointerEvent) => {
-      if (isDraggingDatawhale && e.pointerId === activeDragPointerId) {
-        const wasDrag = dwHasDragged;
-        finishDatawhaleDrag(false);
+      if (activeDragOrgId && e.pointerId === activeDragPointerId) {
+        const orgId = activeDragOrgId;
+        const st = heroRotStates.get(orgId)!;
+        const wasDrag = dragHasMoved;
+        finishHeroDrag(false);
         isPointerDown = false;
 
-        if (wasDrag) {
-          // Drag completed — keep inertia & never fire org selection click
-          return;
-        }
+        if (wasDrag) return;
 
-        // Short tap on Datawhale: disambiguate double-click (reset) vs single-click (org focus)
+        // Short tap on hero sculpture: disambiguate double-click (smooth reset) vs single-click (org focus)
         const now = performance.now();
-        if (now - dwLastTapTime < DBLCLICK_WINDOW_MS) {
-          dwLastTapTime = 0;
-          if (dwSingleClickTimer) {
-            clearTimeout(dwSingleClickTimer);
-            dwSingleClickTimer = null;
+        if (now - st.lastTapTime < DBLCLICK_WINDOW_MS) {
+          st.lastTapTime = 0;
+          if (st.singleClickTimer) {
+            clearTimeout(st.singleClickTimer);
+            st.singleClickTimer = null;
           }
-          dwVelYaw = 0;
-          dwVelPitch = 0;
-          dwIsResetting = true;
-          syncDatawhaleDomState(getDatawhaleRotationPivot());
+          st.velYaw = 0;
+          st.velPitch = 0;
+          st.isResetting = true;
+          if (orgId === 'datawhalechina') syncDatawhaleDomState();
           return;
         }
 
-        dwLastTapTime = now;
-        if (dwSingleClickTimer) clearTimeout(dwSingleClickTimer);
-        dwSingleClickTimer = setTimeout(() => {
-          dwSingleClickTimer = null;
-          callbacksRef.current.onSelectOrg('datawhalechina');
+        st.lastTapTime = now;
+        if (st.singleClickTimer) clearTimeout(st.singleClickTimer);
+        st.singleClickTimer = setTimeout(() => {
+          st.singleClickTimer = null;
+          callbacksRef.current.onSelectOrg(orgId);
         }, DBLCLICK_WINDOW_MS);
         return;
       }
@@ -984,15 +1063,15 @@ export default function ThreeConstellationStage({
     };
 
     const onPointerCancel = (e: PointerEvent) => {
-      if (isDraggingDatawhale && e.pointerId === activeDragPointerId) {
-        finishDatawhaleDrag(true);
+      if (activeDragOrgId && e.pointerId === activeDragPointerId) {
+        finishHeroDrag(true);
       }
       isPointerDown = false;
     };
 
     const onWindowBlur = () => {
-      if (isDraggingDatawhale) {
-        finishDatawhaleDrag(true);
+      if (activeDragOrgId) {
+        finishHeroDrag(true);
       }
       isPointerDown = false;
     };
@@ -1022,7 +1101,7 @@ export default function ThreeConstellationStage({
     let focusAge = 0;
     let dwProximity = 0; // Smooth 0..1 mouse proximity field around Datawhale
     const projVec = new THREE.Vector3();
-    syncDatawhaleDomState(getDatawhaleRotationPivot());
+    syncDatawhaleDomState();
 
     const animate = (now: number) => {
       rafId = requestAnimationFrame(animate);
@@ -1176,66 +1255,70 @@ export default function ThreeConstellationStage({
         const nextScale = group.scale.x + (tScale - group.scale.x) * lerpSpeed;
         group.scale.setScalar(nextScale);
 
-        // Decoupled Datawhale sculpture transform:
+        // Decoupled Hero 3D Sculpture transform (Datawhale, StepFun, ZXJC):
         // - FloatPivot: gentle vertical zero-gravity levitation (NEVER touches user orientation)
         // - UserRotationPivot: authoritative Quaternion from Arcball drag, dt-based inertia decay, or double-click reset
-        const floatPivot = group.getObjectByName('datawhaleFloatPivot');
-        const userRotPivot = group.getObjectByName('datawhaleUserRotationPivot');
-        if (floatPivot && userRotPivot) {
+        const floatPivot = group.getObjectByName('heroFloatPivot');
+        const userRotPivot = group.getObjectByName('heroUserRotationPivot');
+        const rotState = heroRotStates.get(id);
+        if (floatPivot && userRotPivot && rotState) {
+          const isBeingDragged = activeDragOrgId === id;
+
           // 1. Frame-rate-independent inertia decay after release (keeps user's chosen angle forever)
-          if (!isDraggingDatawhale) {
-            if (dwIsResetting) {
+          if (!isBeingDragged) {
+            if (rotState.isResetting) {
               const slerpAlpha = 1 - Math.exp(-8.5 * dt);
-              userRotPivot.quaternion.slerp(DEFAULT_DW_QUAT, slerpAlpha);
-              if (userRotPivot.quaternion.angleTo(DEFAULT_DW_QUAT) < 0.003) {
-                userRotPivot.quaternion.copy(DEFAULT_DW_QUAT);
-                dwIsResetting = false;
+              userRotPivot.quaternion.slerp(rotState.defaultQuat, slerpAlpha);
+              if (userRotPivot.quaternion.angleTo(rotState.defaultQuat) < 0.003) {
+                userRotPivot.quaternion.copy(rotState.defaultQuat);
+                rotState.isResetting = false;
               }
-              syncDatawhaleDomState(userRotPivot);
-            } else if (Math.abs(dwVelYaw) > 0.003 || Math.abs(dwVelPitch) > 0.003) {
-              qStepYaw.setFromAxisAngle(AXIS_Y, dwVelYaw * dt);
-              qStepPitch.setFromAxisAngle(AXIS_X, dwVelPitch * dt);
+              if (id === 'datawhalechina') syncDatawhaleDomState();
+            } else if (Math.abs(rotState.velYaw) > 0.003 || Math.abs(rotState.velPitch) > 0.003) {
+              qStepYaw.setFromAxisAngle(AXIS_Y, rotState.velYaw * dt);
+              qStepPitch.setFromAxisAngle(AXIS_X, rotState.velPitch * dt);
               userRotPivot.quaternion.premultiply(qStepYaw).premultiply(qStepPitch).normalize();
 
               const decay = Math.exp(-5.4 * dt);
-              dwVelYaw *= decay;
-              dwVelPitch *= decay;
-              if (Math.hypot(dwVelYaw, dwVelPitch) < 0.004) {
-                dwVelYaw = 0;
-                dwVelPitch = 0;
+              rotState.velYaw *= decay;
+              rotState.velPitch *= decay;
+              if (Math.hypot(rotState.velYaw, rotState.velPitch) < 0.004) {
+                rotState.velYaw = 0;
+                rotState.velPitch = 0;
               }
-              syncDatawhaleDomState(userRotPivot);
+              if (id === 'datawhalechina') syncDatawhaleDomState();
             }
           }
 
-          // 2. Gentle vertical levitation on FloatPivot (damped while actively dragging, respects reduced-motion)
+          // 2. Gentle vertical levitation on FloatPivot (asynchronous phase per sculpture, damped during drag)
           const targetFloatY =
-            rm || isDraggingDatawhale
+            rm || isBeingDragged
               ? 0
-              : Math.sin(elapsed * 0.62) * 0.075 + Math.sin(elapsed * 0.29) * 0.03;
+              : Math.sin(elapsed * 0.62 + phase) * 0.07 + Math.sin(elapsed * 0.29 + phase * 0.7) * 0.025;
           floatPivot.position.y += (targetFloatY - floatPivot.position.y) * Math.min(1, 6.0 * dt);
 
-          // 3. Subtle edge-emissive lift when observed, dragged, or spotlighted
-          userRotPivot.traverse((obj) => {
-            if (obj instanceof THREE.Mesh && obj.material instanceof THREE.MeshStandardMaterial) {
-              if (obj.material.name.includes('GlossyResin')) {
-                const targetEm =
-                  0.03 + (isDraggingDatawhale ? 0.1 : dwProximity * 0.08) + (isSelected ? 0.12 : 0);
-                obj.material.emissiveIntensity += (targetEm - obj.material.emissiveIntensity) * 0.08;
+          // 3. Datawhale-specific breathing contact shadow & subtle emissive lift
+          if (id === 'datawhalechina') {
+            userRotPivot.traverse((obj) => {
+              if (obj instanceof THREE.Mesh && obj.material instanceof THREE.MeshStandardMaterial) {
+                if (obj.material.name.includes('GlossyResin')) {
+                  const targetEm =
+                    0.03 + (isBeingDragged ? 0.1 : dwProximity * 0.08) + (isSelected ? 0.12 : 0);
+                  obj.material.emissiveIntensity += (targetEm - obj.material.emissiveIntensity) * 0.08;
+                }
               }
-            }
-          });
+            });
 
-          // 4. Breathing contact shadow directly beneath Datawhale reinforces levitation height
-          datawhaleContactShadow.position.set(
-            group.position.x,
-            group.position.y - 1.48,
-            group.position.z - 0.15
-          );
-          const shadowScale = (1.0 + floatPivot.position.y * 0.55) * (isSelected ? 0.8 : 1.0);
-          datawhaleContactShadow.scale.set(shadowScale, shadowScale, 1);
-          contactShadowMat.opacity =
-            (1 - theaterProgress * 0.82) * Math.max(0.25, 0.56 - floatPivot.position.y * 0.9);
+            datawhaleContactShadow.position.set(
+              group.position.x,
+              group.position.y - 1.48,
+              group.position.z - 0.15
+            );
+            const shadowScale = (1.0 + floatPivot.position.y * 0.55) * (isSelected ? 0.8 : 1.0);
+            datawhaleContactShadow.scale.set(shadowScale, shadowScale, 1);
+            contactShadowMat.opacity =
+              (1 - theaterProgress * 0.82) * Math.max(0.25, 0.56 - floatPivot.position.y * 0.9);
+          }
         } else {
           const frame = group.getObjectByName('sculptureFrame');
           if (!rm) {
@@ -1341,7 +1424,9 @@ export default function ThreeConstellationStage({
 
     return () => {
       cancelAnimationFrame(rafId);
-      if (dwSingleClickTimer) clearTimeout(dwSingleClickTimer);
+      heroRotStates.forEach((st) => {
+        if (st.singleClickTimer) clearTimeout(st.singleClickTimer);
+      });
       window.removeEventListener('resize', onResize);
       window.removeEventListener('blur', onWindowBlur);
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
