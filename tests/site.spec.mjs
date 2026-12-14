@@ -238,6 +238,64 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
     await expect(explorer.getByText(/已关闭未合并/).first()).toBeVisible();
   });
 
+  test('Datawhale 3D sculpture supports free Arcball drag rotation, inertia persistence, double-click reset, and click disambiguation', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/projects/', { waitUntil: 'networkidle' });
+    await page.waitForTimeout(800);
+
+    const canvas = page.locator('#constellation-stage canvas');
+    await expect(canvas).toBeVisible();
+
+    // Locate Datawhale center from its floating label (sculpture sits right above the label)
+    const labelBox = await page.getByRole('button', { name: 'Datawhale', exact: true }).boundingBox();
+    expect(labelBox).not.toBeNull();
+    const dwX = labelBox.x + labelBox.width / 2;
+    const dwY = labelBox.y - 75;
+
+    const initialQuat = await canvas.getAttribute('data-dw-quat');
+    expect(initialQuat).toBeTruthy();
+
+    // 1. Hovering Datawhale displays grab cursor
+    await page.mouse.move(dwX, dwY);
+    await page.waitForTimeout(100);
+    const hoverCursor = await canvas.evaluate((el) => el.style.cursor);
+    expect(hoverCursor).toBe('grab');
+
+    // 2. Horizontal + vertical drag far outside sculpture rotates 3D orientation WITHOUT triggering org focus
+    await page.mouse.down();
+    await page.mouse.move(dwX + 260, dwY + 60, { steps: 14 });
+    await page.mouse.up();
+    // Wait for gentle release inertia to decay to rest
+    await page.waitForTimeout(1400);
+
+    const rotatedQuat = await canvas.getAttribute('data-dw-quat');
+    expect(rotatedQuat).not.toBe(initialQuat);
+    // Must NOT have triggered org focus during drag
+    await expect(page.getByRole('button', { name: /Start-MLLM/i })).toHaveCount(0);
+
+    // 3. Wait 600ms after inertia settles — automatic float must NOT reset or overwrite user's chosen orientation
+    await page.waitForTimeout(600);
+    const persistedQuat = await canvas.getAttribute('data-dw-quat');
+    expect(persistedQuat).toBe(rotatedQuat);
+
+    // 4. Double-click Datawhale sculpture smoothly resets back to default orientation WITHOUT triggering org focus
+    await page.mouse.click(dwX, dwY);
+    await page.waitForTimeout(90);
+    await page.mouse.click(dwX, dwY);
+    await page.waitForTimeout(1200);
+
+    const resetQuat = await canvas.getAttribute('data-dw-quat');
+    expect(resetQuat).toBe(initialQuat);
+    await expect(page.getByRole('button', { name: /Start-MLLM/i })).toHaveCount(0);
+
+    // 5. Single-click Datawhale sculpture triggers normal org focus after disambiguation window
+    await page.mouse.click(dwX, dwY);
+    await page.waitForTimeout(450);
+    await expect(page.getByRole('button', { name: /Start-MLLM/i })).toBeVisible();
+  });
+
   test('Academic CV prints cleanly in print media mode with clickable links and hidden chrome', async ({
     page,
   }) => {
