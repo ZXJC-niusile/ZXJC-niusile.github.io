@@ -209,59 +209,57 @@ def clear_scene() -> None:
 
 def make_material_glossy_resin() -> bpy.types.Material:
     mat = bpy.data.materials.new("Mat_Datawhale_GlossyResin")
-    mat.use_nodes = True
     bsdf = mat.node_tree.nodes.get("Principled BSDF")
-    # Rich, vibrant Datawhale cobalt-azure glossy resin (deep enough to stay vivid under bright studio reflections)
-    bsdf.inputs["Base Color"].default_value = (0.011, 0.105, 0.48, 1.0)
-    bsdf.inputs["Metallic"].default_value = 0.06
-    bsdf.inputs["Roughness"].default_value = 0.12
+    # Refined translucent-feeling deep azure resin (sophisticated gallery sculpture, not plastic toy)
+    bsdf.inputs["Base Color"].default_value = (0.014, 0.145, 0.56, 1.0)
+    bsdf.inputs["Metallic"].default_value = 0.04
+    bsdf.inputs["Roughness"].default_value = 0.09
     bsdf.inputs["IOR"].default_value = 1.54
+    if "Transmission Weight" in bsdf.inputs:
+        bsdf.inputs["Transmission Weight"].default_value = 0.14
     if "Coat Weight" in bsdf.inputs:
         bsdf.inputs["Coat Weight"].default_value = 1.0
-        bsdf.inputs["Coat Roughness"].default_value = 0.04
-        bsdf.inputs["Coat IOR"].default_value = 1.56
+        bsdf.inputs["Coat Roughness"].default_value = 0.025
+        bsdf.inputs["Coat IOR"].default_value = 1.58
     return mat
 
 
 def make_material_aqua_glass() -> bpy.types.Material:
     mat = bpy.data.materials.new("Mat_Datawhale_AquaGlass")
-    mat.use_nodes = True
     bsdf = mat.node_tree.nodes.get("Principled BSDF")
-    # Luminous translucent aqua-crystal glass for water spouts
-    bsdf.inputs["Base Color"].default_value = (0.08, 0.58, 0.96, 1.0)
-    bsdf.inputs["Metallic"].default_value = 0.04
-    bsdf.inputs["Roughness"].default_value = 0.05
-    bsdf.inputs["IOR"].default_value = 1.48
+    # Hand-blown crystal aqua glass for floating water spouts
+    bsdf.inputs["Base Color"].default_value = (0.12, 0.66, 0.98, 1.0)
+    bsdf.inputs["Metallic"].default_value = 0.02
+    bsdf.inputs["Roughness"].default_value = 0.04
+    bsdf.inputs["IOR"].default_value = 1.49
     if "Transmission Weight" in bsdf.inputs:
-        bsdf.inputs["Transmission Weight"].default_value = 0.62
+        bsdf.inputs["Transmission Weight"].default_value = 0.78
     if "Coat Weight" in bsdf.inputs:
         bsdf.inputs["Coat Weight"].default_value = 1.0
-        bsdf.inputs["Coat Roughness"].default_value = 0.03
+        bsdf.inputs["Coat Roughness"].default_value = 0.02
     return mat
 
 
 def make_material_pearl_inlay() -> bpy.types.Material:
     mat = bpy.data.materials.new("Mat_Datawhale_PearlInlay")
-    mat.use_nodes = True
     bsdf = mat.node_tree.nodes.get("Principled BSDF")
-    # Crisp porcelain-pearl inlay for eye cabochon & crescent smile
-    bsdf.inputs["Base Color"].default_value = (0.96, 0.98, 1.0, 1.0)
-    bsdf.inputs["Metallic"].default_value = 0.14
-    bsdf.inputs["Roughness"].default_value = 0.18
+    # Crisp luminous porcelain-pearl inlay for eye cabochon & crescent smile
+    bsdf.inputs["Base Color"].default_value = (0.97, 0.985, 1.0, 1.0)
+    bsdf.inputs["Metallic"].default_value = 0.12
+    bsdf.inputs["Roughness"].default_value = 0.14
     if "Coat Weight" in bsdf.inputs:
-        bsdf.inputs["Coat Weight"].default_value = 0.9
-        bsdf.inputs["Coat Roughness"].default_value = 0.05
+        bsdf.inputs["Coat Weight"].default_value = 0.95
+        bsdf.inputs["Coat Roughness"].default_value = 0.04
     return mat
 
 
 def make_material_chrome_accent() -> bpy.types.Material:
     mat = bpy.data.materials.new("Mat_Datawhale_ChromeAccent")
-    mat.use_nodes = True
     bsdf = mat.node_tree.nodes.get("Principled BSDF")
-    # Brushed cool platinum-silver for minimal zero-gravity accent beads
-    bsdf.inputs["Base Color"].default_value = (0.86, 0.93, 1.0, 1.0)
-    bsdf.inputs["Metallic"].default_value = 0.92
-    bsdf.inputs["Roughness"].default_value = 0.16
+    # Brushed cool platinum-titanium for sculptural mid-seam spine & eye micro-bezel
+    bsdf.inputs["Base Color"].default_value = (0.86, 0.92, 0.98, 1.0)
+    bsdf.inputs["Metallic"].default_value = 0.94
+    bsdf.inputs["Roughness"].default_value = 0.18
     return mat
 
 
@@ -402,30 +400,50 @@ def build_sculpture(logo_path: Path, blend_out: Path, glb_out: Path, render_dir:
     root = bpy.data.objects.new("Datawhale_Sculpture_Root", None)
     bpy.context.collection.objects.link(root)
 
-    # 1. Main Whale Body (volumetric glossy cobalt-azure resin with puffed organic dome)
+    # 1. Main Whale Body (sleeker sculptural bevel + refined organic dome, avoids balloon-toy look)
     whale_body = create_curve_mesh(
         name="Datawhale_Body",
         loops_world=[body_w, smile_w, eye_w],
-        extrude=0.13,
-        bevel_depth=0.065,
+        extrude=0.115,
+        bevel_depth=0.058,
         bevel_res=8,
         material=mat_resin,
-        voxel_size=0.02,
+        voxel_size=0.019,
         decimate_ratio=0.28,
         dist_map=dist_map,
         img_w=img_w,
         img_h=img_h,
         scale_world=scale_world,
-        puff_strength=0.16,
+        puff_strength=0.125,
     )
     whale_body.parent = root
+
+    # 1b. Brushed Titanium Precision Mid-Seam Spine (subtle jeweler's metallic edge visible on 3/4 turn)
+    metal_spine = create_curve_mesh(
+        name="Datawhale_Metal_Spine",
+        loops_world=[body_w],
+        extrude=0.018,
+        bevel_depth=0.012,
+        bevel_res=4,
+        material=mat_chrome,
+        voxel_size=None,
+        decimate_ratio=None,
+        dist_map=None,
+        puff_strength=0.0,
+    )
+    metal_spine.scale = (1.012, 1.012, 1.0)
+    bpy.context.view_layer.objects.active = metal_spine
+    metal_spine.select_set(True)
+    bpy.ops.object.transform_apply(scale=True)
+    metal_spine.select_set(False)
+    metal_spine.parent = root
 
     # 2. Luminous Pearl-Porcelain Crescent Smile Inlay (cleanly flush-proud against puffed body)
     smile_inlay = create_curve_mesh(
         name="Datawhale_Smile_Inlay",
         loops_world=[smile_w],
-        extrude=0.20,
-        bevel_depth=0.042,
+        extrude=0.175,
+        bevel_depth=0.036,
         bevel_res=6,
         material=mat_pearl,
         voxel_size=0.016,
@@ -434,35 +452,49 @@ def build_sculpture(logo_path: Path, blend_out: Path, glb_out: Path, render_dir:
         img_w=img_w,
         img_h=img_h,
         scale_world=scale_world,
-        puff_strength=0.09,
+        puff_strength=0.075,
     )
     smile_inlay.parent = root
 
-    # 3. Tactile Pearl Cabochon Eye (protrudes cleanly on both front & back with crisp specular dome)
+    # 3. Tactile Pearl Cabochon Eye + Brushed Platinum Micro-Bezel Ring
     eye_cx = (eye_item[1] / img_w - 0.5) * scale_world
     eye_cy = (0.5 - eye_item[2] / img_h) * scale_world
-    eye_radius = math.sqrt(eye_item[0] / math.pi) / img_w * scale_world * 1.08
+    eye_radius = math.sqrt(eye_item[0] / math.pi) / img_w * scale_world * 1.04
 
-    # Estimate local whale surface Z at eye position so pearl cabochon sits proud and unmistakable
     ex_px = int(max(0, min(img_w - 1, round(eye_item[1]))))
     ey_px = int(max(0, min(img_h - 1, round(eye_item[2]))))
-    local_half_z = 0.13 + 0.065 + 0.16 * (float(dist_map[ey_px, ex_px]) ** 0.68)
+    local_half_z = 0.115 + 0.058 + 0.125 * (float(dist_map[ey_px, ex_px]) ** 0.68)
 
     for side_idx, z_sign in enumerate((1.0, -1.0)):
+        eye_z = z_sign * (local_half_z * 0.88)
         bpy.ops.mesh.primitive_uv_sphere_add(
             segments=32,
             ring_count=20,
             radius=eye_radius,
-            location=(eye_cx, eye_cy, z_sign * (local_half_z * 0.88)),
+            location=(eye_cx, eye_cy, eye_z),
         )
         eye_obj = bpy.context.active_object
         eye_obj.name = f"Datawhale_Eye_Pearl_{side_idx + 1}"
-        eye_obj.scale = (1.0, 1.0, 0.72)
+        eye_obj.scale = (1.0, 1.0, 0.68)
         bpy.ops.object.transform_apply(scale=True)
         for p in eye_obj.data.polygons:
             p.use_smooth = True
         eye_obj.data.materials.append(mat_pearl)
         eye_obj.parent = root
+
+        bpy.ops.mesh.primitive_torus_add(
+            major_radius=eye_radius * 1.05,
+            minor_radius=0.009,
+            major_segments=32,
+            minor_segments=12,
+            location=(eye_cx, eye_cy, eye_z),
+        )
+        bezel_obj = bpy.context.active_object
+        bezel_obj.name = f"Datawhale_Eye_Bezel_{side_idx + 1}"
+        for p in bezel_obj.data.polygons:
+            p.use_smooth = True
+        bezel_obj.data.materials.append(mat_chrome)
+        bezel_obj.parent = root
 
     # 4. Sculpted Aqua-Crystal Glass Water Spouts (volumetric droplets floating cleanly above crown)
     spouts.sort(key=lambda item: item[1])  # left to right

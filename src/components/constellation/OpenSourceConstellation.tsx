@@ -168,16 +168,14 @@ export default function OpenSourceConstellation({
           ==================================================================== */}
       {!isMobile && (
         <section className="relative w-full h-[calc(100vh-4rem)] min-h-[650px] max-h-[980px] overflow-hidden select-none">
-          {/* Subtle luminous atmospheric halo behind canvas */}
+          {/* Restrained cold-white / pale-cyan spatial field + volumetric stage aura lifting Datawhale */}
           <div
             aria-hidden="true"
-            className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${
-              isTheaterDark ? 'opacity-30' : 'opacity-80'
-            }`}
+            className="pointer-events-none absolute inset-0 transition-all duration-700"
             style={{
               background: isTheaterDark
-                ? 'radial-gradient(circle at 50% 45%, rgba(56,189,248,0.18), rgba(139,92,246,0.08) 42%, transparent 72%)'
-                : 'radial-gradient(circle at 22% 24%, rgba(56,189,248,0.22), transparent 44%), radial-gradient(circle at 78% 28%, rgba(52,211,153,0.20), transparent 42%), radial-gradient(circle at 52% 82%, rgba(167,139,250,0.18), transparent 46%)',
+                ? 'radial-gradient(circle at 50% 44%, rgba(56,189,248,0.22) 0%, rgba(30,58,138,0.16) 36%, rgba(12,18,34,0.96) 76%)'
+                : 'radial-gradient(ellipse 36% 42% at 28% 39%, rgba(255,255,255,0.95) 0%, rgba(186,230,253,0.34) 44%, transparent 74%), radial-gradient(circle at 76% 32%, rgba(209,250,229,0.28) 0%, transparent 46%), linear-gradient(155deg, #f8fbff 0%, #eef5ff 48%, #e8f3f9 100%)',
             }}
           />
 

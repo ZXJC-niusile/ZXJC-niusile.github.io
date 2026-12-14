@@ -66,6 +66,32 @@ function createStudioEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
   return rt.texture;
 }
 
+function createSoftShadowTexture(): THREE.CanvasTexture {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const grad = ctx.createRadialGradient(
+      size / 2,
+      size / 2,
+      size * 0.05,
+      size / 2,
+      size / 2,
+      size * 0.48
+    );
+    grad.addColorStop(0, 'rgba(30, 64, 130, 0.34)');
+    grad.addColorStop(0.45, 'rgba(56, 102, 168, 0.14)');
+    grad.addColorStop(1, 'rgba(56, 102, 168, 0.0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  return tex;
+}
+
 function buildDatawhaleSculptureSlot(
   org: ConstellationOrg,
   gltfLoader: GLTFLoader
@@ -81,14 +107,14 @@ function buildDatawhaleSculptureSlot(
   hitMesh.userData = { nodeKind: 'org', nodeId: org.id };
   group.add(hitMesh);
 
-  // Inner inertial holder so mouse & gentle zero-gravity tilt stay smooth
+  // Inner inertial pivot for weightless zero-gravity float & spring-damped mouse tilt
   const modelPivot = new THREE.Group();
   modelPivot.name = 'heroSculpturePivot';
   group.add(modelPivot);
 
   gltfLoader.load('/models/datawhale-sculpture.glb', (gltf) => {
     const model = gltf.scene;
-    model.scale.setScalar(1.06);
+    model.scale.setScalar(1.08);
     model.traverse((obj) => {
       obj.userData = { nodeKind: 'org', nodeId: org.id };
       if (obj instanceof THREE.Mesh) {
@@ -97,26 +123,34 @@ function buildDatawhaleSculptureSlot(
         const mat = obj.material;
         if (mat instanceof THREE.MeshStandardMaterial || mat instanceof THREE.MeshPhysicalMaterial) {
           if (mat.name.includes('GlossyResin')) {
-            mat.envMapIntensity = 1.45;
-            mat.roughness = 0.11;
+            mat.envMapIntensity = 1.55;
+            mat.roughness = 0.095;
+            mat.emissive = new THREE.Color('#1d4ed8');
+            mat.emissiveIntensity = 0.03;
             if (mat instanceof THREE.MeshPhysicalMaterial) {
               mat.clearcoat = 1.0;
-              mat.clearcoatRoughness = 0.035;
+              mat.clearcoatRoughness = 0.028;
+              mat.transmission = 0.12;
+              mat.thickness = 0.6;
+              mat.ior = 1.54;
             }
           } else if (mat.name.includes('AquaGlass')) {
-            mat.envMapIntensity = 1.75;
-            mat.roughness = 0.05;
+            mat.envMapIntensity = 1.85;
+            mat.roughness = 0.04;
+            mat.emissive = new THREE.Color('#38bdf8');
+            mat.emissiveIntensity = 0.08;
             if (mat instanceof THREE.MeshPhysicalMaterial) {
-              mat.transmission = 0.72;
-              mat.ior = 1.48;
+              mat.transmission = 0.78;
+              mat.ior = 1.49;
               mat.thickness = 0.45;
               mat.clearcoat = 1.0;
-              mat.clearcoatRoughness = 0.025;
+              mat.clearcoatRoughness = 0.02;
             }
           } else if (mat.name.includes('PearlInlay')) {
-            mat.envMapIntensity = 1.25;
+            mat.envMapIntensity = 1.3;
           } else if (mat.name.includes('ChromeAccent')) {
-            mat.envMapIntensity = 1.6;
+            mat.envMapIntensity = 1.8;
+            mat.roughness = 0.16;
           }
           mat.needsUpdate = true;
         }
@@ -424,14 +458,15 @@ export default function ThreeConstellationStage({
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const brightBg = new THREE.Color('#eef4ff');
-    const darkBg = new THREE.Color('#0d1324');
-    scene.background = brightBg.clone();
-    scene.fog = new THREE.FogExp2('#eef4ff', 0.026);
+    // Transparent WebGL canvas lets the multi-layered cold-white / pale-cyan atmospheric field & stage halo breathe behind sculptures
+    scene.background = null;
+    const brightFogColor = new THREE.Color('#eef5ff');
+    const darkFogColor = new THREE.Color('#0c1222');
+    scene.fog = new THREE.FogExp2('#eef5ff', 0.022);
 
     const envTex = createStudioEnvironment(renderer);
     scene.environment = envTex;
@@ -470,17 +505,37 @@ export default function ThreeConstellationStage({
     rimLight.position.set(-2.5, 4.2, -3.5);
     scene.add(rimLight);
 
-    const focusSpot = new THREE.PointLight('#ffffff', 0, 14);
-    focusSpot.position.set(0, 2.5, 4.8);
+    const focusSpot = new THREE.PointLight('#ffffff', 0, 15);
+    focusSpot.position.set(0, 2.8, 4.8);
     scene.add(focusSpot);
 
-    // Whisper-soft shadow-receiving studio floor plane for zero-gravity floating depth
-    const shadowFloorMat = new THREE.ShadowMaterial({ opacity: 0.095 });
+    // Dedicated Datawhale edge-rim accent light (carves luminous contour separation & responds to hover/focus)
+    const datawhaleRimLight = new THREE.PointLight('#7dd3fc', 2.4, 9.5);
+    datawhaleRimLight.position.set(-4.3, 2.2, -1.2);
+    scene.add(datawhaleRimLight);
+
+    // Whisper-soft shadow-receiving studio floor plane + breathing radial contact shadow directly beneath Datawhale
+    const shadowFloorMat = new THREE.ShadowMaterial({ opacity: 0.065 });
     const shadowFloor = new THREE.Mesh(new THREE.PlaneGeometry(24, 16), shadowFloorMat);
     shadowFloor.rotation.x = -Math.PI / 2;
     shadowFloor.position.set(0, -2.95, 0);
     shadowFloor.receiveShadow = true;
     scene.add(shadowFloor);
+
+    const contactShadowTex = createSoftShadowTexture();
+    const contactShadowMat = new THREE.MeshBasicMaterial({
+      map: contactShadowTex,
+      transparent: true,
+      opacity: 0.58,
+      depthWrite: false,
+    });
+    const datawhaleContactShadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.55, 1.35),
+      contactShadowMat
+    );
+    datawhaleContactShadow.rotation.x = -Math.PI / 2.35;
+    datawhaleContactShadow.position.set(-3.35, -0.58, 0.15);
+    scene.add(datawhaleContactShadow);
 
     const textureLoader = new THREE.TextureLoader();
     const gltfLoader = new GLTFLoader();
@@ -494,15 +549,15 @@ export default function ThreeConstellationStage({
         org.id === 'datawhalechina'
           ? buildDatawhaleSculptureSlot(org, gltfLoader)
           : buildOrgSculpture(org, textureLoader);
-      // Entrance starting offset (gentle float-up)
-      sculpture.position.set(org.position[0], org.position[1] - 0.85, org.position[2] - 1.2);
-      sculpture.scale.setScalar(0.01);
+      // Subtle dignified float-in offset (never starts as a tiny dot)
+      sculpture.position.set(org.position[0], org.position[1] - 0.32, org.position[2] - 0.45);
+      sculpture.scale.setScalar(org.scale * 0.86);
       sculpture.userData.phase = i * 1.15;
       scene.add(sculpture);
       orgMeshes.set(org.id, sculpture);
     });
 
-    // Curated Ambient Light Ribbons (subtle subset — not all-to-all hairball)
+    // Curated Ambient Energy Filaments (ultra-fine, subtle glow, Datawhale filaments respond to hover proximity)
     const ambientPairs: Array<[string, string]> = [
       ['datawhalechina', 'stepfun-ai'],
       ['datawhalechina', 'BUPT-GAMMA'],
@@ -511,33 +566,67 @@ export default function ThreeConstellationStage({
       ['BUPT-GAMMA', 'tensorlayer'],
     ];
     const ambientGroup = new THREE.Group();
-    const ambientPulses: Array<{ curve: THREE.CatmullRomCurve3; bead: THREE.Mesh; speed: number; offset: number }> = [];
+    const ambientFilaments: Array<{
+      coreMat: THREE.MeshBasicMaterial;
+      glowMat: THREE.MeshBasicMaterial | null;
+      bead: THREE.Mesh;
+      beadMat: THREE.MeshBasicMaterial;
+      curve: THREE.CatmullRomCurve3;
+      speed: number;
+      offset: number;
+      isDatawhale: boolean;
+    }> = [];
 
     ambientPairs.forEach(([aId, bId], idx) => {
       const a = orgMap.get(aId);
       const b = orgMap.get(bId);
       if (!a || !b) return;
+      const isDatawhale = aId === 'datawhalechina' || bId === 'datawhalechina';
       const p1 = new THREE.Vector3(...a.position);
       const p2 = new THREE.Vector3(...b.position);
       const mid = p1.clone().add(p2).multiplyScalar(0.5);
-      mid.z -= 0.9;
-      mid.y += idx % 2 === 0 ? 0.45 : -0.35;
+      mid.z -= isDatawhale ? 0.65 : 0.95;
+      mid.y += idx % 2 === 0 ? 0.42 : -0.34;
 
       const curve = new THREE.CatmullRomCurve3([p1, mid, p2]);
-      const tubeGeo = new THREE.TubeGeometry(curve, 36, 0.012, 8, false);
-      const tubeMat = new THREE.MeshBasicMaterial({
-        color: idx % 2 === 0 ? '#38bdf8' : '#a78bfa',
+      const coreGeo = new THREE.TubeGeometry(curve, 40, isDatawhale ? 0.0065 : 0.0085, 8, false);
+      const coreMat = new THREE.MeshBasicMaterial({
+        color: isDatawhale ? '#38bdf8' : '#a78bfa',
         transparent: true,
-        opacity: 0.24,
+        opacity: isDatawhale ? 0.22 : 0.16,
       });
-      ambientGroup.add(new THREE.Mesh(tubeGeo, tubeMat));
+      ambientGroup.add(new THREE.Mesh(coreGeo, coreMat));
 
-      const bead = new THREE.Mesh(
-        new THREE.SphereGeometry(0.042, 10, 10),
-        new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85 })
-      );
+      let glowMat: THREE.MeshBasicMaterial | null = null;
+      if (isDatawhale) {
+        const glowGeo = new THREE.TubeGeometry(curve, 36, 0.022, 8, false);
+        glowMat = new THREE.MeshBasicMaterial({
+          color: '#7dd3fc',
+          transparent: true,
+          opacity: 0.08,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        ambientGroup.add(new THREE.Mesh(glowGeo, glowMat));
+      }
+
+      const beadMat = new THREE.MeshBasicMaterial({
+        color: isDatawhale ? '#e0f2fe' : '#ffffff',
+        transparent: true,
+        opacity: isDatawhale ? 0.85 : 0.65,
+      });
+      const bead = new THREE.Mesh(new THREE.SphereGeometry(isDatawhale ? 0.032 : 0.036, 10, 10), beadMat);
       ambientGroup.add(bead);
-      ambientPulses.push({ curve, bead, speed: 0.14 + idx * 0.02, offset: idx * 0.21 });
+      ambientFilaments.push({
+        coreMat,
+        glowMat,
+        bead,
+        beadMat,
+        curve,
+        speed: isDatawhale ? 0.12 + idx * 0.025 : 0.1 + idx * 0.015,
+        offset: idx * 0.23,
+        isDatawhale,
+      });
     });
     scene.add(ambientGroup);
 
@@ -736,11 +825,13 @@ export default function ThreeConstellationStage({
     };
     window.addEventListener('resize', onResize);
 
-    // Animation loop
+    // Animation loop + 2nd-order spring-inertia state for Datawhale floating sculpture
     let rafId = 0;
     const startTime = performance.now();
     let theaterProgress = 0; // 0 = bright overview, 1 = theater darkened
     let focusAge = 0;
+    let dwProximity = 0; // Smooth 0..1 mouse proximity field around Datawhale
+    const dwSpring = { yaw: 0.28, vYaw: 0, pitch: -0.05, vPitch: 0 };
     const projVec = new THREE.Vector3();
 
     const animate = (now: number) => {
@@ -748,7 +839,7 @@ export default function ThreeConstellationStage({
       if (document.hidden) return;
 
       const elapsed = Math.max(0, (now - startTime) * 0.001);
-      const entranceT = Math.min(1, elapsed / 1.15);
+      const entranceT = 0.86 + Math.min(1, elapsed / 0.75) * 0.14;
       const { selectedOrgId: selOrg, selectedProjectId: selProj, hoveredId: hovId, projectHasTreeLayout: treeLayout, reducedMotion: rm } =
         stateRef.current;
 
@@ -765,58 +856,86 @@ export default function ThreeConstellationStage({
       }
       if (selOrg) focusAge += 0.016;
 
-      // Smooth theater dimming choreography
+      // Smooth theater dimming choreography (keeps WebGL canvas transparent so CSS atmospheric field shines through)
       const targetTheater = selOrg ? 1 : 0;
       theaterProgress += (targetTheater - theaterProgress) * (rm ? 0.35 : 0.075);
 
-      const currentBg = brightBg.clone().lerp(darkBg, theaterProgress);
-      scene.background = currentBg;
+      const currentFogColor = brightFogColor.clone().lerp(darkFogColor, theaterProgress);
       if (scene.fog instanceof THREE.FogExp2) {
-        scene.fog.color.copy(currentBg);
-        scene.fog.density = 0.028 + theaterProgress * 0.026;
+        scene.fog.color.copy(currentFogColor);
+        scene.fog.density = 0.02 + theaterProgress * 0.024;
       }
+
+      // Compute continuous spatial proximity of mouse pointer to Datawhale in NDC
+      const dwGroup = orgMeshes.get('datawhalechina');
+      let targetProx = 0;
+      if (dwGroup && pointer.x < 50) {
+        projVec.copy(dwGroup.position).project(camera);
+        const ndcDist = Math.hypot(pointer.x - projVec.x, pointer.y - projVec.y);
+        targetProx = Math.max(0, 1 - ndcDist / 0.72);
+        if (hovId === 'datawhalechina') targetProx = 1;
+      }
+      dwProximity += (targetProx - dwProximity) * 0.08;
 
       hemiLight.intensity = 1.1 - theaterProgress * 0.62;
       keyLight.intensity = 2.05 - theaterProgress * 0.45;
       fillLight.intensity = 1.05 - theaterProgress * 0.35;
-      focusSpot.intensity = theaterProgress * 2.2;
-      shadowFloorMat.opacity = (1 - theaterProgress) * 0.095;
+      focusSpot.intensity = theaterProgress * 2.4;
+      shadowFloorMat.opacity = (1 - theaterProgress) * 0.065;
+
+      // Datawhale dedicated rim spotlight tracks its world position & intensifies subtly on hover/focus
+      if (dwGroup) {
+        datawhaleRimLight.position.set(
+          dwGroup.position.x - 1.15,
+          dwGroup.position.y + 1.15,
+          dwGroup.position.z - 1.35
+        );
+        const isDwFocused = selOrg === 'datawhalechina';
+        const targetRim = isDwFocused ? 5.2 : 2.3 + dwProximity * 2.1;
+        datawhaleRimLight.intensity += (targetRim - datawhaleRimLight.intensity) * 0.08;
+      }
 
       // Gentle camera parallax
-      const targetCamX = rm ? 0 : mouseParallax.x * (selOrg ? 0.22 : 0.4);
-      const targetCamY = rm ? 0.18 : 0.18 + mouseParallax.y * (selOrg ? 0.16 : 0.28);
+      const targetCamX = rm ? 0 : mouseParallax.x * (selOrg ? 0.22 : 0.38);
+      const targetCamY = rm ? 0.18 : 0.18 + mouseParallax.y * (selOrg ? 0.16 : 0.26);
       const targetCamZ = selProj ? 10.2 : selOrg ? 10.8 : 11.4;
-      camera.position.x += (targetCamX - camera.position.x) * 0.05;
-      camera.position.y += (targetCamY - camera.position.y) * 0.05;
-      camera.position.z += (targetCamZ - camera.position.z) * 0.06;
+      camera.position.x += (targetCamX - camera.position.x) * 0.045;
+      camera.position.y += (targetCamY - camera.position.y) * 0.045;
+      camera.position.z += (targetCamZ - camera.position.z) * 0.055;
       camera.lookAt(0, 0.1, 0);
 
-      // Coalescing atmospheric particles
+      // Multi-depth coalescing atmospheric particles (near vs far parallax air)
       const pAttr = particleGeo.getAttribute('position') as THREE.BufferAttribute;
       for (let i = 0; i < particleCount; i++) {
         const ix = i * 3;
-        const tx = particleTargets[ix];
-        const ty = particleTargets[ix + 1] + (rm ? 0 : Math.sin(elapsed * 0.55 + i) * 0.18);
+        const depthFactor = i % 3 === 0 ? 0.22 : 0.08;
+        const tx = particleTargets[ix] + (rm ? 0 : mouseParallax.x * depthFactor);
+        const ty = particleTargets[ix + 1] + (rm ? 0 : Math.sin(elapsed * 0.48 + i) * 0.16);
         const tz = particleTargets[ix + 2];
-        pAttr.array[ix] += (tx - pAttr.array[ix]) * 0.04;
-        pAttr.array[ix + 1] += (ty - pAttr.array[ix + 1]) * 0.04;
-        pAttr.array[ix + 2] += (tz - pAttr.array[ix + 2]) * 0.04;
+        pAttr.array[ix] += (tx - pAttr.array[ix]) * 0.035;
+        pAttr.array[ix + 1] += (ty - pAttr.array[ix + 1]) * 0.035;
+        pAttr.array[ix + 2] += (tz - pAttr.array[ix + 2]) * 0.035;
       }
       pAttr.needsUpdate = true;
-      particleMat.opacity = 0.52 - theaterProgress * 0.18;
+      particleMat.opacity = 0.46 - theaterProgress * 0.16;
 
-      // Ambient org-to-org ribbons fade out during theater focus
+      // Ambient energy filaments (Datawhale filaments glow & pulse gently on mouse proximity)
       ambientGroup.visible = theaterProgress < 0.92;
-      ambientGroup.traverse((obj) => {
-        if (obj instanceof THREE.Mesh && obj.material instanceof THREE.MeshBasicMaterial) {
-          obj.material.opacity = (1 - theaterProgress) * (obj.geometry.type === 'SphereGeometry' ? 0.85 : 0.24);
-        }
-      });
-      if (!rm && ambientGroup.visible) {
-        ambientPulses.forEach((p) => {
-          const u = ((elapsed * p.speed + p.offset) % 1 + 1) % 1;
-          const pt = p.curve.getPointAt(u);
-          if (pt) p.bead.position.copy(pt);
+      if (ambientGroup.visible) {
+        const visFade = 1 - theaterProgress;
+        ambientFilaments.forEach((f) => {
+          const boost = f.isDatawhale ? dwProximity : 0;
+          f.coreMat.opacity = visFade * (f.isDatawhale ? 0.2 + boost * 0.34 : 0.14);
+          if (f.glowMat) {
+            f.glowMat.opacity = visFade * (0.07 + boost * 0.18);
+          }
+          f.beadMat.opacity = visFade * (f.isDatawhale ? 0.78 + boost * 0.22 : 0.55);
+          if (!rm) {
+            const spd = f.speed * (1 + boost * 0.45);
+            const u = ((elapsed * spd + f.offset) % 1 + 1) % 1;
+            const pt = f.curve.getPointAt(u);
+            if (pt) f.bead.position.copy(pt);
+          }
         });
       }
 
@@ -862,23 +981,49 @@ export default function ThreeConstellationStage({
         const nextScale = group.scale.x + (tScale - group.scale.x) * lerpSpeed;
         group.scale.setScalar(nextScale);
 
-        // Sculptural motion: Datawhale hero GLB uses subtle inertial 3/4 drift + mouse response;
-        // other nodes keep gentle sculptural rotation.
+        // Sculptural motion: Datawhale hero GLB uses 2nd-order spring-inertia zero-gravity float,
+        // breathing contact shadow, and delicate proximity mouse response.
         const heroPivot = group.getObjectByName('heroSculpturePivot');
         if (heroPivot) {
-          // Rest at a graceful 3/4 angle (~17deg) so sculptural depth & bevels read immediately
-          const baseYaw = isSelected ? 0.22 : 0.3;
-          const basePitch = isSelected ? -0.05 : -0.06;
-          const targetYaw = rm
-            ? baseYaw
-            : baseYaw + Math.sin(elapsed * 0.42) * 0.11 + mouseParallax.x * (isHovered ? 0.26 : 0.14);
-          const targetPitch = rm
-            ? basePitch
-            : basePitch + Math.cos(elapsed * 0.36) * 0.04 - mouseParallax.y * (isHovered ? 0.16 : 0.08);
-          // Smooth inertial damping (weightless float, never jerky)
-          heroPivot.rotation.y += (targetYaw - heroPivot.rotation.y) * 0.045;
-          heroPivot.rotation.x += (targetPitch - heroPivot.rotation.x) * 0.045;
-          heroPivot.position.y = rm ? 0 : Math.sin(elapsed * 0.68) * 0.06;
+          const baseYaw = isSelected ? 0.22 : 0.31;
+          const basePitch = isSelected ? -0.04 : -0.06;
+          // Slow organic multi-frequency breath (never mechanical or同频)
+          const driftYaw = rm ? 0 : Math.sin(elapsed * 0.37) * 0.075 + Math.cos(elapsed * 0.21) * 0.035;
+          const driftPitch = rm ? 0 : Math.cos(elapsed * 0.31) * 0.032;
+          const targetYaw = baseYaw + driftYaw + (rm ? 0 : mouseParallax.x * (0.1 + dwProximity * 0.22));
+          const targetPitch = basePitch + driftPitch - (rm ? 0 : mouseParallax.y * (0.06 + dwProximity * 0.14));
+
+          // 2nd-order damped spring physics (smooth inertia with gentle settle)
+          dwSpring.vYaw = (dwSpring.vYaw + (targetYaw - dwSpring.yaw) * 0.032) * 0.84;
+          dwSpring.vPitch = (dwSpring.vPitch + (targetPitch - dwSpring.pitch) * 0.032) * 0.84;
+          dwSpring.yaw += dwSpring.vYaw;
+          dwSpring.pitch += dwSpring.vPitch;
+
+          heroPivot.rotation.y = dwSpring.yaw;
+          heroPivot.rotation.x = dwSpring.pitch;
+
+          const floatY = rm ? 0 : Math.sin(elapsed * 0.62) * 0.075 + Math.sin(elapsed * 0.29) * 0.03;
+          heroPivot.position.y = floatY;
+
+          // Subtle edge-emissive lift when observed or spotlighted
+          heroPivot.traverse((obj) => {
+            if (obj instanceof THREE.Mesh && obj.material instanceof THREE.MeshStandardMaterial) {
+              if (obj.material.name.includes('GlossyResin')) {
+                const targetEm = 0.03 + dwProximity * 0.08 + (isSelected ? 0.12 : 0);
+                obj.material.emissiveIntensity += (targetEm - obj.material.emissiveIntensity) * 0.08;
+              }
+            }
+          });
+
+          // Breathing contact shadow directly beneath Datawhale reinforces true levitation height
+          datawhaleContactShadow.position.set(
+            group.position.x,
+            group.position.y - 1.48,
+            group.position.z - 0.15
+          );
+          const shadowScale = (1.0 + floatY * 0.55) * (isSelected ? 0.8 : 1.0);
+          datawhaleContactShadow.scale.set(shadowScale, shadowScale, 1);
+          contactShadowMat.opacity = (1 - theaterProgress * 0.82) * Math.max(0.25, 0.56 - floatY * 0.9);
         } else {
           const frame = group.getObjectByName('sculptureFrame');
           if (!rm) {
