@@ -74,6 +74,15 @@ export const CONSTELLATION_THEME = {
       spoutColor: '#4A8FD6',
       pearlColor: '#F8FAFC',
     },
+    datawhaleParticles: {
+      // Luminous, airy Datawhale brand-blue range (clear light-blue top, rich cobalt underside, never black)
+      bodyDeep: '#1E58A6',
+      bodyMid: '#2B72CE',
+      bodyLight: '#5CA6F0',
+      spoutBase: '#2BA2CC',
+      spoutTip: '#5AC5E6',
+      pearl: '#FFFFFF',
+    },
     stepfun: {
       // Deep navy-slate body + understated satin-titanium rim + clean porcelain blocks
       obsidian: '#1C2940',

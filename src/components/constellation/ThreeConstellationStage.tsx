@@ -7,6 +7,10 @@ import {
   type DatawhaleQuality,
 } from './proceduralDatawhale';
 import {
+  createDatawhaleParticleSculpture,
+} from './particles/datawhaleParticles';
+import type { ParticleSculptureHandle, ParticleSculptureStats } from './particles/types';
+import {
   createProceduralOrgSculpture,
   type ProceduralSculptureHandle,
 } from './proceduralOrgSculptures';
@@ -15,10 +19,12 @@ declare global {
   interface Window {
     __CONSTELLATION_PERF__?: {
       allProcedural: boolean;
+      dwMode: 'particle' | 'solid';
       quality: DatawhaleQuality;
       dpr: number;
       totalInitMs: number;
       totalSculptureTriangles: number;
+      dwParticles: ParticleSculptureStats | null;
       sceneDrawCalls: number;
       sceneTriangles: number;
       geometries: number;
@@ -298,6 +304,7 @@ export default function ThreeConstellationStage({
     }
 
     const params = new URLSearchParams(window.location.search);
+    const dwMode: 'particle' | 'solid' = params.get('dwMode') === 'solid' ? 'solid' : 'particle';
     const rawQuality = params.get('quality');
     const quality: DatawhaleQuality =
       rawQuality === 'low' || rawQuality === 'medium' || rawQuality === 'high'
@@ -364,24 +371,38 @@ export default function ThreeConstellationStage({
     let totalInitMs = 0;
     let totalSculptureTriangles = 0;
     const proceduralHandles: ProceduralSculptureHandle[] = [];
+    let dwParticleHandle: ParticleSculptureHandle | null = null;
 
     // Build All 6 Organization 3D Sculptures purely in Three.js (zero GLB network fetches)
+    // Datawhale defaults to the 3-layer Particle Sculpture (with ?dwMode=solid kept for comparison)
     const orgMeshes = new Map<string, THREE.Group>();
     const orgMap = new Map<string, ConstellationOrg>();
     orgs.forEach((org, i) => {
       orgMap.set(org.id, org);
       const heroSpec = HERO_SCULPTURE_SPECS[org.id];
-      const handle = heroSpec
-        ? createProceduralOrgSculpture(org.id, quality, textureLoader)
-        : null;
       let sculpture: THREE.Group;
-      if (heroSpec && handle) {
-        sculpture = buildProceduralOrgSlot(org, heroSpec, handle);
-        proceduralHandles.push(handle);
-        totalInitMs += handle.buildMs;
-        totalSculptureTriangles += handle.triangles;
+      if (org.id === 'datawhalechina' && heroSpec && dwMode === 'particle') {
+        const pHandle = createDatawhaleParticleSculpture({ quality });
+        dwParticleHandle = pHandle;
+        sculpture = buildProceduralOrgSlot(org, heroSpec, {
+          group: pHandle.group,
+          buildMs: pHandle.stats.buildMs,
+          triangles: 0,
+          dispose: pHandle.dispose,
+        });
+        totalInitMs += pHandle.stats.buildMs;
       } else {
-        sculpture = buildFallbackOrgNode(org);
+        const handle = heroSpec
+          ? createProceduralOrgSculpture(org.id, quality, textureLoader)
+          : null;
+        if (heroSpec && handle) {
+          sculpture = buildProceduralOrgSlot(org, heroSpec, handle);
+          proceduralHandles.push(handle);
+          totalInitMs += handle.buildMs;
+          totalSculptureTriangles += handle.triangles;
+        } else {
+          sculpture = buildFallbackOrgNode(org);
+        }
       }
       // Subtle dignified float-in offset
       sculpture.position.set(org.position[0], org.position[1] - 0.32, org.position[2] - 0.45);
@@ -1183,15 +1204,32 @@ export default function ThreeConstellationStage({
         }
       });
 
+      // Update Datawhale GPU particle shader uniforms (motion, perspective bead scaling, focus lift)
+      if (dwParticleHandle) {
+        dwParticleHandle.update({
+          elapsed,
+          dt,
+          pixelRatio: dpr,
+          viewportHeight: h,
+          cameraFovDeg: camera.fov,
+          reducedMotion: rm,
+          proximity: dwProximity,
+          isFocused: selOrg === 'datawhalechina',
+          isDragging: activeDragOrgId === 'datawhalechina',
+        });
+      }
+
       callbacksRef.current.onProjectionsUpdate(projections);
       renderer.render(scene, camera);
 
       window.__CONSTELLATION_PERF__ = {
         allProcedural: true,
+        dwMode,
         quality,
         dpr,
         totalInitMs,
         totalSculptureTriangles,
+        dwParticles: dwParticleHandle ? dwParticleHandle.stats : null,
         sceneDrawCalls: renderer.info.render.calls,
         sceneTriangles: renderer.info.render.triangles,
         geometries: renderer.info.memory.geometries,
@@ -1222,6 +1260,7 @@ export default function ThreeConstellationStage({
         }
       });
       proceduralHandles.forEach((h) => h.dispose());
+      dwParticleHandle?.dispose();
       envTex.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
