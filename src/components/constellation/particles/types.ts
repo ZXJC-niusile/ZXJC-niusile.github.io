@@ -17,6 +17,8 @@ export interface ParticleRecord {
   layer: ParticleLayer;
   region: DatawhaleRegion;
   motionAmp: number;
+  /** 0..1 digital gem highlight shimmer weight */
+  gemHighlight?: number;
 }
 
 export interface ParticleSculptureStats {
@@ -39,8 +41,12 @@ export interface ParticleUpdateContext {
   isFocused: boolean;
   isDragging: boolean;
   mouseLocal: THREE.Vector3;
+  mouseVelLocal: THREE.Vector3;
   mouseActive: number;
+  dragLagLocal: THREE.Vector3;
   burstAmount: number;
+  burstGlow: number;
+  burstFlowDir: THREE.Vector3;
 }
 
 export interface ParticleSculptureHandle {

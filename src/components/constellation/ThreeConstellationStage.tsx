@@ -782,10 +782,19 @@ export default function ThreeConstellationStage({
     let focusAge = 0;
     let dwProximity = 0;
     const orgBurstElapsed = new Map<string, number>();
-    const orgMouseProx = new Map<string, number>();
+    interface OrgPhysicsState {
+      active: number;
+      activeVel: number;
+      lastMouseLocal: THREE.Vector3;
+      mouseVelLocal: THREE.Vector3;
+      dragLag: THREE.Vector3;
+      hasMouse: boolean;
+    }
+    const orgPhysics = new Map<string, OrgPhysicsState>();
     const mouseWorldVec = new THREE.Vector3();
     const mouseLocalVec = new THREE.Vector3();
     const mouseRayDir = new THREE.Vector3();
+    const burstFlowDirVec = new THREE.Vector3();
     const projVec = new THREE.Vector3();
     syncDatawhaleDomState();
 
@@ -1113,45 +1122,111 @@ export default function ThreeConstellationStage({
         }
       });
 
-      // Update ALL 6 Organization Living Particle Sculptures (mouse attraction field + click burst & reassembly)
+      // Update ALL 6 Organization Living Particle Sculptures:
+      // - Under-damped spring mouse attraction + viscous velocity wake
+      // - Drag-rotation internal matter lag & elastic catch-up
+      // - Dramatic 5-stage directional click burst & reassembly
       orgParticleHandles.forEach((pHandle, id) => {
         const grp = orgMeshes.get(id);
-        let prox = 0;
+        const rotState = heroRotStates.get(id);
+        let phys = orgPhysics.get(id);
+        if (!phys) {
+          phys = {
+            active: 0,
+            activeVel: 0,
+            lastMouseLocal: new THREE.Vector3(),
+            mouseVelLocal: new THREE.Vector3(),
+            dragLag: new THREE.Vector3(),
+            hasMouse: false,
+          };
+          orgPhysics.set(id, phys);
+        }
+
+        let targetActive = 0;
         mouseLocalVec.set(99, 99, 0);
 
-        if (grp && pointer.x < 50) {
+        if (grp && pointer.x < 50 && activeDragOrgId !== id) {
           projVec.copy(grp.position).project(camera);
           const ndcDist = Math.hypot(pointer.x - projVec.x, pointer.y - projVec.y);
-          const rawProx = Math.max(0, 1 - ndcDist / 0.55);
-          const prevProx = orgMouseProx.get(id) ?? 0;
-          prox = prevProx + ((hovId === id ? 1 : rawProx) - prevProx) * 0.12;
-          orgMouseProx.set(id, prox);
+          const rawProx = Math.max(0, 1 - ndcDist / 0.62);
+          targetActive = hovId === id ? 1.0 : rawProx;
 
-          // Project pointer ray onto the sculpture's world Z-plane and convert into its local space
           mouseRayDir.set(pointer.x, pointer.y, 0.5).unproject(camera).sub(camera.position).normalize();
           const tPlane = (grp.position.z - camera.position.z) / (mouseRayDir.z || -1);
           mouseWorldVec.copy(camera.position).addScaledVector(mouseRayDir, tPlane);
           pHandle.group.updateWorldMatrix(true, false);
           mouseLocalVec.copy(mouseWorldVec);
           pHandle.group.worldToLocal(mouseLocalVec);
+
+          if (phys.hasMouse && targetActive > 0.05) {
+            const vx = Math.max(-1.6, Math.min(1.6, (mouseLocalVec.x - phys.lastMouseLocal.x) / Math.max(0.008, dt) * 0.14));
+            const vy = Math.max(-1.6, Math.min(1.6, (mouseLocalVec.y - phys.lastMouseLocal.y) / Math.max(0.008, dt) * 0.14));
+            phys.mouseVelLocal.x += (vx - phys.mouseVelLocal.x) * 0.25;
+            phys.mouseVelLocal.y += (vy - phys.mouseVelLocal.y) * 0.25;
+          } else {
+            phys.mouseVelLocal.multiplyScalar(0.86);
+          }
+          phys.lastMouseLocal.copy(mouseLocalVec);
+          phys.hasMouse = true;
         } else {
-          const prevProx = orgMouseProx.get(id) ?? 0;
-          prox = prevProx * 0.88;
-          orgMouseProx.set(id, prox);
+          phys.mouseVelLocal.multiplyScalar(0.84);
+          phys.hasMouse = false;
         }
 
-        // Smooth organic burst -> reassembly curve on org activation (0..1.15s)
+        // Under-damped spring for fluid elastic rebound when pointer leaves
+        const stiffness = targetActive > phys.active ? 55 : 22;
+        const damping = targetActive > phys.active ? 10 : 5.2;
+        const accel = (targetActive - phys.active) * stiffness - phys.activeVel * damping;
+        phys.activeVel += accel * dt;
+        phys.active = Math.max(-0.18, Math.min(1.25, phys.active + phys.activeVel * dt));
+
+        // Internal matter lag during drag rotation (whole moves, outer particles lag & rebound)
+        const targetLagX = rotState ? Math.max(-0.35, Math.min(0.35, -rotState.velYaw * 0.065)) : 0;
+        const targetLagY = rotState ? Math.max(-0.35, Math.min(0.35, rotState.velPitch * 0.065)) : 0;
+        const lagEase = 1 - Math.exp(-9.0 * dt);
+        phys.dragLag.x += (targetLagX - phys.dragLag.x) * lagEase;
+        phys.dragLag.y += (targetLagY - phys.dragLag.y) * lagEase;
+
+        // 5-Stage Dramatic Directional Click Burst -> Suspend -> Flow Migration -> Elastic Reassembly (2.15s)
         let burstAmt = 0;
+        let burstGlow = 0;
         const bAge = orgBurstElapsed.get(id);
         if (bAge !== undefined) {
-          const nextAge = bAge + dt;
-          if (nextAge < 1.15) {
-            orgBurstElapsed.set(id, nextAge);
-            const normT = nextAge / 1.15;
-            burstAmt = Math.sin(normT * Math.PI) * Math.exp(-normT * 1.15) * 0.95;
+          const t = bAge + dt;
+          if (t < 2.15) {
+            orgBurstElapsed.set(id, t);
+            if (t < 0.28) {
+              // Stage 1: Energetic outward activation
+              const u = t / 0.28;
+              burstAmt = 1 - Math.pow(1 - u, 3);
+              burstGlow = Math.sin(u * Math.PI * 0.5);
+            } else if (t < 0.68) {
+              // Stage 2: Weightless suspended hover beat
+              const u = (t - 0.28) / 0.4;
+              burstAmt = 1.0 + Math.sin(u * Math.PI) * 0.08;
+              burstGlow = 1.0 - u * 0.25;
+            } else if (t < 1.55) {
+              // Stage 3: Guided directional flow & migration
+              const u = (t - 0.68) / 0.87;
+              burstAmt = (1 - u * u * (3 - 2 * u)) * 0.9 + 0.14;
+              burstGlow = (1 - u) * 0.75;
+            } else {
+              // Stage 4-5: Elastic under-damped reassembly into focused center
+              const u = (t - 1.55) / 0.6;
+              burstAmt = 0.14 * (1 - u) * Math.cos(u * Math.PI * 1.5);
+              burstGlow = 0;
+            }
           } else {
             orgBurstElapsed.delete(id);
           }
+        }
+
+        // Directional flow bias pointing toward the constellation center / project deployment side
+        const orgData = orgMap.get(id);
+        if (orgData) {
+          burstFlowDirVec.set(-orgData.position[0] * 0.35 + 0.4, -orgData.position[1] * 0.25, 0.25).normalize();
+        } else {
+          burstFlowDirVec.set(1, 0, 0);
         }
 
         pHandle.update({
@@ -1161,12 +1236,16 @@ export default function ThreeConstellationStage({
           viewportHeight: h,
           cameraFovDeg: camera.fov,
           reducedMotion: rm,
-          proximity: prox,
+          proximity: Math.max(0, phys.active),
           isFocused: selOrg === id,
           isDragging: activeDragOrgId === id,
           mouseLocal: mouseLocalVec,
-          mouseActive: activeDragOrgId === id ? 0 : prox,
+          mouseVelLocal: phys.mouseVelLocal,
+          mouseActive: phys.active,
+          dragLagLocal: phys.dragLag,
           burstAmount: burstAmt,
+          burstGlow,
+          burstFlowDir: burstFlowDirVec,
         });
       });
 

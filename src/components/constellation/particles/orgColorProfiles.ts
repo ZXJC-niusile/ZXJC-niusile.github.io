@@ -5,69 +5,76 @@ export interface OrgParticlePalette {
   deep: string;
   mid: string;
   light: string;
+  gem: string;
   accent: string;
   sparkle: string;
   flowHex: string;
 }
 
 /**
- * Unified, bright, luminous, and distinct brand particle palettes for all 6 organizations.
- * Shared brightness range & translucent ceramic-glass energy language; zero muddy gray or harsh neon.
+ * Bright, luminous, crystal-clear "Digital Gem & Stardust" brand palettes for all 6 orgs.
+ * High clarity, zero muddy gray, zero dead black, unified luminous energy range.
  */
 export const ORG_PARTICLE_PALETTES: Record<string, OrgParticlePalette> = {
   datawhalechina: {
     id: 'datawhalechina',
-    deep: '#1958B8',
-    mid: '#2E7EE8',
-    light: '#6EC2FF',
-    accent: '#3CC2E8',
-    sparkle: '#BCE6FF',
-    flowHex: '#2E82ED',
+    deep: '#1C62C9',
+    mid: '#358CF5',
+    light: '#7FD0FF',
+    gem: '#C8EEFF',
+    accent: '#3AD0EE',
+    sparkle: '#D6F3FF',
+    flowHex: '#3590F8',
   },
   'stepfun-ai': {
     id: 'stepfun-ai',
-    deep: '#1E3156',
-    mid: '#2C4778',
-    light: '#5276B4',
+    deep: '#243D6E',
+    mid: '#355794',
+    light: '#648CD1',
+    gem: '#BCD7FF',
     accent: '#FFFFFF',
-    sparkle: '#A9CBFA',
-    flowHex: '#355894',
+    sparkle: '#C6DEFF',
+    flowHex: '#3F66AD',
   },
   ZXJC: {
     id: 'ZXJC',
-    deep: '#24988E',
-    mid: '#34BCB0',
-    light: '#76E2D7',
-    accent: '#F5CD7A',
-    sparkle: '#FFE7B0',
-    flowHex: '#30B8AC',
+    deep: '#1FA89E',
+    mid: '#34D1C4',
+    light: '#86F2E7',
+    gem: '#D4FFF9',
+    accent: '#FFD478',
+    sparkle: '#FFF0C2',
+    flowHex: '#2ECBBF',
   },
   tensorlayer: {
     id: 'tensorlayer',
-    deep: '#129694',
-    mid: '#25C4BE',
-    light: '#74EAE4',
-    accent: '#E2F0FA',
-    sparkle: '#B6F7F3',
-    flowHex: '#22BFB8',
+    deep: '#10A6A4',
+    mid: '#28D6D0',
+    light: '#84F6F0',
+    gem: '#D8FFFC',
+    accent: '#EAF5FF',
+    sparkle: '#C6FCF8',
+    flowHex: '#22CFC9',
   },
   'BUPT-GAMMA': {
     id: 'BUPT-GAMMA',
-    deep: '#2B448A',
-    mid: '#4474E8',
-    light: '#68B8F8',
-    accent: '#7D6CF0',
-    sparkle: '#BBD6FF',
-    flowHex: '#4A76EC',
+    deep: '#2E4FA6',
+    mid: '#4C84F7',
+    light: '#76CBFF',
+    gem: '#CBE5FF',
+    accent: '#8874FF',
+    sparkle: '#D2E2FF',
+    flowHex: '#4E82F6',
   },
   TsinghuaC3I: {
     id: 'TsinghuaC3I',
-    deep: '#693EC4',
-    mid: '#8B60E6',
-    light: '#BE9EFF',
-    accent: '#F2C96B',
-    sparkle: '#E2D0FF',
-    flowHex: '#8A5FE6',
+    deep: '#7546D8',
+    mid: '#9B6EF5',
+    light: '#CCAFFF',
+    gem: '#EADBFF',
+    accent: '#FFD46E',
+    sparkle: '#F0E4FF',
+    flowHex: '#9A6DF2',
   },
 };
 
@@ -116,13 +123,9 @@ function oklabToLinearRgb(L: number, a: number, b: number): [number, number, num
   ];
 }
 
-/**
- * Perceptually uniform OKLab interpolation returning a Three.js Color (linear-ready).
- */
 export function lerpColorOKLab(hexA: string, hexB: string, t: number, out = new THREE.Color()): THREE.Color {
   const ca = new THREE.Color(hexA);
   const cb = new THREE.Color(hexB);
-  // Three.Color stores linear internally when constructed from hex in modern Three.js
   const labA = linearRgbToOklab(ca.r, ca.g, ca.b);
   const labB = linearRgbToOklab(cb.r, cb.g, cb.b);
 
@@ -139,7 +142,6 @@ export function lerpColorOKLab(hexA: string, hexB: string, t: number, out = new 
   );
 }
 
-/** Helper to convert sRGB 0..255 pixel channel to linear float 0..1 */
 export function srgb255ToLinear(v: number): number {
   return srgbToLinear(Math.max(0, Math.min(1, v / 255)));
 }

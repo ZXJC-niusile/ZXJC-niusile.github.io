@@ -46,7 +46,7 @@ export function createParticleFlowSystem(
   orgs.forEach((o) => orgMap.set(o.id, o));
 
   const rand = createSeededRandom(20260501);
-  const perPair = quality === 'high' ? 185 : quality === 'medium' ? 130 : 85;
+  const perPair = quality === 'high' ? 235 : quality === 'medium' ? 160 : 100;
   const maxStreams = FLOW_PAIRS.length;
 
   const p0Arr: number[] = [];
@@ -98,12 +98,15 @@ export function createParticleFlowSystem(
       colBArr.push(cB.r, cB.g, cB.b);
 
       phaseArr.push(rand());
-      // Bidirectional flow with varied gentle particle speeds
+      // Distinct per-stream speed rhythm + bidirectional exchange + bright energy carrier particles
       const dir = i % 3 === 0 ? -1 : 1;
-      speedArr.push(dir * (0.045 + rand() * 0.055));
-      sizeArr.push(0.022 + rand() * 0.026);
-      // Organic transverse tube scatter
-      spreadArr.push((rand() - 0.5) * 0.19, (rand() - 0.5) * 0.19, (rand() - 0.5) * 0.14);
+      const streamRhythm = 0.78 + (sIdx % 4) * 0.16;
+      const isEnergyCarrier = i % 9 === 0;
+      speedArr.push(dir * (0.042 + rand() * 0.058) * streamRhythm * (isEnergyCarrier ? 1.25 : 1.0));
+      sizeArr.push(isEnergyCarrier ? 0.044 + rand() * 0.022 : 0.018 + rand() * 0.024);
+      // Organic transverse tube scatter (narrower for bright carriers)
+      const sc = isEnergyCarrier ? 0.09 : 0.22;
+      spreadArr.push((rand() - 0.5) * sc, (rand() - 0.5) * sc, (rand() - 0.5) * sc * 0.7);
       streamIdxArr.push(idx);
     }
   });
@@ -170,15 +173,16 @@ export function createParticleFlowSystem(
         float wave = sin(uTime * 1.6 + aPhase * 25.0) * 0.035 * midBell * (1.0 - uReducedMotion);
         vec3 pos = curvePos + aSpread * (0.28 + 0.85 * midBell) + vec3(0.0, wave, wave * 0.6);
 
-        // Smooth OKLab-backed 3-stop perceptual color gradient (A -> OKLab Midpoint -> B)
+        // Smooth OKLab-backed 3-stop perceptual color gradient + luminous mid-stream pulse
         vec3 col = u < 0.5
           ? mix(aColA, aColMid, u * 2.0)
           : mix(aColMid, aColB, (u - 0.5) * 2.0);
-        vColor = col;
+        float energyWave = 0.5 + 0.5 * sin(u * 12.566 - uTime * 2.2 + aPhase * 18.0);
+        vColor = mix(col, vec3(0.95, 0.99, 1.0), energyWave * (0.16 + boost * 0.22));
 
         // Seamless fade-in / merge-out at both org endpoints
-        float endFade = smoothstep(0.02, 0.14, u) * smoothstep(0.98, 0.86, u);
-        float baseOp = mix(0.46, 0.92, boost);
+        float endFade = smoothstep(0.01, 0.13, u) * smoothstep(0.99, 0.87, u);
+        float baseOp = mix(0.54, 0.96, boost) * (0.82 + 0.24 * energyWave);
         vAlpha = endFade * baseOp * uGlobalFade;
 
         vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
