@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { ConstellationOrg, ConstellationProject } from './constellationData';
 
 export interface ProjectedNode {
@@ -29,27 +30,102 @@ interface ThreeConstellationStageProps {
 function createStudioEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color('#eef3ff');
+  // Balanced cool-slate studio dome so bright softboxes carve crisp glossy reflections on resin & glass
+  envScene.background = new THREE.Color('#c8d8f2');
 
-  const panelGeo = new THREE.PlaneGeometry(14, 14);
-  const makePanel = (color: string, pos: [number, number, number], rot: [number, number, number]) => {
+  const makeBox = (
+    color: string,
+    size: [number, number],
+    pos: [number, number, number],
+    rot: [number, number, number]
+  ) => {
+    const geo = new THREE.PlaneGeometry(size[0], size[1]);
     const mat = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide });
-    const mesh = new THREE.Mesh(panelGeo, mat);
+    const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(...pos);
     mesh.rotation.set(...rot);
     envScene.add(mesh);
   };
 
-  makePanel('#ffffff', [0, 9, 0], [Math.PI / 2, 0, 0]);
-  makePanel('#bae6fd', [-10, 2, 4], [0, Math.PI / 2, 0]);
-  makePanel('#fde68a', [10, 3, 2], [0, -Math.PI / 2, 0]);
-  makePanel('#e9d5ff', [0, -8, 4], [-Math.PI / 2, 0, 0]);
-  makePanel('#a7f3d0', [0, 1, -10], [0, 0, 0]);
+  // High-contrast studio softboxes (Luni / Adobe Taking Shape style specular ribbons)
+  makeBox('#ffffff', [12, 5], [3.5, 8.5, 4.5], [Math.PI / 2.2, 0, -0.3]);
+  makeBox('#fffbeb', [7, 10], [10.5, 2.5, 4.0], [0, -Math.PI / 2.2, 0]);
+  makeBox('#bae6fd', [8, 10], [-10.5, 1.5, 3.5], [0, Math.PI / 2.2, 0]);
+  makeBox('#ffffff', [10, 3.2], [-2.0, 5.5, -9.0], [0.35, 0, 0]);
+  // Cool contrast floor bounce for clear lower-belly volume separation
+  makeBox('#64748b', [18, 18], [0, -9.5, 0], [-Math.PI / 2, 0, 0]);
 
-  const rt = pmrem.fromScene(envScene, 0.04);
-  panelGeo.dispose();
+  const rt = pmrem.fromScene(envScene, 0.035);
+  envScene.traverse((obj) => {
+    if (obj instanceof THREE.Mesh) {
+      obj.geometry.dispose();
+      (obj.material as THREE.Material).dispose();
+    }
+  });
   pmrem.dispose();
   return rt.texture;
+}
+
+function buildDatawhaleSculptureSlot(
+  org: ConstellationOrg,
+  gltfLoader: GLTFLoader
+): THREE.Group {
+  const group = new THREE.Group();
+  group.userData = { nodeKind: 'org', nodeId: org.id, isHeroSculpture: true };
+
+  // Clean invisible hit volume for reliable raycasting
+  const hitMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(1.18, 16, 16),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  hitMesh.userData = { nodeKind: 'org', nodeId: org.id };
+  group.add(hitMesh);
+
+  // Inner inertial holder so mouse & gentle zero-gravity tilt stay smooth
+  const modelPivot = new THREE.Group();
+  modelPivot.name = 'heroSculpturePivot';
+  group.add(modelPivot);
+
+  gltfLoader.load('/models/datawhale-sculpture.glb', (gltf) => {
+    const model = gltf.scene;
+    model.scale.setScalar(1.06);
+    model.traverse((obj) => {
+      obj.userData = { nodeKind: 'org', nodeId: org.id };
+      if (obj instanceof THREE.Mesh) {
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+        const mat = obj.material;
+        if (mat instanceof THREE.MeshStandardMaterial || mat instanceof THREE.MeshPhysicalMaterial) {
+          if (mat.name.includes('GlossyResin')) {
+            mat.envMapIntensity = 1.45;
+            mat.roughness = 0.11;
+            if (mat instanceof THREE.MeshPhysicalMaterial) {
+              mat.clearcoat = 1.0;
+              mat.clearcoatRoughness = 0.035;
+            }
+          } else if (mat.name.includes('AquaGlass')) {
+            mat.envMapIntensity = 1.75;
+            mat.roughness = 0.05;
+            if (mat instanceof THREE.MeshPhysicalMaterial) {
+              mat.transmission = 0.72;
+              mat.ior = 1.48;
+              mat.thickness = 0.45;
+              mat.clearcoat = 1.0;
+              mat.clearcoatRoughness = 0.025;
+            }
+          } else if (mat.name.includes('PearlInlay')) {
+            mat.envMapIntensity = 1.25;
+          } else if (mat.name.includes('ChromeAccent')) {
+            mat.envMapIntensity = 1.6;
+          }
+          mat.needsUpdate = true;
+        }
+      }
+    });
+    modelPivot.add(model);
+  });
+
+  return group;
 }
 
 function buildOrgSculpture(
@@ -346,54 +422,78 @@ export default function ThreeConstellationStage({
     renderer.setPixelRatio(dpr);
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.12;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
     const brightBg = new THREE.Color('#eef4ff');
     const darkBg = new THREE.Color('#0d1324');
     scene.background = brightBg.clone();
-    scene.fog = new THREE.FogExp2('#eef4ff', 0.032);
+    scene.fog = new THREE.FogExp2('#eef4ff', 0.026);
 
     const envTex = createStudioEnvironment(renderer);
     scene.environment = envTex;
 
     const camera = new THREE.PerspectiveCamera(
-      42,
+      38,
       Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight),
       0.1,
       80
     );
-    camera.position.set(0, 0.2, 10.6);
+    camera.position.set(0, 0.18, 11.4);
 
-    // 3-Point Vibrant Studio Lighting
-    const hemiLight = new THREE.HemisphereLight('#ffffff', '#c7d2fe', 1.25);
+    // 3-Point Sculptural Studio Lighting with Soft Cast Shadow
+    const hemiLight = new THREE.HemisphereLight('#ffffff', '#94a3b8', 1.1);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight('#fff7ed', 1.65);
-    keyLight.position.set(6, 8, 9);
+    const keyLight = new THREE.DirectionalLight('#fff8ee', 2.05);
+    keyLight.position.set(5.5, 7.5, 8.5);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.camera.near = 2;
+    keyLight.shadow.camera.far = 26;
+    keyLight.shadow.camera.left = -7;
+    keyLight.shadow.camera.right = 7;
+    keyLight.shadow.camera.top = 5;
+    keyLight.shadow.camera.bottom = -5;
+    keyLight.shadow.radius = 5;
+    keyLight.shadow.bias = -0.0005;
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight('#7dd3fc', 0.95);
-    fillLight.position.set(-7, 2, 5);
+    const fillLight = new THREE.DirectionalLight('#7dd3fc', 1.05);
+    fillLight.position.set(-7, 1.5, 5.5);
     scene.add(fillLight);
 
-    const rimLight = new THREE.PointLight('#c084fc', 1.4, 24);
-    rimLight.position.set(0, -4, 4);
+    const rimLight = new THREE.PointLight('#bae6fd', 2.2, 24);
+    rimLight.position.set(-2.5, 4.2, -3.5);
     scene.add(rimLight);
 
     const focusSpot = new THREE.PointLight('#ffffff', 0, 14);
-    focusSpot.position.set(0, 2.5, 4.5);
+    focusSpot.position.set(0, 2.5, 4.8);
     scene.add(focusSpot);
 
-    const textureLoader = new THREE.TextureLoader();
+    // Whisper-soft shadow-receiving studio floor plane for zero-gravity floating depth
+    const shadowFloorMat = new THREE.ShadowMaterial({ opacity: 0.095 });
+    const shadowFloor = new THREE.Mesh(new THREE.PlaneGeometry(24, 16), shadowFloorMat);
+    shadowFloor.rotation.x = -Math.PI / 2;
+    shadowFloor.position.set(0, -2.95, 0);
+    shadowFloor.receiveShadow = true;
+    scene.add(shadowFloor);
 
-    // Build Organization 3D Sculptures
+    const textureLoader = new THREE.TextureLoader();
+    const gltfLoader = new GLTFLoader();
+
+    // Build Organization 3D Sculptures (Datawhale uses true Blender GLB sculpture)
     const orgMeshes = new Map<string, THREE.Group>();
     const orgMap = new Map<string, ConstellationOrg>();
     orgs.forEach((org, i) => {
       orgMap.set(org.id, org);
-      const sculpture = buildOrgSculpture(org, textureLoader);
+      const sculpture =
+        org.id === 'datawhalechina'
+          ? buildDatawhaleSculptureSlot(org, gltfLoader)
+          : buildOrgSculpture(org, textureLoader);
       // Entrance starting offset (gentle float-up)
       sculpture.position.set(org.position[0], org.position[1] - 0.85, org.position[2] - 1.2);
       sculpture.scale.setScalar(0.01);
@@ -676,15 +776,16 @@ export default function ThreeConstellationStage({
         scene.fog.density = 0.028 + theaterProgress * 0.026;
       }
 
-      hemiLight.intensity = 1.25 - theaterProgress * 0.72;
-      keyLight.intensity = 1.65 - theaterProgress * 0.55;
-      fillLight.intensity = 0.95 - theaterProgress * 0.35;
-      focusSpot.intensity = theaterProgress * 2.1;
+      hemiLight.intensity = 1.1 - theaterProgress * 0.62;
+      keyLight.intensity = 2.05 - theaterProgress * 0.45;
+      fillLight.intensity = 1.05 - theaterProgress * 0.35;
+      focusSpot.intensity = theaterProgress * 2.2;
+      shadowFloorMat.opacity = (1 - theaterProgress) * 0.095;
 
       // Gentle camera parallax
-      const targetCamX = rm ? 0 : mouseParallax.x * (selOrg ? 0.25 : 0.45);
-      const targetCamY = (rm ? 0.2 : 0.2 + mouseParallax.y * (selOrg ? 0.18 : 0.32));
-      const targetCamZ = selProj ? 9.6 : selOrg ? 10.1 : 10.6;
+      const targetCamX = rm ? 0 : mouseParallax.x * (selOrg ? 0.22 : 0.4);
+      const targetCamY = rm ? 0.18 : 0.18 + mouseParallax.y * (selOrg ? 0.16 : 0.28);
+      const targetCamZ = selProj ? 10.2 : selOrg ? 10.8 : 11.4;
       camera.position.x += (targetCamX - camera.position.x) * 0.05;
       camera.position.y += (targetCamY - camera.position.y) * 0.05;
       camera.position.z += (targetCamZ - camera.position.z) * 0.06;
@@ -761,12 +862,30 @@ export default function ThreeConstellationStage({
         const nextScale = group.scale.x + (tScale - group.scale.x) * lerpSpeed;
         group.scale.setScalar(nextScale);
 
-        // Gentle sculptural rotation
-        const frame = group.getObjectByName('sculptureFrame');
-        if (!rm) {
-          group.rotation.y = Math.sin(elapsed * 0.45 + phase) * 0.22;
-          if (frame) {
-            frame.rotation.z += isSelected || isHovered ? 0.008 : 0.003;
+        // Sculptural motion: Datawhale hero GLB uses subtle inertial 3/4 drift + mouse response;
+        // other nodes keep gentle sculptural rotation.
+        const heroPivot = group.getObjectByName('heroSculpturePivot');
+        if (heroPivot) {
+          // Rest at a graceful 3/4 angle (~17deg) so sculptural depth & bevels read immediately
+          const baseYaw = isSelected ? 0.22 : 0.3;
+          const basePitch = isSelected ? -0.05 : -0.06;
+          const targetYaw = rm
+            ? baseYaw
+            : baseYaw + Math.sin(elapsed * 0.42) * 0.11 + mouseParallax.x * (isHovered ? 0.26 : 0.14);
+          const targetPitch = rm
+            ? basePitch
+            : basePitch + Math.cos(elapsed * 0.36) * 0.04 - mouseParallax.y * (isHovered ? 0.16 : 0.08);
+          // Smooth inertial damping (weightless float, never jerky)
+          heroPivot.rotation.y += (targetYaw - heroPivot.rotation.y) * 0.045;
+          heroPivot.rotation.x += (targetPitch - heroPivot.rotation.x) * 0.045;
+          heroPivot.position.y = rm ? 0 : Math.sin(elapsed * 0.68) * 0.06;
+        } else {
+          const frame = group.getObjectByName('sculptureFrame');
+          if (!rm) {
+            group.rotation.y = Math.sin(elapsed * 0.45 + phase) * 0.22;
+            if (frame) {
+              frame.rotation.z += isSelected || isHovered ? 0.008 : 0.003;
+            }
           }
         }
 
