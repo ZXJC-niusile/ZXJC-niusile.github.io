@@ -866,14 +866,17 @@ export default function ThreeConstellationStage({
         tuning: curTuning,
       } = stateRef.current;
 
-      // Sync project meshes & trigger instant zero-lag org burst when selectedOrg changes
+      // Sync project meshes & trigger instant all-org burst whenever selectedOrg changes (enter OR return!)
       if (selOrg !== activeProjectOrgId) {
         activeProjectOrgId = selOrg;
         focusAge = 0;
         activeSelectedProjectId = null;
         projectBurstElapsed.clear();
+        // Every org sculpture explodes simultaneously so particles visibly converge into the focused org (or bloom back out on return)
+        orgMeshes.forEach((_, orgKey) => {
+          orgBurstElapsed.set(orgKey, 0.001);
+        });
         if (selOrg) {
-          orgBurstElapsed.set(selOrg, 0.001);
           activateOrgProjects(selOrg);
         } else {
           hideAllProjectPools();
@@ -992,12 +995,15 @@ export default function ThreeConstellationStage({
             tz = org.position[2] + (destZ - org.position[2]) * glideT;
             tScale = org.scale + (destScale - org.scale) * glideT;
           } else {
-            // Unselected orgs shrink & recede into theater background (central ZXJC glides to upper-right backdrop so center stage stays clean)
-            const isCentralHub = Math.hypot(org.position[0], org.position[1]) < 1.0;
-            tx = isCentralHub ? 3.25 : org.position[0] * 1.28;
-            ty = isCentralHub ? 2.05 : org.position[1] * 1.18;
-            tz = org.position[2] - 4.4;
-            tScale = org.scale * 0.52;
+            // Unselected orgs explode and rush inward to converge into the focused org, dissolving cleanly
+            const convergeT = rm ? 1 : Math.min(1, focusAge / 0.55);
+            const destX = selProj ? (treeLayout ? -3.45 : -2.65) : 0;
+            const destY = selProj ? 1.55 : 0.2;
+            const destZ = selProj ? 0.3 : 0.75;
+            tx = org.position[0] + (destX - org.position[0]) * convergeT * 0.85;
+            ty = org.position[1] + (destY - org.position[1]) * convergeT * 0.85;
+            tz = org.position[2] + (destZ - org.position[2]) * convergeT * 0.85;
+            tScale = 0.001;
           }
         } else if (isHovered) {
           tScale *= 1.12;
@@ -1102,7 +1108,7 @@ export default function ThreeConstellationStage({
           kind: 'org',
           x: (projVec.x * 0.5 + 0.5) * w,
           y: (-projVec.y * 0.5 + 0.5) * h,
-          visible: projVec.z < 1,
+          visible: projVec.z < 1 && (!selOrg || isSelected),
           dimmed: Boolean(selOrg && !isSelected),
           focused: isSelected,
         });
@@ -1286,9 +1292,11 @@ export default function ThreeConstellationStage({
           }
         }
 
-        // Directional flow bias pointing toward the constellation center / project deployment side
+        // Directional flow bias: unselected orgs stream inward toward the focused org; focused org expands toward project deployment
         const orgData = orgMap.get(id);
-        if (orgData) {
+        if (orgData && selOrg && id !== selOrg) {
+          burstFlowDirVec.set(-orgData.position[0], -orgData.position[1], 0.95 - orgData.position[2]).normalize();
+        } else if (orgData) {
           burstFlowDirVec.set(-orgData.position[0] * 0.35 + 0.4, -orgData.position[1] * 0.25, 0.25).normalize();
         } else {
           burstFlowDirVec.set(1, 0, 0);

@@ -535,8 +535,7 @@ export default function GenerativeFooter({
       }
 
       if (ball.mode === 'free') {
-        const ceilingY = Math.max(44, (periodPosRef.current?.y ?? 104) - 66);
-        stepFreeBall(ball, dt, { ...bounds, ceilingY }, periodPosRef.current, () => {
+        stepFreeBall(ball, dt, { ...bounds, ceilingY: 6 }, periodPosRef.current, () => {
           const p = periodPosRef.current;
           if (p) {
             spawnImpactBurst(p.x, p.y, particlesRef.current, ringsRef.current, 0.75);

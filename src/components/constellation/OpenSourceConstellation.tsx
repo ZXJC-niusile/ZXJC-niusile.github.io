@@ -135,21 +135,29 @@ export default function OpenSourceConstellation({
         autoUnfoldTimerRef.current = null;
       }
       setHasInteracted(true);
-      setSelectedOrgId(orgId);
-      setSelectedProjectId(null);
       setHoveredId(null);
       setHoveredKind(null);
 
-      // For single-project organizations, burst immediately then coalesce directly into all PR links
+      // Clicking the already-focused org again explodes it and returns to the overview level
+      if (selectedOrgId === orgId) {
+        setSelectedOrgId(null);
+        setSelectedProjectId(null);
+        return;
+      }
+
+      setSelectedOrgId(orgId);
+      setSelectedProjectId(null);
+
+      // For single-project organizations, let all orgs burst & coalesce into the focused org, then unfold PR links
       const targetOrg = orgs.find((o) => o.id === orgId);
       if (targetOrg && targetOrg.projects.length === 1) {
         const soleProjId = targetOrg.projects[0].id;
         autoUnfoldTimerRef.current = setTimeout(() => {
           setSelectedProjectId(soleProjId);
-        }, 320);
+        }, 520);
       }
     },
-    [orgs]
+    [orgs, selectedOrgId]
   );
 
   useEffect(() => {
