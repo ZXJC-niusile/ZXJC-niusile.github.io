@@ -169,7 +169,7 @@ export default function LifePhotoCollage({ photos, locale }: LifePhotoCollagePro
                 style={{ marginTop: `${topOffset}px` }}
               >
                 {trackPhotos.map((photo, pIdx) => {
-                  const isHeroPriority = pIdx < 2;
+                  const isHeroPriority = pIdx < 3;
                   const zClass =
                     photo.depth === 2 ? 'z-20' : photo.depth === 1 ? 'z-10' : 'z-0';
                   const overlapMargin = pIdx === 0 ? 0 : photo.overlapY;
@@ -186,7 +186,10 @@ export default function LifePhotoCollage({ photos, locale }: LifePhotoCollagePro
                         transform: `rotate(${photo.rotateDeg}deg)`,
                       }}
                     >
-                      <div className="relative overflow-hidden bg-[#121720] shadow-[0_18px_46px_rgba(0,0,0,0.58)] ring-1 ring-white/10">
+                      <div
+                        className="relative overflow-hidden bg-[#121720] shadow-[0_18px_46px_rgba(0,0,0,0.58)] ring-1 ring-white/10"
+                        style={{ aspectRatio: `${photo.width} / ${photo.height}` }}
+                      >
                         <img
                           src={photo.src}
                           width={photo.width}
@@ -198,8 +201,19 @@ export default function LifePhotoCollage({ photos, locale }: LifePhotoCollagePro
                           }
                           loading={isHeroPriority ? 'eager' : 'lazy'}
                           decoding="async"
-                          fetchPriority={isHeroPriority && tIdx < 3 ? 'high' : 'auto'}
-                          className="w-full h-auto block object-cover brightness-[0.88] contrast-[1.04] saturate-[1.06] group-hover:brightness-[1.05] group-hover:saturate-[1.12] transition-[filter] duration-300"
+                          fetchPriority={pIdx < 2 && tIdx < 3 ? 'high' : 'auto'}
+                          onError={(e) => {
+                            const img = e.currentTarget;
+                            const attempt = Number(img.dataset.retry || '0');
+                            if (attempt >= 3) return;
+                            const next = attempt + 1;
+                            img.dataset.retry = String(next);
+                            const delay = next === 1 ? 500 : next === 2 ? 1200 : 2500;
+                            window.setTimeout(() => {
+                              img.src = `${photo.src}?r=${next}`;
+                            }, delay);
+                          }}
+                          className="w-full h-full block object-cover brightness-[0.88] contrast-[1.04] saturate-[1.06] group-hover:brightness-[1.05] group-hover:saturate-[1.12] transition-[filter] duration-300"
                         />
                       </div>
                     </figure>
