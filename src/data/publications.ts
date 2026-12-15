@@ -9,6 +9,8 @@ export interface PublicationAuthor {
 export interface PublicationEntry {
   id: string;
   published: boolean;
+  publicationState: 'published' | 'under-review';
+  sortDate: string;
   status: BilingualText;
   title: string;
   authors: PublicationAuthor[];
@@ -37,6 +39,8 @@ export const PUBLICATIONS: PublicationEntry[] = [
   {
     id: 'ammr-bench-2026',
     published: true,
+    publicationState: 'under-review',
+    sortDate: '2026-10',
     status: {
       zh: 'ACL ARR 2026 Oct 投稿 · 目标 COLING 2027 (CCF-B)',
       en: 'ACL ARR 2026 Oct Submission · Target COLING 2027 (CCF-B)',
@@ -84,6 +88,8 @@ export const PUBLICATIONS: PublicationEntry[] = [
   {
     id: 'wang-2026-reward-driven-biological-simulation',
     published: true,
+    publicationState: 'published',
+    sortDate: '2026-10',
     status: {
       zh: '已正式发表 · Springer CCIS',
       en: 'Published · Springer CCIS',
@@ -132,6 +138,8 @@ export const PUBLICATIONS: PublicationEntry[] = [
   {
     id: 'cui-2026-ieee-smc-llmpafl',
     published: true,
+    publicationState: 'published',
+    sortDate: '2026-09',
     status: {
       zh: '已正式发表 · IEEE SMC 2026 (CCF-C)',
       en: 'Published · IEEE SMC 2026 (CCF-C)',
