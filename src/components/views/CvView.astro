@@ -83,7 +83,7 @@ const renderExperienceList = (items: ExperienceItem[]) => items;
             <span class="font-medium text-[var(--ink-secondary)]">
               {isZh ? '研究兴趣：' : 'Research Interests: '}
             </span>
-            {SITE_PROFILE.researchInterests.map((ri) => ri[locale]).join(isZh ? '、' : ' · ')}
+            {SITE_PROFILE.cvResearchStatement[locale]}
           </p>
         </div>
 

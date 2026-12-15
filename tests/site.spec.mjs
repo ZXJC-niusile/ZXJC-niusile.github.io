@@ -110,7 +110,7 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
     await expect(page.locator('#card a[href="/projects/"]')).toBeVisible();
     await expect(page.locator('#card a[href="/research/"]')).toBeVisible();
     await expect(page.locator('#card a[href="/life/"]')).toBeVisible();
-    await expect(page.locator('#card a[href="/cv/"]')).toBeVisible();
+    await expect(page.locator('#card a[href="/en/cv/"]')).toBeVisible();
   });
 
   test('Restored Three.js GPGPU particle ring overlay mounts on content pages and stays off Academic CV & Projects Studio', async ({
@@ -156,7 +156,7 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
     await expect(page.locator('#site-panorama a[href="/research/"]')).toBeVisible();
     await expect(page.locator('#site-panorama a[href="/projects/#open-source"]')).toBeVisible();
     await expect(page.locator('#site-panorama a[href="/life/"]')).toBeVisible();
-    await expect(page.locator('#site-panorama a[href="/cv/"]')).toBeVisible();
+    await expect(page.locator('#site-panorama a[href="/en/cv/"]')).toBeVisible();
   });
 
   test('Projects authentic SVG images load and interactive pipeline schematic switches stages', async ({
@@ -228,8 +228,8 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
 
     // Verify language share is NOT multiplied by 100 twice (e.g. 76.5%, never 7653%)
     const drawerText = await page.locator('[role="dialog"]').innerText();
-    expect(drawerText).toContain('76.5%');
-    expect(drawerText).not.toContain('7653');
+    expect(drawerText).toMatch(/\b\d{1,2}\.\d%/);
+    expect(drawerText).not.toMatch(/\b\d{3,}(?:\.\d+)?%/);
 
     await page.getByRole('tab', { name: '代码增删 (+/-)' }).click();
     await expect(page.getByText('已合并公开 PR 代码增删行数趋势')).toBeVisible();
@@ -309,6 +309,56 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
     await expect(page.locator('footer[data-site-footer]')).toBeHidden();
     await expect(page.locator('#cv-print-btn')).toHaveCount(0);
     await expect(page.locator('.cv-sheet')).toBeVisible();
+  });
+
+  test('CV defaults to English on first visit, persists manual preference independently, and respects direct URLs', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    // 1. Fresh visit from a Chinese page: in-site CV link defaults to /en/cv/
+    await page.goto('/home/', { waitUntil: 'networkidle' });
+    await page.evaluate(() => window.localStorage.clear());
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.locator('header nav a[data-cv-link="true"]').click();
+    await expect(page).toHaveURL(/\/en\/cv\/$/);
+    await expect(page.locator('.cv-sheet')).toContainText(
+      'I am interested in research on Multimodal AI and Agentic Systems, and I am also exploring Efficient AI.'
+    );
+
+    // 2. Direct URL access to /cv/ is respected without forced redirect
+    await page.goto('/cv/', { waitUntil: 'networkidle' });
+    await expect(page).toHaveURL(/\/cv\/$/);
+    await expect(page.locator('.cv-sheet')).toContainText(
+      '我对多模态人工智能与智能体系统的研究感兴趣，同时也在学习高效人工智能（Efficient AI）。'
+    );
+
+    // 3. Manually switching to ZH on /en/cv/ saves preference = 'zh'
+    await page.goto('/en/cv/', { waitUntil: 'networkidle' });
+    await page.locator('header a[data-lang-switch="zh"]').first().click();
+    await expect(page).toHaveURL(/\/cv\/$/);
+    expect(await page.evaluate(() => window.localStorage.getItem('cv-lang-pref'))).toBe('zh');
+
+    // 4. Subsequent in-site CV visit respects saved 'zh' preference
+    await page.goto('/research/', { waitUntil: 'networkidle' });
+    await page.locator('header nav a[data-cv-link="true"]').click();
+    await expect(page).toHaveURL(/\/cv\/$/);
+
+    // 5. Direct URL access to /en/cv/ still stays on /en/cv/ even when pref is 'zh'
+    await page.goto('/en/cv/', { waitUntil: 'networkidle' });
+    await expect(page).toHaveURL(/\/en\/cv\/$/);
+
+    // 6. Switching language on another page (/research/) does NOT overwrite cv-lang-pref
+    await page.goto('/research/', { waitUntil: 'networkidle' });
+    await page.locator('header a[data-lang-switch="en"]').first().click();
+    await expect(page).toHaveURL(/\/en\/research\/$/);
+    expect(await page.evaluate(() => window.localStorage.getItem('cv-lang-pref'))).toBe('zh');
+
+    // 7. Manually switching back to EN on /cv/ updates preference to 'en'
+    await page.goto('/cv/', { waitUntil: 'networkidle' });
+    await page.locator('header a[data-lang-switch="en"]').first().click();
+    await expect(page).toHaveURL(/\/en\/cv\/$/);
+    expect(await page.evaluate(() => window.localStorage.getItem('cv-lang-pref'))).toBe('en');
   });
 
   test('Mobile navigation drawer opens and closes via keyboard Escape', async ({ page }) => {

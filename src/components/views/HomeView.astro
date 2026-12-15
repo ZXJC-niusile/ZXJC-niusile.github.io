@@ -82,7 +82,8 @@ const summary = GITHUB_SNAPSHOT.summary;
               {isZh ? '个人生活' : 'Life'}
             </a>
             <a
-              href={localizePath('/cv/', locale)}
+              href="/en/cv/"
+              data-cv-link="true"
               class="px-4 py-2.5 rounded-full border border-[var(--hairline-strong)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--accent)] transition-colors"
             >
               {isZh ? '个人简历 CV' : 'CV'}
@@ -272,7 +273,8 @@ const summary = GITHUB_SNAPSHOT.summary;
           </div>
           <div class="flex flex-wrap gap-2 font-mono text-xs">
             <a
-              href={localizePath('/cv/', locale)}
+              href="/en/cv/"
+              data-cv-link="true"
               class="px-4 py-2 rounded-full bg-[var(--surface-dark)] text-white hover:bg-[var(--accent)] transition-colors"
             >
               {isZh ? '打开 CV / 导出 PDF →' : 'Open CV / PDF →'}

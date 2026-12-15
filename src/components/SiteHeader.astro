@@ -21,8 +21,11 @@ const targetLocale: Locale = locale === 'zh' ? 'en' : 'zh';
 const alternateHref = getAlternateUrl(currentPath, targetLocale);
 const isDark = surface === 'observatory';
 
-function isNavActive(href: string): boolean {
+function isNavActive(itemId: string, href: string): boolean {
   const normCurrent = currentPath.endsWith('/') ? currentPath : `${currentPath}/`;
+  if (itemId === 'cv') {
+    return normCurrent === '/cv/' || normCurrent === '/en/cv/';
+  }
   return normCurrent === href || normCurrent.startsWith(href);
 }
 ---
@@ -46,10 +49,11 @@ function isNavActive(href: string): boolean {
       {
         NAV_ITEMS.map((item) => {
           const href = item.href[locale];
-          const active = isNavActive(href);
+          const active = isNavActive(item.id, href);
           return (
             <a
               href={href}
+              data-cv-link={item.id === 'cv' ? 'true' : undefined}
               aria-current={active ? 'page' : undefined}
               class:list={[
                 'group relative inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[0.86rem] font-medium transition-colors duration-200',
@@ -83,6 +87,7 @@ function isNavActive(href: string): boolean {
       </a>
       <a
         href={alternateHref}
+        data-lang-switch={targetLocale}
         aria-label={t.switchLangAria}
         hreflang={targetLocale === 'zh' ? 'zh-CN' : 'en'}
         class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--hairline-strong)] font-mono text-[0.72rem] tracking-[0.08em] text-[var(--ink)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors"
@@ -123,10 +128,11 @@ function isNavActive(href: string): boolean {
       {
         NAV_ITEMS.map((item) => {
           const href = item.href[locale];
-          const active = isNavActive(href);
+          const active = isNavActive(item.id, href);
           return (
             <a
               href={href}
+              data-cv-link={item.id === 'cv' ? 'true' : undefined}
               aria-current={active ? 'page' : undefined}
               class:list={[
                 'flex items-center justify-between px-4 py-3 rounded-xl border transition-colors',
@@ -153,6 +159,7 @@ function isNavActive(href: string): boolean {
         </a>
         <a
           href={alternateHref}
+          data-lang-switch={targetLocale}
           class="font-mono text-xs text-[var(--accent)]"
         >
           {t.switchLangAria} →

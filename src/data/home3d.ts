@@ -53,7 +53,7 @@ export const ORGAN_HOTSPOTS: Home3DHotspot[] = [
     id: 'experience',
     organLabel: { zh: '耳朵 · 经历', en: 'Ear · Experience' },
     pageLabel: { zh: '直达学术简历 CV', en: 'Open Academic CV' },
-    href: '/cv/',
+    href: '/en/cv/',
     anchor3D: [-0.37, 0.31, 0.02],
     accent: '#D97706',
   },
@@ -141,7 +141,7 @@ export const HOME_3D_CHAPTERS: Home3DChapter[] = [
     ],
     cta: {
       label: { zh: '查看正式学术简历 (CV) →', en: 'Open Academic CV →' },
-      href: '/cv/',
+      href: '/en/cv/',
     },
     camera: { pos: [-1.42, 0.34, 0.96], lookAt: [-0.28, 0.3, -0.02], fov: 30 },
     reticleAnchor: [-0.37, 0.31, 0.02],
@@ -154,14 +154,21 @@ export const HOME_3D_CHAPTERS: Home3DChapter[] = [
     anatomicalCode: 'AXIS 02 // LEFT HEMISPHERE · THEORY',
     title: { zh: '科研与正式发表', en: 'Research & Publications' },
     subtitle: {
-      zh: '透视左脑：多模态表示对齐、离散图流匹配与奖励驱动仿真',
-      en: 'Inside the Left Hemisphere: MLLMs, discrete graph flow matching & reward-driven simulation',
+      zh: 'Multimodal AI · Agentic Systems · Efficient AI',
+      en: 'Multimodal AI · Agentic Systems · Efficient AI',
     },
     summary: {
-      zh: '探索多模态大语言模型、图神经网络离散流匹配（DeFoG）与奖励驱动决策优化。坚持严格的学术核验准则，公开页面仅展示已完成正式发表并具备 DOI 的成果。',
-      en: 'Investigating Multimodal LLMs, Discrete Flow Matching for Graph Generation (DeFoG), and reward-driven decision optimization. Strictly publishing verified archival works with DOIs.',
+      zh: '聚焦 Multimodal AI、Agentic Systems 与 Efficient AI。坚持严格的学术核验准则，公开页面仅展示已完成正式发表并具备 DOI 的成果。',
+      en: 'Focusing on Multimodal AI, Agentic Systems, and Efficient AI. Strictly publishing verified archival works with DOIs.',
     },
     bullets: [
+      {
+        label: { zh: '研究方向', en: 'Research Focus' },
+        value: {
+          zh: 'Multimodal AI · Agentic Systems · Efficient AI',
+          en: 'Multimodal AI · Agentic Systems · Efficient AI',
+        },
+      },
       {
         label: { zh: '正式发表论文', en: 'Published Paper' },
         value: {

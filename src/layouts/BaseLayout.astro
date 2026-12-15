@@ -133,6 +133,36 @@ const jsonLdPayload = structuredData ?? defaultPersonSchema;
 
     <SiteFooter locale={locale} surface={surface} />
 
+    <script is:inline>
+      (() => {
+        const KEY = 'cv-lang-pref';
+        let pref = null;
+        try {
+          pref = window.localStorage.getItem(KEY);
+        } catch {}
+        const targetCvHref = pref === 'zh' ? '/cv/' : '/en/cv/';
+        document.querySelectorAll('a[data-cv-link]').forEach((a) => {
+          a.setAttribute('href', targetCvHref);
+        });
+
+        const path = window.location.pathname;
+        const isCvPage =
+          path === '/cv' || path === '/cv/' || path === '/en/cv' || path === '/en/cv/';
+        if (isCvPage) {
+          document.querySelectorAll('a[data-lang-switch]').forEach((a) => {
+            a.addEventListener('click', () => {
+              const target = a.getAttribute('data-lang-switch');
+              if (target === 'zh' || target === 'en') {
+                try {
+                  window.localStorage.setItem(KEY, target);
+                } catch {}
+              }
+            });
+          });
+        }
+      })();
+    </script>
+
     {
       surface !== 'document' && !disableParticles && (
         <>

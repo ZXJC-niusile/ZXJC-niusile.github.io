@@ -39,6 +39,7 @@ const isDark = surface === 'observatory';
               <li>
                 <a
                   href={item.href[locale]}
+                  data-cv-link={item.id === 'cv' ? 'true' : undefined}
                   class="studio-link-underline text-[var(--ink-secondary)] hover:text-[var(--ink)]"
                 >
                   <span class="font-mono text-[0.7rem] text-[var(--muted)]">{item.index}</span>

@@ -32,7 +32,7 @@ export const NAV_ITEMS: NavItem[] = [
   },
   {
     id: 'cv',
-    href: { zh: '/cv/', en: '/en/cv/' },
+    href: { zh: '/en/cv/', en: '/en/cv/' },
     label: { zh: '个人简历', en: 'CV' },
     shortLabel: { zh: 'CV', en: 'CV' },
     index: '04',

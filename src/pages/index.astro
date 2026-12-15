@@ -184,7 +184,7 @@ const siteOrigin = Astro.site?.toString().replace(/\/$/, '') || 'https://zxjc-ni
                 </a>
               </li>
               <li>
-                <a href="/cv/" aria-label="Academic CV">
+                <a href="/en/cv/" data-cv-link="true" aria-label="Academic CV">
                   <span class="icon-svg" aria-hidden="true">
                     <svg viewBox="0 0 24 24" role="img" focusable="false">
                       <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
@@ -199,6 +199,17 @@ const siteOrigin = Astro.site?.toString().replace(/\/$/, '') || 'https://zxjc-ni
         </div>
       </div>
 
+      <script is:inline>
+        (() => {
+          try {
+            if (window.localStorage.getItem('cv-lang-pref') === 'zh') {
+              document.querySelectorAll('a[data-cv-link]').forEach((a) => {
+                a.setAttribute('href', '/cv/');
+              });
+            }
+          } catch {}
+        })();
+      </script>
       <script is:inline src="/landing/anime.min.js"></script>
       <script is:inline>
         window.$ = (selector) => document.querySelector(selector);
