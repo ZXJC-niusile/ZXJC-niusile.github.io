@@ -263,7 +263,7 @@ export default function OpenSourceConstellation({
             }}
           />
 
-          {/* True Three.js 3D Stage (only mounted once desktop viewport confirmed — zero wasted mobile WebGL init!) */}
+          {/* True Three.js 3D Stage (only mounted once desktop viewport confirmed — zero wasted mobile WebGL init, zero SSR fallback flash!) */}
           {viewportMode === 'desktop' && !webglFailed ? (
             <ThreeConstellationStage
               orgs={orgs}
@@ -281,8 +281,8 @@ export default function OpenSourceConstellation({
               onProjectionsUpdate={handleProjectionsUpdate}
               onWebGLUnavailable={handleWebGLUnavailable}
             />
-          ) : (
-            /* Accessible 2.5D Sculptural Fallback when WebGL is unavailable */
+          ) : webglFailed ? (
+            /* Accessible 2.5D Sculptural Fallback ONLY when WebGL is genuinely unavailable */
             <div className="absolute inset-0 flex items-center justify-center p-12">
               <div className="grid grid-cols-3 gap-8 max-w-4xl w-full">
                 {orgs.map((org) => {
@@ -316,7 +316,7 @@ export default function OpenSourceConstellation({
                 })}
               </div>
             </div>
-          )}
+          ) : null}
 
           {/* 3D-Projected Floating Labels (Minimal at rest, progressive on focus) */}
           {!webglFailed && (
