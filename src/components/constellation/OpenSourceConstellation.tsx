@@ -338,7 +338,17 @@ export default function OpenSourceConstellation({
                       className="w-2 h-2 rounded-full shrink-0"
                       style={{ backgroundColor: proj.colorHex }}
                     />
-                    <span>{proj.name}</span>
+                    {proj.isLeadOrMaintainer && (
+                      <span className="text-[#f59e0b] text-[0.68rem] leading-none" aria-label="Lead">
+                        ★
+                      </span>
+                    )}
+                    <span
+                      className="font-semibold"
+                      style={selectedProjectId === proj.id ? undefined : { color: proj.colorHex }}
+                    >
+                      {proj.name}
+                    </span>
                     <span className="opacity-65">{proj.totalPrs > 0 ? `${proj.totalPrs} PR` : 'Repo'}</span>
                   </button>
                 ))}
@@ -572,18 +582,18 @@ export default function OpenSourceConstellation({
             }`}
           >
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#f59e0b]" />
+              <span className="text-[#f59e0b] text-xs leading-none">★</span>
               <span>{isZh ? 'Lead / 维护者' : 'Lead / Maintainer'}</span>
             </span>
             <span className="opacity-30">|</span>
             <span className="inline-flex items-center gap-1.5">
               <span
-                className="w-10 h-2 rounded-full"
+                className="w-12 h-2 rounded-full"
                 style={{
-                  background: 'linear-gradient(90deg, #38bdf8 0%, #14b8a6 55%, #818cf8 100%)',
+                  background: 'linear-gradient(90deg, #38bdf8 0%, #10b981 36%, #a855f7 70%, #f59e0b 100%)',
                 }}
               />
-              <span>{isZh ? 'PR 数量梯度' : 'PR Count Gradient'}</span>
+              <span>{isZh ? 'PR 梯度 (0·50·100·150+)' : 'PR Tiers (0·50·100·150+)'}</span>
             </span>
           </div>
 
@@ -848,8 +858,11 @@ export default function OpenSourceConstellation({
                             style={{ backgroundColor: proj.colorHex }}
                           />
                           <div className="min-w-0">
-                            <div className="font-sans font-semibold text-sm truncate">
-                              {proj.name}
+                            <div
+                              className="font-sans font-semibold text-sm truncate"
+                              style={{ color: isTheaterDark ? proj.colorHex : undefined }}
+                            >
+                              {proj.isLeadOrMaintainer ? '★ ' : ''}{proj.name}
                             </div>
                             <div className="font-mono text-[0.68rem] text-slate-400">
                               {roleBadgeLabel(proj.role)} · ★ {proj.stars}
@@ -876,17 +889,17 @@ export default function OpenSourceConstellation({
               {/* Mobile Legend */}
               <div className="flex flex-wrap items-center gap-3 pt-2 font-mono text-[0.68rem] text-slate-400">
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#f59e0b]" />
+                  <span className="text-[#f59e0b] text-xs leading-none">★</span>
                   {isZh ? 'Lead / 维护者' : 'Lead / Maintainer'}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span
-                    className="w-8 h-2 rounded-full"
+                    className="w-10 h-2 rounded-full"
                     style={{
-                      background: 'linear-gradient(90deg, #38bdf8, #14b8a6, #818cf8)',
+                      background: 'linear-gradient(90deg, #38bdf8, #10b981, #a855f7, #f59e0b)',
                     }}
                   />
-                  {isZh ? 'PR 数量梯度' : 'PR Count Gradient'}
+                  {isZh ? 'PR 梯度 (0·50·100·150+)' : 'PR Tiers (0·50·100·150+)'}
                 </span>
               </div>
             </div>

@@ -66,28 +66,37 @@ const PR_CATEGORY_ORDER: Array<{
 ];
 
 /**
- * Special signature color for Lead / Maintainer projects, and continuous
- * sky-cyan -> teal -> iris gradient for contributor projects by real PR count.
+ * True progressive PR count gradient with 50 / 100 / 150 PR watersheds:
+ * - 0..49   PRs: Sky-Cyan (#38bdf8 -> #06b6d4)
+ * - 50..99  PRs: Vivid Emerald (#10b981 -> #34d399)
+ * - 100..149 PRs: Luminous Violet (#818cf8 -> #a855f7)
+ * - 150+    PRs: Radiant Solar Amber (#f59e0b -> #fb7185)
+ * Applies to ALL projects (including Lead/Maintainer) so PR scale is always visibly graded.
  */
-function resolveProjectColor(role: ConstellationRole, prCount: number): string {
-  if (role === 'lead' || role === 'maintainer') {
-    return '#f59e0b'; // Warm sculptural amber-gold for Project Lead / Main Maintainer
-  }
-  // Continuous gradient from cool sky-cyan (1 PR) -> vivid teal (3-6 PRs) -> iris violet (10+ PRs)
-  const t = Math.min(1, Math.log2(Math.max(1, prCount)) / 3.5);
-  const stops: Array<[number, number, number]> = [
-    [56, 189, 248], // #38bdf8 sky-cyan
-    [20, 184, 166], // #14b8a6 vibrant teal
-    [129, 140, 248], // #818cf8 luminous iris
-  ];
-  const seg = t < 0.5 ? 0 : 1;
-  const localT = seg === 0 ? t * 2 : (t - 0.5) * 2;
-  const a = stops[seg];
-  const b = stops[seg + 1];
-  const r = Math.round(a[0] + (b[0] - a[0]) * localT);
-  const g = Math.round(a[1] + (b[1] - a[1]) * localT);
-  const bl = Math.round(a[2] + (b[2] - a[2]) * localT);
+function lerpRgbHex(a: [number, number, number], b: [number, number, number], t: number): string {
+  const c = Math.max(0, Math.min(1, t));
+  const r = Math.round(a[0] + (b[0] - a[0]) * c);
+  const g = Math.round(a[1] + (b[1] - a[1]) * c);
+  const bl = Math.round(a[2] + (b[2] - a[2]) * c);
   return `#${[r, g, bl].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+}
+
+function resolveProjectColor(_role: ConstellationRole, prCount: number): string {
+  const n = Math.max(0, prCount);
+  if (n < 50) {
+    // 0..49: Ice Sky -> Vivid Cyan
+    return lerpRgbHex([125, 211, 252], [6, 182, 212], n / 49);
+  }
+  if (n < 100) {
+    // 50..99: Vivid Emerald -> Luminous Mint-Emerald
+    return lerpRgbHex([16, 185, 129], [52, 211, 153], (n - 50) / 49);
+  }
+  if (n < 150) {
+    // 100..149: Iris Indigo -> Vivid Violet
+    return lerpRgbHex([129, 140, 248], [168, 85, 247], (n - 100) / 49);
+  }
+  // 150+: Solar Amber -> Radiant Coral-Gold
+  return lerpRgbHex([245, 158, 11], [251, 113, 133], Math.min(1, (n - 150) / 100));
 }
 
 function buildCategoryGroups(prs: GitHubPullRequest[]): PrCategoryGroup[] {
@@ -261,7 +270,7 @@ export function buildConstellationData(
         slug: local?.slug,
         taglineZh: local?.tagline.zh ?? `${orgNode.org} 上游开源仓库`,
         taglineEn: local?.tagline.en ?? `Upstream open-source repository under ${orgNode.org}`,
-        colorHex: resolveProjectColor(role, r.mergedPrs),
+        colorHex: resolveProjectColor(role, r.totalPrs || r.mergedPrs),
         prs,
         categoryGroups: buildCategoryGroups(prs),
       };
@@ -313,7 +322,7 @@ export function buildConstellationData(
       slug: local?.slug,
       taglineZh: local?.tagline.zh ?? (r.description || '个人开源工程项目'),
       taglineEn: local?.tagline.en ?? (r.description || 'Personal open-source software project'),
-      colorHex: resolveProjectColor(role, mergedCount),
+      colorHex: resolveProjectColor(role, prs.length || mergedCount),
       prs,
       categoryGroups: buildCategoryGroups(prs),
     };
