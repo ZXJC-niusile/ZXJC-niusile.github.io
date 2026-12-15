@@ -300,7 +300,7 @@ export default function OpenSourceConstellation({
                       ? selectedOrgId === org.id
                         ? 'bg-white/16 border-white/35 text-white shadow-lg'
                         : 'bg-slate-900/40 border-white/10 text-slate-300'
-                      : 'bg-[#F2F0EB]/72 border-[#1F2C3D]/12 text-[#1F2C3D] shadow-[0_2px_10px_rgba(25,36,52,0.06)] hover:bg-[#F7F6F2]/90 hover:border-[#1F2C3D]/22'
+                      : 'bg-[#F2F3F5]/80 border-[#17191F]/14 text-[#17191F] shadow-[0_2px_10px_rgba(23,25,31,0.06)] hover:bg-[#FAFBFD]/95 hover:border-[#4055D8]/45 hover:text-[#4055D8]'
                   }`}
                 >
                   {org.displayName}

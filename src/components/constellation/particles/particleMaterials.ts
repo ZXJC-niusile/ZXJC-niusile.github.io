@@ -197,7 +197,10 @@ export function createBodyBeadMaterial(): THREE.ShaderMaterial {
         vec3 col = litBase * shade + rimColor * rimTerm + vec3(1.0, 0.99, 0.98) * spec * specStrength;
         col += vColor * (vGem * 0.18 * gemPulse) + mix(vColor, vec3(0.92, 0.98, 1.0), 0.5) * (vBurstGlow * 0.22);
         col *= (1.0 + uFocusLift * 0.12 + vEnergy * 0.08);
-        col *= mix(0.90, 1.0, beadEdge);
+        // Subtle cool-graphite contour on bright/white beads so they stay crisp on Silver White (#F2F3F5)
+        float luma = dot(vColor, vec3(0.299, 0.587, 0.114));
+        float lightEdgeContrast = mix(0.90, 0.58, smoothstep(0.62, 0.95, luma));
+        col *= mix(lightEdgeContrast, 1.0, beadEdge);
 
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>

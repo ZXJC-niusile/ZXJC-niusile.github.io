@@ -17,44 +17,26 @@ export const BACKDROP_PRESETS: Record<
     backgroundCss: string;
   }
 > = {
-  // Preset 1: Soft Warm Gallery Matte (#F1EFEB / #E8E4DE / #E9EEF3)
+  // Preset 1: Pure Transparent Silver Editorial Canvas (inherits global #F2F3F5)
   light: {
-    label: 'Warm Matte Light',
-    baseHex: '#EAE7E1',
-    fogHex: '#E5E8EC',
-    backgroundCss: [
-      'radial-gradient(56% 52% at 50% 48%, rgba(246, 244, 240, 0.88) 0%, rgba(235, 232, 226, 0.35) 50%, rgba(220, 226, 233, 0) 82%)',
-      'radial-gradient(46% 42% at 22% 38%, rgba(214, 228, 243, 0.42) 0%, rgba(232, 236, 241, 0) 70%)',
-      'radial-gradient(42% 38% at 78% 58%, rgba(222, 218, 238, 0.28) 0%, rgba(232, 236, 241, 0) 72%)',
-      'radial-gradient(44% 40% at 38% 82%, rgba(208, 230, 229, 0.30) 0%, rgba(232, 236, 241, 0) 70%)',
-      'linear-gradient(168deg, #EFECE7 0%, #E7E5DF 48%, #DEE4EB 100%)',
-    ].join(', '),
+    label: 'Silver Editorial Transparent',
+    baseHex: '#F2F3F5',
+    fogHex: '#F2F3F5',
+    backgroundCss: 'transparent',
   },
-  // Preset 2: Balanced Mid-Tone Matte Mist (#DEDBD5 -> #CFD7E0) — strong contrast for white logos & ice-blue gems
+  // Preset 2: Default Transparent Silver Canvas (particles float directly on #F2F3F5)
   mid: {
-    label: 'Balanced Matte Mist',
-    baseHex: '#D8D6D1',
-    fogHex: '#D2D8E0',
-    backgroundCss: [
-      'radial-gradient(54% 50% at 50% 48%, rgba(236, 234, 229, 0.78) 0%, rgba(216, 216, 214, 0.28) 52%, rgba(196, 205, 216, 0) 84%)',
-      'radial-gradient(46% 42% at 20% 36%, rgba(192, 213, 236, 0.45) 0%, rgba(210, 216, 224, 0) 70%)',
-      'radial-gradient(44% 38% at 80% 56%, rgba(204, 200, 228, 0.30) 0%, rgba(210, 216, 224, 0) 72%)',
-      'radial-gradient(44% 38% at 36% 84%, rgba(188, 218, 218, 0.32) 0%, rgba(210, 216, 224, 0) 70%)',
-      'linear-gradient(168deg, #E2DFD9 0%, #D7D9DC 50%, #C9D2DC 100%)',
-    ].join(', '),
+    label: 'Silver Editorial Canvas',
+    baseHex: '#F2F3F5',
+    fogHex: '#F2F3F5',
+    backgroundCss: 'transparent',
   },
-  // Preset 3: Deeper Slate-Warm Architectural Mist (#C9CED4 -> #B8C2CE) — gallery jewel-box contrast
+  // Preset 3: Subtle Cool Silver-Grey Architectural Mist (optional ?bg=deep)
   deep: {
-    label: 'Architectural Slate Mist',
-    baseHex: '#C5CBD3',
-    fogHex: '#BFC7D1',
-    backgroundCss: [
-      'radial-gradient(52% 48% at 50% 48%, rgba(220, 221, 218, 0.65) 0%, rgba(194, 200, 208, 0.22) 54%, rgba(170, 180, 194, 0) 86%)',
-      'radial-gradient(46% 42% at 20% 36%, rgba(166, 194, 224, 0.44) 0%, rgba(186, 196, 208, 0) 70%)',
-      'radial-gradient(44% 38% at 80% 56%, rgba(184, 180, 214, 0.32) 0%, rgba(186, 196, 208, 0) 72%)',
-      'radial-gradient(44% 38% at 36% 84%, rgba(164, 202, 202, 0.32) 0%, rgba(186, 196, 208, 0) 70%)',
-      'linear-gradient(168deg, #D1CFCB 0%, #C2C8D0 50%, #B4BECA 100%)',
-    ].join(', '),
+    label: 'Silver Slate Mist',
+    baseHex: '#E3E6EB',
+    fogHex: '#E3E6EB',
+    backgroundCss: 'linear-gradient(168deg, rgba(242,243,245,0.4) 0%, rgba(227,230,235,0.72) 100%)',
   },
 };
 
@@ -62,26 +44,25 @@ export const DEFAULT_BACKDROP_TONE: BackdropTone = 'mid';
 
 export const CONSTELLATION_THEME = {
   palette: {
-    stageBase: BACKDROP_PRESETS[DEFAULT_BACKDROP_TONE].baseHex,
-    spatialCool: '#CFD7E0',
-    deepInk: '#1F2C3D',
-    darkTheaterBase: '#131C2D',
-    darkTheaterDeep: '#1A263D',
+    stageBase: '#F2F3F5',
+    spatialCool: '#E3E6EB',
+    deepInk: '#17191F',
+    darkTheaterBase: '#17191F',
+    darkTheaterDeep: '#1E222D',
   },
 
   stageCss: {
-    lightBackground: BACKDROP_PRESETS[DEFAULT_BACKDROP_TONE].backgroundCss,
+    lightBackground: 'transparent',
     darkBackground: [
-      'radial-gradient(54% 48% at 50% 48%, rgba(56, 102, 168, 0.22) 0%, rgba(26, 38, 61, 0.80) 54%, rgba(19, 28, 45, 0.98) 100%)',
-      'linear-gradient(180deg, #131C2D 0%, #172236 58%, #101829 100%)',
+      'radial-gradient(56% 50% at 50% 48%, rgba(64, 85, 216, 0.22) 0%, rgba(23, 25, 31, 0.78) 56%, rgba(23, 25, 31, 0.94) 100%)',
     ].join(', '),
   },
 
   three: {
-    toneMappingExposure: 0.98,
-    brightFogColor: BACKDROP_PRESETS[DEFAULT_BACKDROP_TONE].fogHex,
-    darkFogColor: '#131C2D',
-    fogDensity: 0.012,
+    toneMappingExposure: 0.96,
+    brightFogColor: '#F2F3F5',
+    darkFogColor: '#17191F',
+    fogDensity: 0.0055,
     env: {
       domeBackground: '#BCC5D2',
       topSoftbox: '#F8F9FB',
@@ -110,7 +91,7 @@ export const CONSTELLATION_THEME = {
       datawhaleBead: '#E6EFFA',
       defaultBead: '#F3F6FA',
     },
-    particles: ['#6C8DB5', '#5DA6A0', '#8A80B8', '#BA9E6B', '#7C93B0'],
+    particles: ['#4055D8', '#656B78', '#A7BAF2', '#E65B46', '#D6B77A'],
   },
 
   sculptures: {

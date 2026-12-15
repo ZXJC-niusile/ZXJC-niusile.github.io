@@ -9,8 +9,8 @@
 }
 
 /* ==========================================================================
-   UNIFIED DESIGN SYSTEM — 松鹤猫院 (ZXJC)
-   Warm Linen Paper & Pine Green — Eye-Friendly Reading Palette
+   SILVER EDITORIAL V2 — UNIFIED DIGITAL ART SYSTEM — 松鹤猫院 (ZXJC)
+   Bright, Airy, Translucent Silver Canvas with Graphite, Ultramarine & Coral
    ========================================================================== */
 
 :root,
@@ -18,55 +18,36 @@
 [data-surface="gallery"],
 [data-surface="academic"],
 [data-surface="journal"],
-[data-surface="document"] {
-  --bg: #f6f2e9;
-  --bg-subtle: #ece6d9;
-  --surface: #fcfbf7;
-  --surface-dark: #1b221e;
-  --ink: #1a1b19;
-  --ink-secondary: #373934;
-  --muted: #64675f;
-  --accent: #2d6a4f;
-  --accent-soft: rgba(45, 106, 79, 0.11);
-  --accent-2: #c26a1b;
-  --accent-2-soft: rgba(194, 106, 27, 0.11);
-  --hairline: rgba(26, 27, 25, 0.12);
-  --hairline-strong: rgba(26, 27, 25, 0.24);
-  --nav-bg: rgba(246, 242, 233, 0.88);
-}
-
+[data-surface="document"],
 [data-surface="observatory"] {
-  --bg: #111714;
-  --bg-subtle: #151e19;
-  --surface: #1c2721;
-  --surface-dark: #0c110e;
-  --ink: #e9eee7;
-  --ink-secondary: #c2cec6;
-  --muted: #84968b;
-  --accent: #b4edb5;
-  --accent-soft: rgba(180, 237, 181, 0.11);
-  --accent-2: #80c9d6;
-  --accent-2-soft: rgba(128, 201, 214, 0.11);
-  --hairline: rgba(233, 238, 231, 0.10);
-  --hairline-strong: rgba(233, 238, 231, 0.22);
-  --nav-bg: rgba(17, 23, 20, 0.88);
-}
-
-[data-surface="observatory"] ::selection {
-  background: var(--accent);
-  color: #0c110e;
+  --bg: #f2f3f5;
+  --bg-subtle: #e3e6eb;
+  --surface: #fafbfd;
+  --surface-dark: #17191f;
+  --ink: #17191f;
+  --ink-secondary: #2e323d;
+  --muted: #656b78;
+  --accent: #4055d8;
+  --accent-soft: rgba(64, 85, 216, 0.1);
+  --accent-ice: #a7baf2;
+  --accent-2: #e65b46;
+  --accent-2-soft: rgba(230, 91, 70, 0.11);
+  --accent-champagne: #d6b77a;
+  --hairline: rgba(23, 25, 31, 0.11);
+  --hairline-strong: rgba(23, 25, 31, 0.22);
+  --nav-bg: rgba(242, 243, 245, 0.86);
 }
 
 /* Particle-coalescence 3D digital flip-card materialization for PR foldouts */
 @keyframes constellationFlipIn {
   0% {
     opacity: 0;
-    filter: blur(8px) brightness(1.45);
+    filter: blur(8px) brightness(1.25);
     transform: perspective(1000px) rotateX(-18deg) translateX(-14px) translateY(8px) scale(0.92);
   }
   55% {
     opacity: 0.92;
-    filter: blur(1.5px) brightness(1.15);
+    filter: blur(1.5px) brightness(1.08);
   }
   100% {
     opacity: 1;
@@ -102,6 +83,11 @@
     margin: 0;
     min-height: 100vh;
     background-color: var(--bg);
+    background-image:
+      radial-gradient(ellipse 85% 55% at 50% 0%, rgba(255, 255, 255, 0.72) 0%, rgba(242, 243, 245, 0) 70%),
+      radial-gradient(ellipse 65% 45% at 88% 24%, rgba(167, 186, 242, 0.14) 0%, rgba(242, 243, 245, 0) 68%),
+      radial-gradient(ellipse 55% 40% at 12% 78%, rgba(214, 183, 122, 0.09) 0%, rgba(242, 243, 245, 0) 66%);
+    background-attachment: fixed;
     color: var(--ink);
     overflow-x: clip;
     line-height: 1.65;
@@ -149,7 +135,7 @@
   font-weight: 400;
 }
 
-/* Interactive magnetic/hover transition helpers */
+/* Interactive underline transition helper */
 .studio-link-underline {
   position: relative;
   display: inline-flex;
@@ -220,6 +206,7 @@
   body,
   [data-surface="document"] {
     background: #ffffff !important;
+    background-image: none !important;
     color: #000000 !important;
     font-size: 10.2pt !important;
     line-height: 1.48 !important;

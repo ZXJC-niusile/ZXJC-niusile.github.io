@@ -1,3 +1,5 @@
+import { SILVER_EDITORIAL } from './silverTheme';
+
 /**
  * Centralized Brand Icon, Global Header, and Generative Footer Visual Config
  *
@@ -83,19 +85,19 @@ export const HEADER_CONFIG = {
 } as const;
 
 export const FOOTER_PALETTE = {
-  paper: '#F1EEE5',
-  paperSoft: '#FAF8F2',
-  ink: '#19222C',
-  inkMuted: '#4A5563',
-  cobalt: '#2848D7',
-  vermilion: '#F45B34',
-  acidLime: '#D3E84D',
-  hairline: 'rgba(25, 34, 44, 0.14)',
-  hairlineStrong: 'rgba(25, 34, 44, 0.28)',
+  paper: SILVER_EDITORIAL.canvas,
+  paperSoft: SILVER_EDITORIAL.surfaceCrisp,
+  ink: SILVER_EDITORIAL.ink,
+  inkMuted: SILVER_EDITORIAL.muted,
+  cobalt: SILVER_EDITORIAL.ultramarine,
+  vermilion: SILVER_EDITORIAL.coral,
+  acidLime: SILVER_EDITORIAL.iceBlue,
+  champagne: SILVER_EDITORIAL.champagne,
+  hairline: SILVER_EDITORIAL.hairline,
+  hairlineStrong: SILVER_EDITORIAL.hairlineStrong,
 } as const;
 
 export const FOOTER_MOTION_CONFIG = {
-  /** Timeline milestones in seconds (0 -> 5.6s full performance) */
   timeline: {
     activationEnd: 0.65,
     tokenStart: 0.65,

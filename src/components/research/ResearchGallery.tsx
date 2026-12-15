@@ -301,7 +301,6 @@ export default function ResearchGallery({
     <div
       className="relative w-full min-h-[calc(100vh-4rem)]"
       style={{
-        backgroundColor: RESEARCH_GALLERY_PALETTE.paper,
         color: RESEARCH_GALLERY_PALETTE.ink,
       }}
     >

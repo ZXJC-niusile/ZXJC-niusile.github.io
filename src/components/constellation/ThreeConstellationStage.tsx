@@ -284,6 +284,7 @@ export default function ThreeConstellationStage({
     const dpr = Math.min(window.devicePixelRatio || 1, dprCap);
     renderer.setPixelRatio(dpr);
     renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setClearColor(0x000000, 0);
     const themeThree = CONSTELLATION_THEME.three;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = themeThree.toneMappingExposure;
@@ -334,8 +335,6 @@ export default function ThreeConstellationStage({
     const datawhaleRimLight = new THREE.PointLight(lCfg.datawhaleRimColor, lCfg.datawhaleRimIntensity, 9.5);
     datawhaleRimLight.position.set(-4.3, 2.2, -1.2);
     scene.add(datawhaleRimLight);
-
-    const textureLoader = new THREE.TextureLoader();
 
     let totalInitMs = 0;
     let totalSculptureTriangles = 0;

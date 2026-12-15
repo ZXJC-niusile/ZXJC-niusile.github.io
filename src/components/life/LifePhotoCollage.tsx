@@ -141,12 +141,12 @@ export default function LifePhotoCollage({ photos, locale }: LifePhotoCollagePro
       ref={containerRef}
       data-life-collage
       aria-label={isZh ? '生活影像拼贴空间' : 'Life Photographic Collage'}
-      className="relative w-full -mt-[62px] lg:-mt-[70px] bg-[#0B0E13] overflow-x-clip"
+      className="relative w-full -mt-[62px] lg:-mt-[70px] bg-transparent overflow-x-clip"
     >
       {/* ====================================================================
           LAYER 1: FULL-BLEED IRREGULAR 39-PHOTO ART COLLAGE WALL
           ==================================================================== */}
-      <div className="relative w-full px-1.5 sm:px-3 pt-6 pb-16 sm:pb-24 overflow-hidden">
+      <div className="relative w-full px-1.5 sm:px-3 pt-16 sm:pt-20 pb-16 sm:pb-24 overflow-hidden">
         <div
           className="grid gap-2 sm:gap-3.5 items-start"
           style={{ gridTemplateColumns: `repeat(${trackCount}, minmax(0, 1fr))` }}
@@ -187,7 +187,7 @@ export default function LifePhotoCollage({ photos, locale }: LifePhotoCollagePro
                       }}
                     >
                       <div
-                        className="relative overflow-hidden bg-[#121720] shadow-[0_18px_46px_rgba(0,0,0,0.58)] ring-1 ring-white/10"
+                        className="relative overflow-hidden bg-[#E3E6EB] shadow-[0_14px_38px_rgba(23,25,31,0.28)] ring-1 ring-[#17191F]/10"
                         style={{ aspectRatio: `${photo.width} / ${photo.height}` }}
                       >
                         <img
@@ -224,13 +224,13 @@ export default function LifePhotoCollage({ photos, locale }: LifePhotoCollagePro
           })}
         </div>
 
-        {/* Atmospheric Darkroom Vignette Veil (preserves vivid photo color while elevating top nav & center Loading...) */}
+        {/* Silver Editorial Atmospheric Edge Blend & Subtle Photo Contrast Veil (preserves original Messi photo colors + legible Silver top header & white Loading...) */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-30"
           style={{
             background:
-              'radial-gradient(ellipse 74% 58% at 50% 46%, rgba(8, 12, 18, 0.24) 0%, rgba(8, 12, 18, 0.52) 100%), linear-gradient(to bottom, rgba(8, 12, 18, 0.62) 0%, rgba(8, 12, 18, 0.08) 14%, rgba(8, 12, 18, 0.08) 86%, rgba(8, 12, 18, 0.68) 100%)',
+              'radial-gradient(ellipse 68% 48% at 50% 48%, rgba(23, 25, 31, 0.22) 0%, rgba(23, 25, 31, 0.08) 72%, rgba(242, 243, 245, 0.14) 100%), linear-gradient(to bottom, rgba(242, 243, 245, 0.92) 0%, rgba(242, 243, 245, 0.55) 4.5%, rgba(242, 243, 245, 0) 11%, rgba(242, 243, 245, 0) 89%, rgba(242, 243, 245, 0.92) 100%)',
           }}
         />
       </div>

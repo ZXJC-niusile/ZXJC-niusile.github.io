@@ -725,18 +725,18 @@ export default function GenerativeFooter({
       ref={footerRef}
       data-site-footer
       data-footer-settled={settled ? 'true' : 'false'}
-      className="relative w-full border-t-2 border-[#19222C] overflow-hidden"
+      className="relative w-full border-t border-[#17191F]/18 overflow-hidden"
       style={{
-        backgroundColor: FOOTER_PALETTE.paper,
+        backgroundColor: 'transparent',
         color: FOOTER_PALETTE.ink,
       }}
     >
-      {/* Top 3px Cobalt-Vermilion-AcidLime Editorial Accent Rule */}
+      {/* Top 2.5px Ultramarine-Coral-Champagne Editorial Accent Rule */}
       <div
         aria-hidden="true"
-        className="h-[3px] w-full"
+        className="h-[2.5px] w-full"
         style={{
-          background: `linear-gradient(90deg, ${FOOTER_PALETTE.cobalt} 0%, ${FOOTER_PALETTE.cobalt} 64%, ${FOOTER_PALETTE.vermilion} 64%, ${FOOTER_PALETTE.vermilion} 88%, ${FOOTER_PALETTE.acidLime} 88%, ${FOOTER_PALETTE.acidLime} 100%)`,
+          background: `linear-gradient(90deg, ${FOOTER_PALETTE.cobalt} 0%, ${FOOTER_PALETTE.cobalt} 62%, ${FOOTER_PALETTE.vermilion} 62%, ${FOOTER_PALETTE.vermilion} 84%, ${FOOTER_PALETTE.champagne} 84%, ${FOOTER_PALETTE.champagne} 100%)`,
         }}
       />
 

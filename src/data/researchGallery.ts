@@ -1,4 +1,5 @@
 import type { BilingualText } from './profile';
+import { SILVER_EDITORIAL } from './silverTheme';
 
 export type ResearchCategory = 'published' | 'under-review' | 'reading-notes';
 
@@ -12,12 +13,13 @@ export type GalleryLayoutVariant =
  * Fixed semantic classification accents + free per-cover editorial surface colors.
  */
 export const RESEARCH_GALLERY_PALETTE = {
-  paper: '#F1EEE5',
-  paperCard: '#FAF8F2',
-  ink: '#19222C',
-  cobalt: '#2848D7',
-  vermilion: '#F45B34',
-  acidLime: '#D3E84D',
+  paper: 'transparent',
+  paperCard: SILVER_EDITORIAL.surfaceCrisp,
+  ink: SILVER_EDITORIAL.ink,
+  cobalt: SILVER_EDITORIAL.ultramarine,
+  vermilion: SILVER_EDITORIAL.coral,
+  acidLime: SILVER_EDITORIAL.champagne,
+  icePoster: SILVER_EDITORIAL.iceBlueTint,
 } as const;
 
 export const CATEGORY_META: Record<
@@ -117,8 +119,8 @@ export const RESEARCH_GALLERY_VISUALS: Record<string, ResearchGalleryVisualConfi
     },
     surfaceHex: RESEARCH_GALLERY_PALETTE.paperCard,
     inkHex: RESEARCH_GALLERY_PALETTE.ink,
-    mutedInkHex: '#334150',
-    borderHex: '#19222C',
+    mutedInkHex: '#656B78',
+    borderHex: '#17191F',
     layoutVariant: 'hero-figure-top',
     desktopGridClass: 'lg:col-span-7',
     offsetYDesktopPx: 0,
@@ -144,10 +146,10 @@ export const RESEARCH_GALLERY_VISUALS: Record<string, ResearchGalleryVisualConfi
       zh: 'FIG. 01 · 奖励驱动决策优化框架',
       en: 'FIG. 01 · Reward-Driven Decision Optimization Framework',
     },
-    surfaceHex: RESEARCH_GALLERY_PALETTE.acidLime,
+    surfaceHex: RESEARCH_GALLERY_PALETTE.icePoster,
     inkHex: RESEARCH_GALLERY_PALETTE.ink,
-    mutedInkHex: '#1F2D21',
-    borderHex: '#19222C',
+    mutedInkHex: '#3B4559',
+    borderHex: '#17191F',
     layoutVariant: 'editorial-poster',
     desktopGridClass: 'lg:col-span-5',
     offsetYDesktopPx: 54,
@@ -174,9 +176,9 @@ export const RESEARCH_GALLERY_VISUALS: Record<string, ResearchGalleryVisualConfi
       en: 'FIG. 01 · The Framework of LLMPAFL',
     },
     surfaceHex: RESEARCH_GALLERY_PALETTE.cobalt,
-    inkHex: '#F5F3EC',
-    mutedInkHex: '#C7D3F8',
-    borderHex: '#19222C',
+    inkHex: '#F2F3F5',
+    mutedInkHex: '#CFD9FA',
+    borderHex: '#17191F',
     layoutVariant: 'editorial-monolith',
     desktopGridClass: 'lg:col-span-9 lg:col-start-3',
     offsetYDesktopPx: 14,
