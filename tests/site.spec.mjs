@@ -152,11 +152,11 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
     await page.goto('/home/', { waitUntil: 'networkidle' });
     await expect(page.locator('#studio-hero-title')).toBeVisible();
     await expect(page.locator('#site-panorama')).toBeVisible();
-    await expect(page.locator('#site-panorama a[href="/projects/start-mllm/"]')).toBeVisible();
-    await expect(page.locator('#site-panorama a[href="/research/"]')).toBeVisible();
-    await expect(page.locator('#site-panorama a[href="/projects/#open-source"]')).toBeVisible();
-    await expect(page.locator('#site-panorama a[href="/life/"]')).toBeVisible();
-    await expect(page.locator('#site-panorama a[href="/en/cv/"]')).toBeVisible();
+    await expect(page.locator('#site-panorama a[href="/projects/start-mllm/"]').first()).toBeVisible();
+    await expect(page.locator('#site-panorama a[href="/research/"]').first()).toBeVisible();
+    await expect(page.locator('#site-panorama a[href="/projects/#open-source"]').first()).toBeVisible();
+    await expect(page.locator('#site-panorama a[href="/life/"]').first()).toBeVisible();
+    await expect(page.locator('#site-panorama a[href="/en/cv/"]').first()).toBeVisible();
   });
 
   test('Projects authentic SVG images load and interactive pipeline schematic switches stages', async ({
