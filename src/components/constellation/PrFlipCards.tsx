@@ -109,7 +109,7 @@ export default function PrFlipCards({ project, locale, variant }: PrFlipCardsPro
 
   if (project.categoryGroups.length === 0) {
     return (
-      <div className="pointer-events-auto max-w-sm rounded-2xl border border-white/15 bg-[#141c33]/90 backdrop-blur-md p-5 text-white space-y-3 shadow-xl">
+      <div className="pointer-events-auto absolute right-6 sm:right-12 top-1/2 -translate-y-1/2 z-30 max-w-sm rounded-2xl border border-white/15 bg-[#141c33]/90 backdrop-blur-md p-5 text-white space-y-3 shadow-xl">
         <div className="font-mono text-xs text-sky-300">{project.repoFullName}</div>
         <p className="text-sm text-slate-300 leading-relaxed">
           {isZh

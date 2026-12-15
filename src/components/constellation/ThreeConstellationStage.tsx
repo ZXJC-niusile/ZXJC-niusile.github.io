@@ -884,9 +884,10 @@ export default function ThreeConstellationStage({
       }
       if (selProj !== activeSelectedProjectId) {
         activeSelectedProjectId = selProj;
-        if (selProj) {
-          projectBurstElapsed.set(selProj, 0.001);
-        }
+        // Same strategy as org level: ALL active project orbs burst simultaneously when entering OR leaving Level 3!
+        activeProjectEntries.forEach((entry) => {
+          projectBurstElapsed.set(entry.id, 0.001);
+        });
       }
       if (selOrg) focusAge += dt;
 
@@ -1126,16 +1127,20 @@ export default function ThreeConstellationStage({
         let tScale = 1.0;
 
         if (selProj) {
+          const destX = treeLayout ? -2.35 : 0;
+          const destY = treeLayout ? -0.15 : 0.15;
+          const destZ = 1.85;
           if (isSelected) {
-            tx = treeLayout ? -2.35 : 0;
-            ty = treeLayout ? -0.15 : 0.15;
-            tz = 1.85;
+            tx = destX;
+            ty = destY;
+            tz = destZ;
             tScale = 1.32;
           } else {
-            tx = targetPos.x * 1.12;
-            ty = targetPos.y * 1.12;
-            tz = -1.6;
-            tScale = 0.45;
+            // Unselected projects burst & rush inward to converge into the selected project, dissolving completely!
+            tx = destX;
+            ty = destY;
+            tz = destZ - 0.35;
+            tScale = 0.001;
           }
         } else if (isHovered) {
           tScale = 1.18;
@@ -1191,7 +1196,7 @@ export default function ThreeConstellationStage({
           cameraFovDeg: camera.fov,
           reducedMotion: rm,
           reveal: streamReveal,
-          dimFactor: selProj ? (isSelected ? 0.45 : 0.08) : 1.0,
+          dimFactor: selProj ? (isSelected ? 0.55 : 0.0) : 1.0,
         });
 
         projVec.copy(group.position);
@@ -1202,7 +1207,7 @@ export default function ThreeConstellationStage({
           kind: 'project',
           x: (projVec.x * 0.5 + 0.5) * w,
           y: (-projVec.y * 0.5 + 0.5) * h,
-          visible: projVec.z < 1 && assembleGate > 0.22,
+          visible: projVec.z < 1 && assembleGate > 0.22 && (!selProj || isSelected),
           dimmed: Boolean(selProj && !isSelected),
           focused: isSelected,
         });

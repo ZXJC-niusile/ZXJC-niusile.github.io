@@ -166,12 +166,20 @@ export default function OpenSourceConstellation({
     };
   }, []);
 
-  const handleSelectProject = useCallback((projectId: string) => {
-    setHasInteracted(true);
-    setSelectedProjectId(projectId);
-    setHoveredId(null);
-    setHoveredKind(null);
-  }, []);
+  const handleSelectProject = useCallback(
+    (projectId: string) => {
+      setHasInteracted(true);
+      setHoveredId(null);
+      setHoveredKind(null);
+      // Clicking the already-focused project again explodes it and returns to Level 2 (org projects)
+      if (selectedProjectId === projectId) {
+        setSelectedProjectId(null);
+        return;
+      }
+      setSelectedProjectId(projectId);
+    },
+    [selectedProjectId]
+  );
 
   const handleHoverChange = useCallback(
     (id: string | null, kind: 'org' | 'project' | null) => {
@@ -355,79 +363,73 @@ export default function OpenSourceConstellation({
             </div>
           )}
 
-          {/* Top-Left Lightweight Breadcrumb */}
-          <nav
-            aria-label={isZh ? '星图层级导航' : 'Constellation breadcrumb'}
-            className="absolute top-5 left-5 sm:left-7 z-30 flex items-center gap-1.5"
-          >
-            <div
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-mono text-xs backdrop-blur-md border transition-colors ${
-                isTheaterDark
-                  ? 'bg-[#10172b]/82 border-white/15 text-slate-200'
-                  : 'bg-[#F2F0EB]/70 border-[#1F2C3D]/12 text-[#1F2C3D] shadow-[0_2px_8px_rgba(25,36,52,0.05)]'
-              }`}
+          {/* Top-Left Borderless Minimal Breadcrumb (only shown once inside an org/project) */}
+          {(selectedOrg || selectedProject) && (
+            <nav
+              aria-label={isZh ? '星图层级导航' : 'Constellation breadcrumb'}
+              className="absolute top-5 left-5 sm:left-7 z-30 flex items-center gap-3 font-mono text-xs text-slate-200"
             >
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedOrgId(null);
-                  setSelectedProjectId(null);
-                }}
-                className={`cursor-pointer hover:underline ${
-                  !selectedOrg ? 'font-semibold text-current' : 'opacity-75 hover:opacity-100'
-                }`}
-              >
-                All
-              </button>
+              <div className="inline-flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedOrgId(null);
+                    setSelectedProjectId(null);
+                  }}
+                  className="cursor-pointer opacity-70 hover:opacity-100 hover:underline transition-opacity"
+                >
+                  All
+                </button>
 
-              {selectedOrg && (
-                <>
-                  <span className="opacity-45">/</span>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedProjectId(null)}
-                    className={`cursor-pointer hover:underline ${
-                      !selectedProject ? 'font-semibold text-sky-300' : 'opacity-80 hover:opacity-100'
-                    }`}
-                  >
-                    {selectedOrg.displayName}
-                  </button>
-                </>
-              )}
+                {selectedOrg && (
+                  <>
+                    <span className="opacity-40">/</span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedProjectId(null)}
+                      className={`cursor-pointer hover:underline ${
+                        !selectedProject ? 'font-semibold text-sky-300' : 'opacity-75 hover:opacity-100'
+                      }`}
+                    >
+                      {selectedOrg.displayName}
+                    </button>
+                  </>
+                )}
 
-              {selectedProject && (
-                <>
-                  <span className="opacity-45">/</span>
-                  <span className="font-semibold text-amber-300">{selectedProject.name}</span>
-                </>
-              )}
-            </div>
+                {selectedProject && (
+                  <>
+                    <span className="opacity-40">/</span>
+                    <span className="font-semibold" style={{ color: selectedProject.colorHex }}>
+                      {selectedProject.name}
+                    </span>
+                  </>
+                )}
+              </div>
 
-            {(selectedOrg || selectedProject) && (
               <button
                 type="button"
                 onClick={() => {
                   if (selectedProject) setSelectedProjectId(null);
                   else setSelectedOrgId(null);
                 }}
-                className="cursor-pointer rounded-full px-3 py-1.5 font-mono text-[0.7rem] bg-white/10 hover:bg-white/20 border border-white/15 text-white backdrop-blur-md transition-colors"
+                className="cursor-pointer text-[0.7rem] text-slate-300 hover:text-white underline decoration-white/30 underline-offset-4 transition-colors"
               >
                 {isZh ? '← 返回 (Esc)' : '← Back (Esc)'}
               </button>
-            )}
-          </nav>
+            </nav>
+          )}
 
-          {/* Top-Right Compact Controls: Guide (?) + Collapsible Observatory Drawer */}
-          <div className="absolute top-5 right-5 sm:right-7 z-30 flex items-center gap-2">
+          {/* Top-Right Borderless Controls: Guide (?) + Collapsible Observatory Drawer */}
+          <div className="absolute top-5 right-5 sm:right-7 z-30 flex items-center gap-4">
             <button
               type="button"
               onClick={() => setShowGuide((v) => !v)}
               aria-expanded={showGuide}
               aria-label={isZh ? '交互说明' : 'Interaction guide'}
-              className={`cursor-pointer w-8 h-8 rounded-full font-mono text-xs font-semibold backdrop-blur-md border transition-colors ${
+              className={`cursor-pointer font-mono text-xs font-semibold transition-colors ${
                 isTheaterDark
-                  ? 'bg-[#10172b]/82 border-white/18 text-slate-200 hover:border-white/40'
-                  : 'bg-[#F2F0EB]/72 border-[#1F2C3D]/12 text-[#1F2C3D] hover:bg-[#F7F6F2]/92 shadow-[0_2px_8px_rgba(25,36,52,0.05)]'
+                  ? 'text-slate-300 hover:text-white'
+                  : 'text-[#656B78] hover:text-[#17191F]'
               }`}
             >
               ?
@@ -436,10 +438,10 @@ export default function OpenSourceConstellation({
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
-              className={`cursor-pointer inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-mono text-xs backdrop-blur-md border transition-colors ${
+              className={`cursor-pointer inline-flex items-center gap-2 font-mono text-xs transition-colors ${
                 isTheaterDark
-                  ? 'bg-[#10172b]/82 border-white/20 text-white hover:border-sky-300'
-                  : 'bg-[#F2F0EB]/74 border-[#1F2C3D]/12 text-[#1F2C3D] hover:border-sky-600/45 shadow-[0_2px_8px_rgba(25,36,52,0.05)]'
+                  ? 'text-slate-200 hover:text-sky-300'
+                  : 'text-[#2E323D] hover:text-[#4055D8]'
               }`}
             >
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
@@ -573,40 +575,40 @@ export default function OpenSourceConstellation({
             />
           )}
 
-          {/* Bottom-Left Energy-Efficiency Stepped PR Tier Legend */}
-          <div
-            className={`absolute bottom-5 left-5 sm:left-7 z-20 rounded-2xl px-3.5 py-2.5 font-mono text-[0.66rem] backdrop-blur-md border transition-colors ${
-              isTheaterDark
-                ? 'bg-[#10172b]/84 border-white/12 text-slate-300'
-                : 'bg-[#FAFBFD]/82 border-[#17191F]/12 text-[#2E323D] shadow-[0_4px_14px_rgba(23,25,31,0.06)]'
-            }`}
-          >
-            <div className="flex items-center justify-between gap-4 mb-2 opacity-80">
-              <span className="font-semibold tracking-wider uppercase">
-                {isZh ? 'PR 数量梯度' : 'PR Tier Scale'}
-              </span>
-              <span className="inline-flex items-center gap-1 opacity-85">
-                <span className="text-[#f59e0b] text-[0.7rem] leading-none">★</span>
-                <span>{isZh ? '社区 Lead' : 'Lead'}</span>
-              </span>
+          {/* Bottom-Left Borderless Energy-Efficiency Stepped PR Tier Legend (hidden in Level 3 so it never collides with project card) */}
+          {!selectedProject && (
+            <div
+              className={`pointer-events-none absolute bottom-5 left-5 sm:left-7 z-20 font-mono text-[0.66rem] transition-colors ${
+                isTheaterDark ? 'text-slate-300' : 'text-[#2E323D]'
+              }`}
+            >
+              <div className="flex items-center gap-3 mb-2 opacity-80">
+                <span className="font-semibold tracking-wider uppercase">
+                  {isZh ? 'PR 数量梯度' : 'PR Tier Scale'}
+                </span>
+                <span className="inline-flex items-center gap-1 opacity-85">
+                  <span className="text-[#f59e0b] text-[0.7rem] leading-none">★</span>
+                  <span>{isZh ? '社区 Lead' : 'Lead'}</span>
+                </span>
+              </div>
+              <div className="space-y-1.5">
+                {[
+                  { label: '0 – 49', widthClass: 'w-7', color: '#38bdf8' },
+                  { label: '50 – 99', widthClass: 'w-11', color: '#10b981' },
+                  { label: '100 – 149', widthClass: 'w-16', color: '#a855f7' },
+                  { label: '150+', widthClass: 'w-[5.2rem]', color: '#f59e0b' },
+                ].map((tier) => (
+                  <div key={tier.label} className="flex items-center gap-2.5 leading-none">
+                    <span
+                      className={`${tier.widthClass} h-[7px] rounded-r-full rounded-l-[2px] shrink-0`}
+                      style={{ backgroundColor: tier.color }}
+                    />
+                    <span className="tabular-nums opacity-85">{tier.label}</span>
+                  </div>
+                ))}
+              </div>
             </div>
-            <div className="space-y-1.5">
-              {[
-                { label: '0 – 49', widthClass: 'w-7', color: '#38bdf8' },
-                { label: '50 – 99', widthClass: 'w-11', color: '#10b981' },
-                { label: '100 – 149', widthClass: 'w-16', color: '#a855f7' },
-                { label: '150+', widthClass: 'w-[5.2rem]', color: '#f59e0b' },
-              ].map((tier) => (
-                <div key={tier.label} className="flex items-center gap-2.5 leading-none">
-                  <span
-                    className={`${tier.widthClass} h-[7px] rounded-r-full rounded-l-[2px] shrink-0`}
-                    style={{ backgroundColor: tier.color }}
-                  />
-                  <span className="tabular-nums opacity-85">{tier.label}</span>
-                </div>
-              ))}
-            </div>
-          </div>
+          )}
 
           {/* First-Visit Hint Pill (auto-disappears after first click) */}
           {!hasInteracted && !selectedOrg && (
