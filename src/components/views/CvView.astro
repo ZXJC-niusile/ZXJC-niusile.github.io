@@ -201,7 +201,21 @@ const renderExperienceList = (items: ExperienceItem[]) => items;
                 <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-sm">
                   <span class="font-medium text-[var(--accent)]">{exp.role[locale]}</span>
                   {exp.advisor && (
-                    <span class="text-[var(--muted)]">· {exp.advisor[locale]}</span>
+                    <span class="text-[var(--muted)]">
+                      ·{' '}
+                      {exp.advisorUrl ? (
+                        <a
+                          href={exp.advisorUrl[locale]}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="underline decoration-[var(--accent)]/45 underline-offset-4 hover:text-[var(--accent)] transition-colors"
+                        >
+                          {exp.advisor[locale]} ↗
+                        </a>
+                      ) : (
+                        exp.advisor[locale]
+                      )}
+                    </span>
                   )}
                 </div>
 

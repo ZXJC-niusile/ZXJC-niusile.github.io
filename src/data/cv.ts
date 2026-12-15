@@ -25,6 +25,7 @@ export interface ExperienceItem {
   period: BilingualText;
   location?: BilingualText;
   advisor?: BilingualText;
+  advisorUrl?: BilingualText;
   /** Concise single-sentence academic CV summary */
   summary?: InlineSegment[];
   summaryLinks?: Array<{ label: BilingualText; url: string }>;
@@ -77,6 +78,10 @@ export const RESEARCH_EXPERIENCES: ExperienceItem[] = [
     },
     period: { zh: '2026.01 — 至今', en: '2026.01 — Present' },
     advisor: { zh: '指导教师：韩蒙', en: 'Advisor: Meng Han' },
+    advisorUrl: {
+      zh: 'https://scholar.google.com/citations?user=TnCrl1cAAAAJ',
+      en: 'https://scholar.google.com/citations?user=TnCrl1cAAAAJ',
+    },
     summary: [
       {
         text: {
@@ -111,6 +116,10 @@ export const RESEARCH_EXPERIENCES: ExperienceItem[] = [
     period: { zh: '2025.11 — 至今', en: '2025.11 — Present' },
     location: { zh: '北京', en: 'Beijing' },
     advisor: { zh: '指导教师：李帅', en: 'Advisor: Prof. Shuai Li' },
+    advisorUrl: {
+      zh: 'https://shi.buaa.edu.cn/lishuai/zh_CN/index.htm',
+      en: 'https://shi.buaa.edu.cn/lishuai/en/index.htm',
+    },
     summary: [
       {
         text: {
@@ -131,8 +140,7 @@ export const RESEARCH_EXPERIENCES: ExperienceItem[] = [
       en: 'GAMMA Lab · Graph Data Mining & Machine Learning Lab',
     },
     orgUrl: 'http://shichuan.org/',
-    logo: '/images/orgs/BUPT-GAMMA.png',
-    logoBlend: true,
+    logo: '/images/orgs/bupt-logo.svg',
     role: {
       zh: '图学习算法实习生',
       en: 'Graph Learning Algorithm Intern',

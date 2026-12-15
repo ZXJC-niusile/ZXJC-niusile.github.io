@@ -587,7 +587,23 @@ const LIFE_STRIP_TRANSFORMS = [
                     )}
                     <div class="text-xs text-[var(--accent)] font-medium pt-0.5">
                       {exp.role[locale]}
-                      {exp.advisor ? ` · ${exp.advisor[locale]}` : ''}
+                      {exp.advisor && (
+                        <>
+                          {' · '}
+                          {exp.advisorUrl ? (
+                            <a
+                              href={exp.advisorUrl[locale]}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              class="text-[var(--muted)] underline decoration-[var(--accent)]/40 underline-offset-4 hover:text-[var(--accent)] transition-colors"
+                            >
+                              {exp.advisor[locale]} ↗
+                            </a>
+                          ) : (
+                            <span class="text-[var(--muted)]">{exp.advisor[locale]}</span>
+                          )}
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
