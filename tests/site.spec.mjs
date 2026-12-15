@@ -439,6 +439,26 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
     expect(seedAfter).not.toBe(seedBefore);
   });
 
+  test('Life page renders 39-photo Messi & Argentina irregular collage with kinetic Loading... centerpiece', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/life/', { waitUntil: 'networkidle' });
+
+    await expect(page.locator('[data-life-collage]')).toBeVisible();
+    await expect(page.locator('[data-life-photo]')).toHaveCount(39);
+    await expect(page.getByRole('heading', { name: 'Loading...' })).toBeVisible();
+
+    // Verify first batch of eager photos loaded cleanly
+    const firstImg = page.locator('[data-life-photo="messi-01"] img');
+    await expect(firstImg).toBeVisible();
+    expect(await firstImg.evaluate((el) => el.naturalWidth)).toBeGreaterThan(0);
+
+    // Zero horizontal overflow
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    expect(overflow).toBe(false);
+  });
+
   test('Mobile navigation drawer opens and closes via keyboard Escape', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/home/', { waitUntil: 'networkidle' });
