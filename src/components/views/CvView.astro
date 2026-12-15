@@ -137,9 +137,9 @@ const renderExperienceList = (items: ExperienceItem[]) => items;
           </h2>
         </div>
 
-        <div class="space-y-7">
+        <div class="space-y-8">
           {renderExperienceList(RESEARCH_EXPERIENCES).map((exp) => (
-            <div class="flex items-start gap-4">
+            <div class="flex items-start sm:items-center gap-4 sm:gap-6">
               {exp.logo && (
                 exp.orgUrl ? (
                   <a
@@ -147,22 +147,22 @@ const renderExperienceList = (items: ExperienceItem[]) => items;
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={exp.institution[locale]}
-                    class="w-11 h-11 flex items-center justify-center shrink-0 mt-0.5 opacity-95 hover:opacity-100 transition-opacity"
+                    class={`w-14 h-14 sm:w-[5.5rem] sm:h-[5.5rem] flex items-center justify-center shrink-0 transition-transform duration-200 hover:scale-[1.03] ${exp.logoBlend ? 'mix-blend-multiply' : ''}`}
                   >
                     <img
                       src={exp.logo}
                       alt={exp.institution[locale]}
                       loading="lazy"
-                      class={`w-full h-full object-contain ${exp.logoBlend ? 'mix-blend-multiply' : ''}`}
+                      class="w-full h-full object-contain"
                     />
                   </a>
                 ) : (
-                  <div class="w-11 h-11 flex items-center justify-center shrink-0 mt-0.5">
+                  <div class={`w-14 h-14 sm:w-[5.5rem] sm:h-[5.5rem] flex items-center justify-center shrink-0 ${exp.logoBlend ? 'mix-blend-multiply' : ''}`}>
                     <img
                       src={exp.logo}
                       alt={exp.institution[locale]}
                       loading="lazy"
-                      class={`w-full h-full object-contain ${exp.logoBlend ? 'mix-blend-multiply' : ''}`}
+                      class="w-full h-full object-contain"
                     />
                   </div>
                 )
@@ -396,9 +396,9 @@ const renderExperienceList = (items: ExperienceItem[]) => items;
           </h2>
         </div>
 
-        <div class="space-y-7">
+        <div class="space-y-8">
           {renderExperienceList(INTERNSHIP_EXPERIENCES).map((intern) => (
-            <div class="flex items-start gap-4">
+            <div class="flex items-start gap-4 sm:gap-6">
               {intern.logo && (
                 intern.orgUrl ? (
                   <a
@@ -406,22 +406,22 @@ const renderExperienceList = (items: ExperienceItem[]) => items;
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={intern.institution[locale]}
-                    class="w-11 h-11 flex items-center justify-center shrink-0 mt-0.5 opacity-95 hover:opacity-100 transition-opacity"
+                    class={`w-14 h-14 sm:w-[5.5rem] sm:h-[5.5rem] flex items-center justify-center shrink-0 mt-0.5 transition-transform duration-200 hover:scale-[1.03] ${intern.logoBlend ? 'mix-blend-multiply' : ''}`}
                   >
                     <img
                       src={intern.logo}
                       alt={intern.institution[locale]}
                       loading="lazy"
-                      class={`w-full h-full object-contain ${intern.logoBlend ? 'mix-blend-multiply' : ''}`}
+                      class="w-full h-full object-contain"
                     />
                   </a>
                 ) : (
-                  <div class="w-11 h-11 flex items-center justify-center shrink-0 mt-0.5">
+                  <div class={`w-14 h-14 sm:w-[5.5rem] sm:h-[5.5rem] flex items-center justify-center shrink-0 mt-0.5 ${intern.logoBlend ? 'mix-blend-multiply' : ''}`}>
                     <img
                       src={intern.logo}
                       alt={intern.institution[locale]}
                       loading="lazy"
-                      class={`w-full h-full object-contain ${intern.logoBlend ? 'mix-blend-multiply' : ''}`}
+                      class="w-full h-full object-contain"
                     />
                   </div>
                 )
