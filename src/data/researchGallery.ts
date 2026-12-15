@@ -69,6 +69,8 @@ export interface ResearchGalleryVisualConfig {
   issueNo: string;
   /** Real paper main figure path (undefined = crisp pure typographic editorial cover fallback) */
   figureUrl?: string;
+  figureWidth?: number;
+  figureHeight?: number;
   figureAlt?: BilingualText;
   figureCaption?: BilingualText;
   /** Free cover surface & ink colors independent of semantic category color */
@@ -102,7 +104,9 @@ export const RESEARCH_GALLERY_VISUALS: Record<string, ResearchGalleryVisualConfi
   'ammr-bench-2026': {
     id: 'ammr-bench-2026',
     issueNo: 'NO. 01',
-    figureUrl: '/images/research/ammr-bench-fig2.png',
+    figureUrl: '/images/research/ammr-bench-fig2.webp',
+    figureWidth: 2252,
+    figureHeight: 870,
     figureAlt: {
       zh: 'AMMR-Bench 论文 Figure 2：基准构建与评测流水线总览',
       en: 'AMMR-Bench Figure 2: Benchmark construction (top) and evaluation pipeline (bottom)',
@@ -129,7 +133,9 @@ export const RESEARCH_GALLERY_VISUALS: Record<string, ResearchGalleryVisualConfi
   'wang-2026-reward-driven-biological-simulation': {
     id: 'wang-2026-reward-driven-biological-simulation',
     issueNo: 'NO. 02',
-    figureUrl: '/images/research/csc-2026-fig1.png',
+    figureUrl: '/images/research/csc-2026-fig1.webp',
+    figureWidth: 1404,
+    figureHeight: 665,
     figureAlt: {
       zh: 'CSC 2026 论文 Fig. 1：基于奖励驱动的多智能体生物仿真决策优化框架',
       en: 'CSC 2026 Fig. 1: Overview of the proposed reward-driven decision optimization framework',
@@ -156,7 +162,9 @@ export const RESEARCH_GALLERY_VISUALS: Record<string, ResearchGalleryVisualConfi
   'cui-2026-ieee-smc-llmpafl': {
     id: 'cui-2026-ieee-smc-llmpafl',
     issueNo: 'NO. 03',
-    figureUrl: '/images/research/ieee-smc-2026-fig1.png',
+    figureUrl: '/images/research/ieee-smc-2026-fig1.webp',
+    figureWidth: 1086,
+    figureHeight: 791,
     figureAlt: {
       zh: 'IEEE SMC 2026 论文 Fig. 1：LLMPAFL 语句级软件故障定位框架',
       en: 'IEEE SMC 2026 Fig. 1: The Framework of LLMPAFL',

@@ -68,8 +68,6 @@ export default function ResearchGallery({
   const isZh = locale === 'zh';
 
   const [activeFilter, setActiveFilter] = useState<FilterKey>('all');
-  const [motionPaused, setMotionPaused] = useState<boolean>(false);
-  const [reducedMotion, setReducedMotion] = useState<boolean>(false);
   const [isCompact, setIsCompact] = useState<boolean>(false);
   const [debugMode, setDebugMode] = useState<boolean>(false);
   const [tuning, setTuning] = useState<ResearchGalleryTuning>(DEFAULT_RESEARCH_GALLERY_TUNING);
@@ -116,28 +114,24 @@ export default function ResearchGallery({
 
   // DOM refs for 3 strictly decoupled transform layers per card (no React re-render per frame!)
   const slotRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const slotCentersRef = useRef<Map<string, number>>(new Map());
   const parallaxRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const kineticRefs = useRef<Map<string, HTMLAnchorElement>>(new Map());
   const animStatesRef = useRef<Map<string, CardAnimState>>(new Map());
 
   const controlsRef = useRef({
-    motionPaused,
-    reducedMotion,
     isCompact,
     tuning,
   });
-  controlsRef.current = { motionPaused, reducedMotion, isCompact, tuning };
+  controlsRef.current = { isCompact, tuning };
 
-  // Sync reduced-motion, viewport breakpoint, and ?debug=1
+  // Sync viewport breakpoint and ?debug=1
   useEffect(() => {
-    const mqMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const mqCompact = window.matchMedia('(max-width: 1023px)');
     const sync = () => {
-      setReducedMotion(mqMotion.matches);
       setIsCompact(mqCompact.matches);
     };
     sync();
-    mqMotion.addEventListener('change', sync);
     mqCompact.addEventListener('change', sync);
 
     const params = new URLSearchParams(window.location.search);
@@ -146,10 +140,29 @@ export default function ResearchGallery({
     }
 
     return () => {
-      mqMotion.removeEventListener('change', sync);
       mqCompact.removeEventListener('change', sync);
     };
   }, []);
+
+  // Measure static slot centers once on mount/resize/filter change so RAF never triggers forced reflow
+  useEffect(() => {
+    const measureSlots = () => {
+      const scrollY = window.scrollY;
+      slotRefs.current.forEach((el, id) => {
+        const rect = el.getBoundingClientRect();
+        slotCentersRef.current.set(id, rect.top + scrollY + rect.height * 0.5);
+      });
+    };
+
+    measureSlots();
+    const ro = new ResizeObserver(measureSlots);
+    slotRefs.current.forEach((el) => ro.observe(el));
+    window.addEventListener('resize', measureSlots, { passive: true });
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measureSlots);
+    };
+  }, [filteredItems, isCompact]);
 
   // Viewport IntersectionObserver so off-screen covers skip animation updates
   useEffect(() => {
@@ -169,10 +182,10 @@ export default function ResearchGallery({
     return () => io.disconnect();
   }, [filteredItems]);
 
-  // Unified time-based RAF engine:
+  // Unified time-based RAF engine (always alive, zero layout reflow, zero scale-induced blur):
   // - Layer 2 (.rg-parallax-layer): differentiated native-scroll parallax (0.88x / 1.15x / 0.95x)
-  // - Layer 3 (.rg-kinetic-layer): independent alternating breathing + vertical drift
-  // - Hover / keyboard focus freezes Layer 3 right in place (zero snap-back) and resumes smoothly on leave
+  // - Layer 3 (.rg-kinetic-layer): independent alternating breathing + pixel-crisp vertical drift
+  // - Hover / keyboard focus stabilizes Layer 3 in place (zero snap-back) and resumes smoothly on leave
   useEffect(() => {
     let rafId = 0;
     let lastTime = performance.now();
@@ -187,17 +200,13 @@ export default function ResearchGallery({
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) * 0.001));
       lastTime = now;
 
-      const {
-        motionPaused: globalPaused,
-        reducedMotion: rm,
-        isCompact: compact,
-        tuning: cfg,
-      } = controlsRef.current;
+      const { isCompact: compact, tuning: cfg } = controlsRef.current;
 
-      const viewportCenterY = window.innerHeight * 0.5;
-      const damp = 1 - Math.exp(-dt * 8.5);
-      const speedDamp = 1 - Math.exp(-dt * 7.5);
-      const mobileScale = compact ? 0.38 : 1.0;
+      const winH = window.innerHeight;
+      const viewportCenterDocY = window.scrollY + winH * 0.5;
+      const damp = 1 - Math.exp(-dt * 16);
+      const speedDamp = 1 - Math.exp(-dt * 12);
+      const mobileScale = compact ? 0.42 : 1.0;
 
       for (const { pub, visual } of filteredItems) {
         const id = pub.id;
@@ -213,41 +222,32 @@ export default function ResearchGallery({
           animStatesRef.current.set(id, st);
         }
 
-        const slotEl = slotRefs.current.get(id);
         const parallaxEl = parallaxRefs.current.get(id);
         const kineticEl = kineticRefs.current.get(id);
-        if (!slotEl || !parallaxEl || !kineticEl) continue;
+        if (!parallaxEl || !kineticEl) continue;
 
         if (!st.inViewport) continue;
 
-        // 1. Differentiated Scroll Parallax (Layer 2 — completely separate from Layer 3 drift!)
-        if (rm || globalPaused) {
-          st.parallaxY += (0 - st.parallaxY) * damp;
-        } else {
-          const rect = slotEl.getBoundingClientRect();
-          const cardCenterY = rect.top + rect.height * 0.5;
-          // Normalized offset from viewport center (-1 .. +1)
-          const normDist = Math.max(-1.2, Math.min(1.2, (cardCenterY - viewportCenterY) / Math.max(400, window.innerHeight)));
-          // Relative speed delta around 1.0x: e.g. 0.88 -> -0.12, 1.15 -> +0.15
-          const speedDelta = visual.scrollSpeed - 1.0;
-          const targetParallax = Math.max(
-            -32,
-            Math.min(32, normDist * speedDelta * 190 * cfg.parallaxScale * mobileScale)
-          );
-          st.parallaxY += (targetParallax - st.parallaxY) * damp;
-        }
-        parallaxEl.style.transform = `translate3d(0, ${st.parallaxY.toFixed(2)}px, 0)`;
+        // 1. Differentiated Scroll Parallax (Layer 2 — reads cached slot center, zero reflow!)
+        const slotCenterDocY = slotCentersRef.current.get(id) ?? viewportCenterDocY;
+        const normDist = Math.max(
+          -1.2,
+          Math.min(1.2, (slotCenterDocY - viewportCenterDocY) / Math.max(400, winH))
+        );
+        const speedDelta = visual.scrollSpeed - 1.0;
+        const targetParallax = Math.max(
+          -30,
+          Math.min(30, normDist * speedDelta * 190 * cfg.parallaxScale * mobileScale)
+        );
+        st.parallaxY += (targetParallax - st.parallaxY) * damp;
+        const snappedParallax = Math.round(st.parallaxY * 2) / 2;
+        parallaxEl.style.transform = `translate3d(0, ${snappedParallax}px, 0)`;
 
         // 2. Autonomous Alternating Breathing & Independent Vertical Drift (Layer 3)
-        const targetClockSpeed = rm || globalPaused || st.pausedByUser ? 0 : 1;
+        // Never applies fractional CSS scale() on the card so diagram images & text stay 100% razor-sharp!
+        const targetClockSpeed = st.pausedByUser ? 0 : 1;
         st.clockSpeed += (targetClockSpeed - st.clockSpeed) * speedDamp;
         st.clockSec += dt * st.clockSpeed * cfg.speedScale;
-
-        if (rm) {
-          kineticEl.style.transform = 'translate3d(0, 0, 0) scale(1)';
-          kineticEl.style.setProperty('--rg-breath', '0');
-          continue;
-        }
 
         const driftOmega = (Math.PI * 2) / visual.driftPeriodSec;
         const driftY =
@@ -255,13 +255,12 @@ export default function ResearchGallery({
           visual.driftAmpPx *
           cfg.driftAmplitudeScale *
           mobileScale;
+        const snappedDrift = Math.round(driftY * 2) / 2;
 
         const breathOmega = (Math.PI * 2) / visual.breathPeriodSec;
-        // Smooth 0..1 alternating breathing wave
         const breathWave = 0.5 + 0.5 * Math.sin(st.clockSec * breathOmega + visual.breathPhaseSec);
-        const breathScale = 1 + breathWave * 0.022 * cfg.breathIntensity * mobileScale;
 
-        kineticEl.style.transform = `translate3d(0, ${driftY.toFixed(2)}px, 0) scale(${breathScale.toFixed(4)})`;
+        kineticEl.style.transform = `translate3d(0, ${snappedDrift}px, 0)`;
         kineticEl.style.setProperty('--rg-breath', (breathWave * cfg.breathIntensity).toFixed(3));
       }
     };
@@ -323,7 +322,7 @@ export default function ResearchGallery({
               </span>
             </div>
 
-            {/* Magazine Index Filter Bar + Accessible Motion Pause/Play Control */}
+            {/* Magazine Index Filter Bar */}
             <div className="flex flex-wrap items-center justify-between md:justify-end gap-x-6 gap-y-3">
               <nav
                 aria-label={isZh ? '科研画廊分类筛选' : 'Research Gallery Filter'}
@@ -337,7 +336,7 @@ export default function ResearchGallery({
                       type="button"
                       onClick={() => setActiveFilter(tab.key)}
                       aria-pressed={active}
-                      className={`cursor-pointer group inline-flex items-center gap-2 pb-1 font-mono text-xs uppercase tracking-[0.08em] border-b-2 transition-colors ${
+                      className={`cursor-pointer group inline-flex items-center gap-2 pb-1 font-mono text-xs uppercase tracking-[0.08em] border-b-2 transition-colors duration-150 ${
                         active
                           ? 'border-[#19222C] text-[#19222C] font-semibold'
                           : 'border-transparent text-[#19222C]/60 hover:text-[#19222C]'
@@ -356,23 +355,6 @@ export default function ResearchGallery({
                   );
                 })}
               </nav>
-
-              {!reducedMotion && (
-                <button
-                  type="button"
-                  onClick={() => setMotionPaused((v) => !v)}
-                  aria-pressed={motionPaused}
-                  className="cursor-pointer font-mono text-[0.72rem] uppercase tracking-[0.1em] px-2.5 py-1 border border-[#19222C]/25 text-[#19222C]/75 hover:border-[#19222C] hover:text-[#19222C] transition-colors"
-                >
-                  {motionPaused
-                    ? isZh
-                      ? '▶ 恢复动效'
-                      : '▶ Resume Motion'
-                    : isZh
-                      ? '⏸ 暂停动效'
-                      : '⏸ Pause Motion'}
-                </button>
-              )}
             </div>
           </div>
         </div>
@@ -438,7 +420,7 @@ export default function ResearchGallery({
                     onMouseLeave={() => setCardPaused(pub.id, false)}
                     onFocus={() => setCardPaused(pub.id, true)}
                     onBlur={() => setCardPaused(pub.id, false)}
-                    className="rg-cover group relative block w-full overflow-hidden border transition-[box-shadow,filter] duration-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#19222C]"
+                    className="rg-cover group relative block w-full overflow-hidden border transition-shadow duration-150 hover:shadow-[0_14px_34px_rgba(25,34,44,0.14)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#19222C]"
                     style={{
                       backgroundColor: visual.surfaceHex,
                       color: visual.inkHex,
@@ -501,9 +483,13 @@ export default function ResearchGallery({
                               <div className="bg-white border border-[#19222C]/15 p-3 sm:p-4 overflow-hidden">
                                 <img
                                   src={visual.figureUrl}
+                                  width={visual.figureWidth}
+                                  height={visual.figureHeight}
                                   alt={visual.figureAlt ? visual.figureAlt[locale] : pub.title}
                                   loading="eager"
-                                  className="w-full h-auto block object-contain transition-transform duration-500 ease-out group-hover:scale-[1.015]"
+                                  decoding="async"
+                                  fetchPriority={isHero ? 'high' : 'auto'}
+                                  className="w-full h-auto block object-contain"
                                 />
                               </div>
                               {visual.figureCaption && (
@@ -566,9 +552,13 @@ export default function ResearchGallery({
                               <div className="bg-white border border-[#19222C]/20 p-2.5 sm:p-3 overflow-hidden">
                                 <img
                                   src={visual.figureUrl}
+                                  width={visual.figureWidth}
+                                  height={visual.figureHeight}
                                   alt={visual.figureAlt ? visual.figureAlt[locale] : pub.title}
                                   loading="eager"
-                                  className="w-full h-auto block object-contain transition-transform duration-500 ease-out group-hover:scale-[1.015]"
+                                  decoding="async"
+                                  fetchPriority={isHero ? 'high' : 'auto'}
+                                  className="w-full h-auto block object-contain"
                                 />
                               </div>
                               {visual.figureCaption && (
@@ -622,9 +612,13 @@ export default function ResearchGallery({
                               <div className="bg-white border border-[#19222C]/25 p-2.5 sm:p-3 overflow-hidden">
                                 <img
                                   src={visual.figureUrl}
+                                  width={visual.figureWidth}
+                                  height={visual.figureHeight}
                                   alt={visual.figureAlt ? visual.figureAlt[locale] : pub.title}
                                   loading="eager"
-                                  className="w-full h-auto block object-contain transition-transform duration-500 ease-out group-hover:scale-[1.015]"
+                                  decoding="async"
+                                  fetchPriority={isHero ? 'high' : 'auto'}
+                                  className="w-full h-auto block object-contain"
                                 />
                               </div>
                               {visual.figureCaption && (
