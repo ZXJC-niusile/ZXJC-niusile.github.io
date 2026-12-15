@@ -30,7 +30,7 @@ const publishedPapers = PUBLISHED_PUBLICATIONS.filter((p) => Boolean(p.doi));
 const underReviewPapers = PUBLISHED_PUBLICATIONS.filter((p) => !p.doi);
 
 const formatPeriod = (period: string) =>
-  isZh ? period : period.replace(/至今/g, 'Present').replace(/学年/g, '');
+  isZh ? period : period.replace(/至今/g, 'Present').replace(/学年/g, '').replace(/、/g, ', ');
 
 const renderExperienceList = (items: ExperienceItem[]) => items;
 ---
