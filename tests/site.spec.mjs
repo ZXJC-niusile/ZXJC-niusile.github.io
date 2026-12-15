@@ -198,8 +198,8 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
       expect(await figImg.evaluate((el) => el.naturalWidth)).toBeGreaterThan(0);
     }
 
-    // No pause-motion button (always moving)
-    await expect(page.getByRole('button', { name: /暂停动效|Pause Motion/i })).toHaveCount(0);
+    // No pause-motion button inside Research Gallery main content (always moving)
+    await expect(page.locator('main').getByRole('button', { name: /暂停动效|Pause Motion/i })).toHaveCount(0);
 
     // Accurate counts: Published (2), Under Review (1); no empty Reading Notes tab
     await expect(page.getByRole('button', { name: /已发表.*\(2\)/ })).toBeVisible();

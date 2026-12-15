@@ -27,7 +27,7 @@ export interface ImpactParticle {
   maxLife: number;
   rotation: number;
   vRot: number;
-  shape: 'square' | 'shard' | 'dot';
+  shape: 'square' | 'shard' | 'dot' | 'streak';
 }
 
 export interface ShockwaveRing {
@@ -37,12 +37,13 @@ export interface ShockwaveRing {
   maxRadius: number;
   alpha: number;
   color: string;
+  lineWidth: number;
 }
 
-export function createInitialBall(radius = FOOTER_MOTION_CONFIG.football.radiusPx): BallState {
+export function createInitialBall(radius = 25): BallState {
   return {
-    x: -100,
-    y: -100,
+    x: -120,
+    y: -120,
     vx: 0,
     vy: 0,
     angle: 0,
@@ -64,29 +65,29 @@ export function spawnImpactBurst(
   scale = 1
 ) {
   const palette = [
-    FOOTER_PALETTE.ink,
     FOOTER_PALETTE.vermilion,
-    FOOTER_PALETTE.cobalt,
     FOOTER_PALETTE.acidLime,
+    FOOTER_PALETTE.paperSoft,
+    FOOTER_PALETTE.ink,
   ];
-  const count = Math.round(FOOTER_MOTION_CONFIG.football.impactParticleCount * scale);
+  const count = Math.round(32 * scale);
 
   for (let i = 0; i < count; i++) {
-    const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
-    const speed = (120 + Math.random() * 340) * scale;
-    const shapes: Array<'square' | 'shard' | 'dot'> = ['square', 'shard', 'dot'];
+    const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.42;
+    const speed = (180 + Math.random() * 440) * scale;
+    const shapes: Array<'square' | 'shard' | 'dot' | 'streak'> = ['shard', 'streak', 'square', 'dot'];
     particles.push({
       x,
       y,
       vx: Math.cos(ang) * speed,
-      vy: Math.sin(ang) * speed - 70 * scale,
-      size: 2.5 + Math.random() * 4.5,
+      vy: Math.sin(ang) * speed - 95 * scale,
+      size: 3.5 + Math.random() * 6,
       color: palette[i % palette.length],
       alpha: 1,
       life: 0,
-      maxLife: 0.48 + Math.random() * 0.36,
-      rotation: Math.random() * Math.PI * 2,
-      vRot: (Math.random() - 0.5) * 14,
+      maxLife: 0.54 + Math.random() * 0.38,
+      rotation: ang,
+      vRot: (Math.random() - 0.5) * 16,
       shape: shapes[i % shapes.length],
     });
   }
@@ -95,23 +96,34 @@ export function spawnImpactBurst(
     {
       x,
       y,
-      radius: 6,
-      maxRadius: 64 * scale,
-      alpha: 0.92,
-      color: FOOTER_PALETTE.vermilion,
+      radius: 8,
+      maxRadius: 112 * scale,
+      alpha: 0.96,
+      color: FOOTER_PALETTE.acidLime,
+      lineWidth: 4,
     },
     {
       x,
       y,
-      radius: 4,
-      maxRadius: 42 * scale,
-      alpha: 0.72,
-      color: FOOTER_PALETTE.cobalt,
+      radius: 5,
+      maxRadius: 76 * scale,
+      alpha: 0.9,
+      color: FOOTER_PALETTE.vermilion,
+      lineWidth: 2.8,
+    },
+    {
+      x,
+      y,
+      radius: 3,
+      maxRadius: 46 * scale,
+      alpha: 0.85,
+      color: FOOTER_PALETTE.paperSoft,
+      lineWidth: 2,
     }
   );
 }
 
-/** Steps free-moving ball physics with gravity, drag, bounce restitution, spin, and sleep */
+/** Heavyweight sports-poster football physics with gravity, drag, bounce deformation, spin & sleep */
 export function stepFreeBall(
   ball: BallState,
   dt: number,
@@ -124,8 +136,7 @@ export function stepFreeBall(
   const cfg = FOOTER_MOTION_CONFIG.football;
   const r = ball.radius;
 
-  // Gravity & air drag
-  ball.vy += cfg.gravityPx * dt;
+  ball.vy += cfg.gravityPx * 1.12 * dt;
   const drag = Math.pow(cfg.airDrag, dt * 60);
   ball.vx *= drag;
   ball.vy *= drag;
@@ -133,81 +144,75 @@ export function stepFreeBall(
   ball.x += ball.vx * dt;
   ball.y += ball.vy * dt;
 
-  // Recover squash/stretch elastically toward (1, 1)
-  const spring = 1 - Math.exp(-dt * 18);
+  // Elastic spring recovery for squash & stretch
+  const spring = 1 - Math.exp(-dt * 16);
   ball.scaleX += (1 - ball.scaleX) * spring;
   ball.scaleY += (1 - ball.scaleY) * spring;
 
-  // Wall collisions
-  if (ball.x - r < 8) {
-    ball.x = 8 + r;
+  if (ball.x - r < 10) {
+    ball.x = 10 + r;
     ball.vx = Math.abs(ball.vx) * cfg.restitution;
-    ball.scaleX = 0.84;
-    ball.scaleY = 1.16;
-  } else if (ball.x + r > bounds.width - 8) {
-    ball.x = bounds.width - 8 - r;
+    ball.scaleX = 0.78;
+    ball.scaleY = 1.24;
+  } else if (ball.x + r > bounds.width - 10) {
+    ball.x = bounds.width - 10 - r;
     ball.vx = -Math.abs(ball.vx) * cfg.restitution;
-    ball.scaleX = 0.84;
-    ball.scaleY = 1.16;
+    ball.scaleX = 0.78;
+    ball.scaleY = 1.24;
   }
 
-  // Ceiling collision
-  if (ball.y - r < 8) {
-    ball.y = 8 + r;
+  if (ball.y - r < 10) {
+    ball.y = 10 + r;
     ball.vy = Math.abs(ball.vy) * cfg.restitution;
-    ball.scaleX = 1.14;
-    ball.scaleY = 0.86;
+    ball.scaleX = 1.2;
+    ball.scaleY = 0.82;
   }
 
-  // Floor collision & rolling friction
-  const floorY = bounds.height - 10;
+  const floorY = bounds.height - 56;
   const onGround = ball.y + r >= floorY;
   if (onGround) {
     ball.y = floorY - r;
-    if (Math.abs(ball.vy) > 65) {
+    if (Math.abs(ball.vy) > 75) {
       ball.vy = -Math.abs(ball.vy) * cfg.restitution;
-      ball.scaleX = 1.18;
-      ball.scaleY = 0.82;
+      ball.scaleX = 1.24;
+      ball.scaleY = 0.76;
     } else {
       ball.vy = 0;
     }
     ball.vx *= Math.pow(cfg.groundFriction, dt * 60);
-    ball.omega = ball.vx / Math.max(10, r);
+    ball.omega = ball.vx / Math.max(12, r);
   } else {
     ball.omega *= Math.pow(0.992, dt * 60);
   }
 
   ball.angle += ball.omega * dt;
 
-  // Optional re-hit check against the ZXJC period target
   if (periodTarget && onPeriodRehit) {
     const dx = ball.x - periodTarget.x;
     const dy = ball.y - periodTarget.y;
     const dist = Math.hypot(dx, dy);
     const speed = Math.hypot(ball.vx, ball.vy);
-    if (dist < r + 14 && speed > 180) {
+    if (dist < r + 20 && speed > 170) {
       const nx = dx / Math.max(1, dist);
       const ny = dy / Math.max(1, dist);
-      ball.vx = nx * speed * 0.65;
-      ball.vy = ny * speed * 0.65 - 60;
-      ball.scaleX = 0.8;
-      ball.scaleY = 1.22;
+      ball.vx = nx * speed * 0.68;
+      ball.vy = ny * speed * 0.68 - 70;
+      ball.scaleX = 0.74;
+      ball.scaleY = 1.28;
       onPeriodRehit();
     }
   }
 
-  // Record velocity-aligned motion trail
   const speed = Math.hypot(ball.vx, ball.vy);
-  if (speed > 130) {
-    ball.trail.push({ x: ball.x, y: ball.y, alpha: Math.min(0.45, speed / 1400) });
-    if (ball.trail.length > 10) ball.trail.shift();
+  if (speed > 120) {
+    ball.trail.push({ x: ball.x, y: ball.y, alpha: Math.min(0.55, speed / 1200) });
+    if (ball.trail.length > 12) ball.trail.shift();
   }
   for (let i = ball.trail.length - 1; i >= 0; i--) {
-    ball.trail[i].alpha -= dt * 2.2;
+    ball.trail[i].alpha -= dt * 2.1;
     if (ball.trail[i].alpha <= 0.01) ball.trail.splice(i, 1);
   }
 
-  // Sleep when resting on ground with negligible speed
   if (onGround && Math.abs(ball.vx) < cfg.sleepVelocityPx && Math.abs(ball.vy) < 4) {
     ball.vx = 0;
     ball.vy = 0;
@@ -219,47 +224,48 @@ export function stepFreeBall(
   }
 }
 
-/** Renders crisp 2D geometric editorial football (NO Emoji!) */
+/** Bold Retro Sports Poster Football (thick ink print contour, Vermilion/Lime/Ink pentagons, comet wake) */
 export function drawEditorialFootball(ctx: CanvasRenderingContext2D, ball: BallState) {
   if (!ball.visible) return;
 
-  // 1. Velocity-aligned ghost motion trail
+  // 1. Bold layered sports-poster comet wake
   for (let i = 0; i < ball.trail.length; i++) {
     const tr = ball.trail[i];
     const frac = (i + 1) / (ball.trail.length + 1);
     ctx.save();
     ctx.globalAlpha = tr.alpha * frac;
-    ctx.fillStyle = FOOTER_PALETTE.vermilion;
+    ctx.fillStyle = i % 2 === 0 ? FOOTER_PALETTE.vermilion : FOOTER_PALETTE.acidLime;
     ctx.beginPath();
-    ctx.arc(tr.x, tr.y, ball.radius * (0.45 + 0.42 * frac), 0, Math.PI * 2);
+    ctx.arc(tr.x, tr.y, ball.radius * (0.4 + 0.52 * frac), 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
 
-  // 2. Subtle contact shadow on stage floor
   ctx.save();
   ctx.translate(ball.x, ball.y);
   ctx.scale(ball.scaleX, ball.scaleY);
 
   const r = ball.radius;
 
-  // Base crisp editorial paper ball body
+  // Crisp offset print drop-shadow (vintage sports screenprint look)
+  ctx.beginPath();
+  ctx.arc(4, 4, r, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(25, 34, 44, 0.36)';
+  ctx.fill();
+
+  // Base cream-white ball body
   ctx.beginPath();
   ctx.arc(0, 0, r, 0, Math.PI * 2);
   ctx.fillStyle = FOOTER_PALETTE.paperSoft;
   ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = FOOTER_PALETTE.ink;
-  ctx.stroke();
 
-  // Clip interior geometric pentagon & seam pattern so it rotates authentically
+  // Clipped rotating geometric pentagons & bold stitching
   ctx.save();
   ctx.beginPath();
-  ctx.arc(0, 0, r - 1, 0, Math.PI * 2);
+  ctx.arc(0, 0, r - 1.5, 0, Math.PI * 2);
   ctx.clip();
   ctx.rotate(ball.angle);
 
-  // Center pentagon (Ink)
   const drawPoly = (cx: number, cy: number, pr: number, sides: number, rot: number, fill: string) => {
     ctx.beginPath();
     for (let i = 0; i < sides; i++) {
@@ -274,27 +280,38 @@ export function drawEditorialFootball(ctx: CanvasRenderingContext2D, ball: BallS
     ctx.fill();
   };
 
-  // Editorial seam spokes
   ctx.strokeStyle = FOOTER_PALETTE.ink;
-  ctx.lineWidth = 1.35;
+  ctx.lineWidth = 2;
   for (let i = 0; i < 5; i++) {
     const a = -Math.PI / 2 + (i * Math.PI * 2) / 5;
     ctx.beginPath();
     ctx.moveTo(Math.cos(a) * (r * 0.4), Math.sin(a) * (r * 0.4));
     ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
     ctx.stroke();
-    // Perimeter accent panels (alternating ink & vermilion/cobalt sports editorial touch)
-    const panelColor = i === 0 ? FOOTER_PALETTE.vermilion : i === 2 ? FOOTER_PALETTE.cobalt : FOOTER_PALETTE.ink;
-    drawPoly(Math.cos(a) * (r * 0.96), Math.sin(a) * (r * 0.96), r * 0.36, 5, a, panelColor);
-  }
-  drawPoly(0, 0, r * 0.42, 5, -Math.PI / 2, FOOTER_PALETTE.ink);
 
-  // Subtle rim highlight
+    const panelColor =
+      i === 0
+        ? FOOTER_PALETTE.vermilion
+        : i === 2
+          ? FOOTER_PALETTE.acidLime
+          : FOOTER_PALETTE.ink;
+    drawPoly(Math.cos(a) * (r * 0.96), Math.sin(a) * (r * 0.96), r * 0.39, 5, a, panelColor);
+  }
+  drawPoly(0, 0, r * 0.44, 5, -Math.PI / 2, FOOTER_PALETTE.ink);
+
+  // Inner specular crescent for 3D editorial volume
   ctx.beginPath();
   ctx.arc(-r * 0.28, -r * 0.28, r * 0.34, 0, Math.PI * 2);
   ctx.fillStyle = 'rgba(255,255,255,0.28)';
   ctx.fill();
-
   ctx.restore();
+
+  // Thick screenprint ink outer ring
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.lineWidth = 2.8;
+  ctx.strokeStyle = FOOTER_PALETTE.ink;
+  ctx.stroke();
+
   ctx.restore();
 }
