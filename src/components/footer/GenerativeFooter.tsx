@@ -296,8 +296,8 @@ export default function GenerativeFooter({
             focusDist = dist;
           } else {
             state = 'uncommitted';
-            // Shimmer through rival candidates at ~12Hz before focus arrives
-            const q = Math.floor(nextT * 12);
+            // Calm shimmer through rival candidates at ~5Hz before focus arrives
+            const q = Math.floor(nextT * 5);
             const idx = Math.abs(q + tk.id.charCodeAt(0) + tk.id.charCodeAt(tk.id.length - 1)) % tk.pool.length;
             displayText = tk.pool[idx];
           }
@@ -341,14 +341,14 @@ export default function GenerativeFooter({
         sparkWrap.style.opacity = focusToken && focusDist ? '1' : '0';
       }
       if (focusToken && focusDist) {
-        const stiffness = 260;
-        const damping = 17;
+        const stiffness = 135;
+        const damping = 16;
         for (let i = 0; i < 4; i++) {
           const bar = focusDist[i];
-          const targetH = bar ? Math.max(6, bar.prob * 78) : 6;
+          const targetH = bar ? Math.max(5, bar.prob * 64) : 5;
           const force = (targetH - barHeightsRef.current[i]) * stiffness;
           barVelsRef.current[i] = (barVelsRef.current[i] + force * dt) * Math.exp(-damping * dt);
-          barHeightsRef.current[i] = Math.max(4, Math.min(82, barHeightsRef.current[i] + barVelsRef.current[i] * dt));
+          barHeightsRef.current[i] = Math.max(4, Math.min(68, barHeightsRef.current[i] + barVelsRef.current[i] * dt));
 
           const fillEl = barFillRefs.current[i];
           const lblEl = barLabelRefs.current[i];
@@ -394,7 +394,7 @@ export default function GenerativeFooter({
             if (!arcCoordsRef.current.init) {
               arcCoordsRef.current = { x1: tx1, y1: ty1, init: true };
             } else {
-              const glide = 1 - Math.exp(-dt * 18);
+              const glide = 1 - Math.exp(-dt * 11);
               arcCoordsRef.current.x1 += (tx1 - arcCoordsRef.current.x1) * glide;
               arcCoordsRef.current.y1 += (ty1 - arcCoordsRef.current.y1) * glide;
             }
@@ -859,32 +859,32 @@ export default function GenerativeFooter({
           <div className="flex flex-col items-start md:items-end gap-2 pointer-events-auto shrink-0">
             <div
               ref={sparkWrapRef}
-              className="h-[104px] flex items-end gap-3 transition-opacity duration-200"
+              className="h-[96px] flex items-end gap-1.5 transition-opacity duration-200"
               style={{ opacity: 0 }}
               aria-hidden="true"
             >
               {[0, 1, 2, 3].map((idx) => (
-                <div key={idx} className="flex flex-col items-center gap-1 w-10">
-                  <span
-                    ref={(el) => {
-                      barProbRefs.current[idx] = el;
-                    }}
-                    className="font-mono text-[0.56rem] tabular-nums text-[#656B78] leading-none"
-                  />
-                  <div className="h-[82px] w-full flex items-end justify-center">
+                <div key={idx} className="flex flex-col items-center gap-1 w-8">
+                  <div className="h-[80px] w-full flex flex-col items-center justify-end gap-1">
+                    <span
+                      ref={(el) => {
+                        barProbRefs.current[idx] = el;
+                      }}
+                      className="font-mono text-[0.55rem] tabular-nums text-[#656B78] leading-none"
+                    />
                     <div
                       ref={(el) => {
                         barFillRefs.current[idx] = el;
                       }}
-                      className="w-[12px] rounded-t-[2px]"
-                      style={{ height: '6px', backgroundColor: 'rgba(23,25,31,0.18)' }}
+                      className="w-[10px] rounded-t-[2px]"
+                      style={{ height: '5px', backgroundColor: 'rgba(23,25,31,0.18)' }}
                     />
                   </div>
                   <span
                     ref={(el) => {
                       barLabelRefs.current[idx] = el;
                     }}
-                    className="font-mono text-[0.6rem] truncate max-w-full text-[#656B78] leading-tight"
+                    className="font-mono text-[0.58rem] truncate max-w-full text-[#656B78] leading-tight"
                   />
                 </div>
               ))}

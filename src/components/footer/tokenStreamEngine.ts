@@ -92,7 +92,7 @@ function makeToken(
 ): StreamToken {
   const pool = [text, ...decoys.slice(0, 3)];
   const phases = pool.map(() => rng() * Math.PI * 2);
-  const freqs = pool.map((_, i) => (i === 0 ? 13.5 : 15 + rng() * 9));
+  const freqs = pool.map((_, i) => (i === 0 ? 6.2 : 7.0 + rng() * 4.5));
   return {
     id,
     zone,
@@ -117,29 +117,29 @@ export function buildFooterStreamPlan(
   const rng = createRng(seed);
   const tokens: StreamToken[] = [];
 
-  // STAGE 1: Brand Lockup (0.12s -> 2.02s) — leaves ZXJC.'s period "." empty for the football!
+  // STAGE 1: Brand Lockup (0.18s -> 2.95s) — leaves ZXJC.'s period "." empty for the football!
   ['Z', 'X', 'J', 'C'].forEach((ch, idx) => {
     const decoys = UPPER_POOL.filter((c) => c !== ch)
       .sort(() => rng() - 0.5)
       .slice(0, 3);
-    const startSec = 0.12 + idx * 0.22;
-    tokens.push(makeToken(`en-${idx}`, 'brand-en', ch, startSec, startSec + 0.4, decoys, rng));
+    const startSec = 0.18 + idx * 0.34;
+    tokens.push(makeToken(`en-${idx}`, 'brand-en', ch, startSec, startSec + 0.58, decoys, rng));
   });
 
   ['松', '鹤', '猫', '院'].forEach((ch, idx) => {
     const decoys = [...(CJK_POOLS[ch] ?? ['云', '山', '风'])].sort(() => rng() - 0.5).slice(0, 3);
-    const startSec = 0.72 + idx * 0.24;
-    tokens.push(makeToken(`zh-${idx}`, 'brand-zh', ch, startSec, startSec + 0.42, decoys, rng));
+    const startSec = 1.08 + idx * 0.36;
+    tokens.push(makeToken(`zh-${idx}`, 'brand-zh', ch, startSec, startSec + 0.6, decoys, rng));
   });
 
   const tibParts = tibetanGreeting.includes('བདེ') ? ['བཀྲ་ཤིས་', 'བདེ་ལེགས'] : [tibetanGreeting];
   tibParts.forEach((seg, idx) => {
     const decoys = ['བཀྲ་ལེགས་', 'བདེ་ཤིས་', 'འགྲུལ་བཞུད་'];
-    const startSec = 1.48 + idx * 0.22;
-    tokens.push(makeToken(`tib-${idx}`, 'tibetan', seg, startSec, startSec + 0.34, decoys, rng));
+    const startSec = 2.22 + idx * 0.34;
+    tokens.push(makeToken(`tib-${idx}`, 'tibetan', seg, startSec, startSec + 0.52, decoys, rng));
   });
 
-  // STAGE 2: Utility Links & Emails stream BEFORE the football impact & final motto! (1.88s -> 3.22s)
+  // STAGE 2: Utility Links & Emails stream BEFORE the football impact & final motto! (2.78s -> 4.75s)
   const topLabel = locale === 'zh' ? '返回顶部 ↑' : 'Top ↑';
   const copyLabel = `© ${year} 松鹤猫院 · ZXJC`;
   const utilities: Array<{ id: string; text: string }> = [
@@ -152,20 +152,20 @@ export function buildFooterStreamPlan(
   ];
   utilities.forEach((u, idx) => {
     const decoys = UTILITY_ALT[u.text] ?? ['link.io', 'open()', 'ref.sh'];
-    const startSec = 1.88 + idx * 0.19;
-    tokens.push(makeToken(u.id, 'utility', u.text, startSec, startSec + 0.34, decoys, rng));
+    const startSec = 2.78 + idx * 0.28;
+    tokens.push(makeToken(u.id, 'utility', u.text, startSec, startSec + 0.52, decoys, rng));
   });
 
-  // STAGE 3: Football launches at 2.95s and stamps ZXJC.'s period "." at 3.55s!
-  const footballLaunchSec = 2.95;
-  const footballImpactSec = 3.55;
+  // STAGE 3: Football launches at 4.35s and stamps ZXJC.'s period "." at 5.05s!
+  const footballLaunchSec = 4.35;
+  const footballImpactSec = 5.05;
 
-  // STAGE 4 (FINAL CLIMAX): Post-Impact -> "I've got a long way to go." streams LAST! (3.62s -> 5.38s)
+  // STAGE 4 (FINAL CLIMAX): Post-Impact -> "I've got a long way to go." streams LAST! (5.15s -> 7.75s)
   const mottoWords = ["I've", 'got', 'a', 'long', 'way', 'to', 'go.'];
   mottoWords.forEach((word, idx) => {
     const decoys = [...(MOTTO_ALT[word] ?? ['open', 'road', 'path'])].sort(() => rng() - 0.5).slice(0, 3);
-    const startSec = 3.62 + idx * 0.22;
-    tokens.push(makeToken(`motto-${idx}`, 'motto', word, startSec, startSec + 0.4, decoys, rng));
+    const startSec = 5.15 + idx * 0.34;
+    tokens.push(makeToken(`motto-${idx}`, 'motto', word, startSec, startSec + 0.58, decoys, rng));
   });
 
   return {
@@ -173,7 +173,7 @@ export function buildFooterStreamPlan(
     tokens,
     footballLaunchSec,
     footballImpactSec,
-    settledSec: 5.4,
+    settledSec: 7.8,
   };
 }
 
@@ -193,8 +193,8 @@ export function sampleLiveDistribution(
     ? 1
     : Math.max(0, Math.min(1, (tSec - token.startSec) / duration));
 
-  // Stepped quantum time gives crisp discrete sampling jumps while staying lively (~16 Hz)
-  const qTime = Math.floor(tSec * 16) / 16;
+  // Stepped quantum time gives calm, readable discrete sampling jumps (~6.5 Hz, like wenjia.me)
+  const qTime = Math.floor(tSec * 6.5) / 6.5;
 
   // Convergence ramp: 0 during early chaos, rapidly rises after progress > 0.62
   const converge = isHoverPreview
