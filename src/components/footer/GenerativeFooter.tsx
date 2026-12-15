@@ -525,9 +525,9 @@ export default function GenerativeFooter({
 
           ball.x = target.x + 14;
           ball.y = target.y + 4;
-          ball.vx = 280;
-          ball.vy = -190;
-          ball.omega = 16;
+          ball.vx = 430;
+          ball.vy = -340;
+          ball.omega = 19;
           ball.scaleX = 0.72;
           ball.scaleY = 1.3;
           ball.mode = 'free';
@@ -535,7 +535,8 @@ export default function GenerativeFooter({
       }
 
       if (ball.mode === 'free') {
-        stepFreeBall(ball, dt, bounds, periodPosRef.current, () => {
+        const ceilingY = Math.max(44, (periodPosRef.current?.y ?? 104) - 66);
+        stepFreeBall(ball, dt, { ...bounds, ceilingY }, periodPosRef.current, () => {
           const p = periodPosRef.current;
           if (p) {
             spawnImpactBurst(p.x, p.y, particlesRef.current, ringsRef.current, 0.75);
@@ -1012,12 +1013,12 @@ export default function GenerativeFooter({
               cycleRef.current.hovering = false;
             }}
             aria-label={isZh ? '点击加速骑行' : 'Click to sprint cyclist'}
-            className="block w-full overflow-hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-[#4055D8]"
+            className="block w-full overflow-visible cursor-pointer focus-visible:outline-2 focus-visible:outline-[#4055D8]"
           >
             <svg
               viewBox={`0 0 ${ROAD_W} ${ROAD_H}`}
               preserveAspectRatio="xMaxYMid slice"
-              className="w-full h-[40px] sm:h-[46px] block select-none"
+              className="w-full h-[40px] sm:h-[46px] block select-none overflow-visible"
               role="img"
               aria-hidden="true"
             >

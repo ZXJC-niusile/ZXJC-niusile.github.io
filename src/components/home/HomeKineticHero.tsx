@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { localizePath, type Locale } from '../../i18n/ui';
+import type { Locale } from '../../i18n/ui';
 
 export interface HomeKineticHeroProps {
   locale: Locale;
@@ -7,17 +7,12 @@ export interface HomeKineticHeroProps {
   location: string;
   intro: string;
   tibetanGreeting: string;
-  mergedPrs: number;
-  projectCount: number;
-  publicationCount: number;
 }
 
 interface AxisItem {
   id: string;
-  index: string;
   label: string;
   accent: string;
-  accentSoft: string;
   zhNote: string;
   enNote: string;
 }
@@ -25,30 +20,24 @@ interface AxisItem {
 const RESEARCH_AXES: AxisItem[] = [
   {
     id: 'multimodal',
-    index: '01',
     label: 'Multimodal AI',
     accent: '#4055D8',
-    accentSoft: 'rgba(64, 85, 216, 0.10)',
-    zhNote: '多模态长期记忆修正（AMMR-Bench）与从零构建视觉语言模型（Start-MLLM）',
-    enNote: 'Evidence-grounded multimodal memory revision (AMMR-Bench) & VLM systems (Start-MLLM)',
+    zhNote: '多模态长期记忆修正（AMMR-Bench）与视觉语言模型系统（Start-MLLM）',
+    enNote: 'Multimodal long-term memory revision (AMMR-Bench) & VLM systems (Start-MLLM)',
   },
   {
     id: 'agentic',
-    index: '02',
     label: 'Agentic Systems',
     accent: '#E65B46',
-    accentSoft: 'rgba(230, 91, 70, 0.11)',
-    zhNote: '多智能体辩论与偏好优化（CSC 2026）、确定性工程工具链（OfferGet）',
-    enNote: 'Multi-agent debate & offline DPO (CSC 2026), deterministic agent toolchains (OfferGet)',
+    zhNote: '多智能体辩论与离线偏好优化（CSC 2026）、确定性工程工具链（OfferGet）',
+    enNote: 'Multi-agent debate & offline DPO (CSC 2026), deterministic agent tools (OfferGet)',
   },
   {
     id: 'efficient',
-    index: '03',
     label: 'Efficient AI',
-    accent: '#B5904B',
-    accentSoft: 'rgba(214, 183, 122, 0.18)',
-    zhNote: '离散流匹配图生成（GammaGL DeFoG）与本地推理流水线（DobStudio）',
-    enNote: 'Discrete flow matching for graph generation (GammaGL DeFoG) & local inference (DobStudio)',
+    accent: '#9E7835',
+    zhNote: '离散流匹配图生成（GammaGL DeFoG）与本地音视频推理流水线（DobStudio）',
+    enNote: 'Discrete flow matching for graphs (GammaGL DeFoG) & local inference (DobStudio)',
   },
 ];
 
@@ -60,9 +49,6 @@ export default function HomeKineticHero({
   location,
   intro,
   tibetanGreeting,
-  mergedPrs,
-  projectCount,
-  publicationCount,
 }: HomeKineticHeroProps) {
   const isZh = locale === 'zh';
   const [activeAxisIdx, setActiveAxisIdx] = useState<number>(0);
@@ -71,7 +57,6 @@ export default function HomeKineticHero({
   const sectionRef = useRef<HTMLElement | null>(null);
   const ghostLayerRef = useRef<HTMLDivElement | null>(null);
   const brandLayerRef = useRef<HTMLDivElement | null>(null);
-  const coordsLayerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const mqReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -94,13 +79,10 @@ export default function HomeKineticHero({
       const snap = (v: number) => Math.round(v * dpr) / dpr;
 
       if (ghostLayerRef.current) {
-        ghostLayerRef.current.style.transform = `translate(${snap(currentX * 16)}px, ${snap(currentY * 11)}px)`;
+        ghostLayerRef.current.style.transform = `translate(${snap(currentX * 16)}px, ${snap(currentY * 10)}px)`;
       }
       if (brandLayerRef.current) {
-        brandLayerRef.current.style.transform = `translate(${snap(-currentX * 10)}px, ${snap(-currentY * 7)}px)`;
-      }
-      if (coordsLayerRef.current) {
-        coordsLayerRef.current.style.transform = `translate(${snap(currentX * 6)}px, ${snap(currentY * 5)}px)`;
+        brandLayerRef.current.style.transform = `translate(${snap(-currentX * 9)}px, ${snap(-currentY * 6)}px)`;
       }
 
       if (Math.abs(dx) > 0.002 || Math.abs(dy) > 0.002) {
@@ -123,10 +105,8 @@ export default function HomeKineticHero({
       if (!el) return;
       const rect = el.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
-      const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
-      const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
-      targetX = Math.max(-1, Math.min(1, nx));
-      targetY = Math.max(-1, Math.min(1, ny));
+      targetX = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width - 0.5) * 2));
+      targetY = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height - 0.5) * 2));
       kick();
     };
 
@@ -153,59 +133,28 @@ export default function HomeKineticHero({
     <section
       ref={sectionRef}
       aria-labelledby="studio-hero-title"
-      className="relative z-10 min-h-[78vh] md:min-h-[84vh] flex flex-col justify-between pt-14 pb-10 md:pt-20 md:pb-14 overflow-x-clip"
+      className="relative z-10 pt-8 pb-10 sm:pt-12 sm:pb-14 md:pt-14 md:pb-16 overflow-x-clip"
     >
-      {/* Subtle architectural editorial grid hairlines (transparent, no box) */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div
-          className="hidden lg:block absolute top-0 bottom-0 left-[62%] w-px"
-          style={{ background: 'linear-gradient(180deg, rgba(23,25,31,0) 0%, rgba(23,25,31,0.09) 22%, rgba(23,25,31,0.09) 82%, rgba(23,25,31,0) 100%)' }}
-        />
-        <div
-          className="absolute left-0 right-0 top-[26%] h-px"
-          style={{ background: 'linear-gradient(90deg, rgba(23,25,31,0) 0%, rgba(23,25,31,0.07) 18%, rgba(23,25,31,0.07) 82%, rgba(23,25,31,0) 100%)' }}
-        />
-      </div>
-
-      <div className="studio-shell relative flex-1 flex flex-col justify-between gap-10 md:gap-12">
-        {/* Top Masthead Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-[var(--hairline)] pb-4 font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="text-[var(--ink)] font-semibold">
-              {isZh ? '扎西尖措 · JIANCUO ZHAXI' : 'JIANCUO ZHAXI · 扎西尖措'}
-            </span>
-            <span aria-hidden="true" className="text-[var(--hairline-strong)]">/</span>
-            <span>{institution}</span>
-          </div>
-          <div className="flex items-center gap-4">
-            <span className="hidden sm:inline text-[var(--muted)]/85 normal-case tracking-normal text-xs">
-              {tibetanGreeting}
-            </span>
-            <span>{location}</span>
-          </div>
-        </div>
-
-        {/* Center Monumental Kinetic Typography Stage */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 items-end py-2 md:py-4">
-          {/* Primary Kinetic Letterform Sculpture (Left / Dominant 8 cols) */}
-          <div className="lg:col-span-8 relative">
-            {/* Ghost wireframe echo layer driven by pointer parallax */}
+      <div className="studio-shell">
+        {/* ROW 1: Full-Width Monumental Swiss Type Lockup (ZXJC. + 松鹤猫院) */}
+        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 md:gap-8">
+          <div className="relative">
+            {/* Pointer-reactive wireframe echo layer */}
             <div
               ref={ghostLayerRef}
               aria-hidden="true"
-              className="pointer-events-none select-none absolute -top-3 left-2 sm:left-4 md:-top-5 md:left-6 font-sans font-extrabold uppercase leading-[0.82] tracking-[-0.065em] text-[clamp(4.6rem,15.5vw,11.6rem)]"
+              className="pointer-events-none select-none absolute -top-2 left-2 sm:-top-3 sm:left-4 md:-top-4 md:left-5 font-sans font-black uppercase leading-[0.8] tracking-[-0.07em] text-[clamp(4.8rem,17vw,13.2rem)]"
               style={{
                 color: 'transparent',
-                WebkitTextStroke: '1.25px rgba(64, 85, 216, 0.24)',
+                WebkitTextStroke: '1.35px rgba(64, 85, 216, 0.28)',
               }}
             >
               ZXJC
             </div>
 
-            {/* Primary Accessible H1 (#studio-hero-title) */}
             <h1
               id="studio-hero-title"
-              className="relative m-0 font-sans font-extrabold uppercase leading-[0.82] tracking-[-0.065em] text-[clamp(4.6rem,15.5vw,11.6rem)] text-[var(--ink)] select-none"
+              className="relative m-0 font-sans font-black uppercase leading-[0.8] tracking-[-0.07em] text-[clamp(4.8rem,17vw,13.2rem)] text-[var(--ink)] select-none"
             >
               <span className="inline-flex items-baseline">
                 {ZXJC_LETTERS.map((char, idx) => {
@@ -217,7 +166,7 @@ export default function HomeKineticHero({
                       onMouseLeave={() => setHoveredLetter(null)}
                       className="inline-block transition-transform duration-300 ease-out cursor-default"
                       style={{
-                        transform: isActive ? 'translateY(-8px)' : 'translateY(0px)',
+                        transform: isActive ? 'translateY(-10px)' : 'translateY(0px)',
                         color: isActive ? activeAxis.accent : 'var(--ink)',
                       }}
                     >
@@ -225,138 +174,85 @@ export default function HomeKineticHero({
                     </span>
                   );
                 })}
-                <span
-                  aria-hidden="true"
-                  className="inline-block ml-0.5 transition-colors duration-300"
-                  style={{ color: '#E65B46' }}
-                >
+                <span aria-hidden="true" className="inline-block ml-0.5 text-[#E65B46]">
                   .
                 </span>
               </span>
               <span className="sr-only">
-                {isZh ? ' 松鹤猫院 — 扎西尖措的个人数字空间' : ' 松鹤猫院 — Jiancuo Zhaxi Personal Digital Space'}
+                {isZh ? ' 松鹤猫院 — 扎西尖措' : ' 松鹤猫院 — Jiancuo Zhaxi'}
               </span>
             </h1>
-
-            {/* Interlocking Brand Calligraphy Layer (Counter-parallax) */}
-            <div
-              ref={brandLayerRef}
-              className="mt-3 md:mt-2 flex flex-wrap items-baseline gap-x-5 gap-y-2 pl-0.5 md:pl-1"
-            >
-              <span className="display-serif text-[clamp(2.2rem,5.2vw,4.25rem)] leading-none tracking-[0.06em] text-[var(--ink)]">
-                松鹤猫院
-              </span>
-              <span className="h-px w-10 sm:w-16 bg-[var(--hairline-strong)] self-center" aria-hidden="true" />
-              <span className="font-mono text-xs sm:text-[13px] tracking-[0.14em] uppercase text-[var(--muted)]">
-                {isZh ? '个人数字空间 · LIVING EDITORIAL' : 'PERSONAL DIGITAL SPACE · LIVING EDITORIAL'}
-              </span>
-            </div>
           </div>
 
-          {/* Right Spatial Column — Editorial Colophon & Future 3D Doll Volume Slot */}
-          <div ref={coordsLayerRef} className="lg:col-span-4 lg:pl-6 flex flex-col justify-between gap-6">
-            {/* Architectural index strip */}
-            <div className="flex items-center justify-between border-t border-[var(--hairline-strong)] pt-3.5 font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
-              <span>{isZh ? '数字志 · VOL. 01' : 'EDITION · VOL. 01'}</span>
-              <span className="text-[var(--accent)]">
-                {publicationCount} {isZh ? '篇论文' : 'PAPERS'} · {mergedPrs} PRs
-              </span>
+          {/* Right-Anchored Oversized Chinese Calligraphy + Identity */}
+          <div
+            ref={brandLayerRef}
+            className="flex flex-row md:flex-col items-baseline md:items-end justify-between md:justify-end gap-3 md:gap-2 pb-1 md:pb-2"
+          >
+            <div className="display-serif text-[clamp(2.5rem,7vw,5.4rem)] leading-[0.92] tracking-[0.04em] text-[var(--ink)]">
+              松鹤猫院
             </div>
-
-            <p className="text-sm sm:text-[15px] text-[var(--ink-secondary)] leading-[1.75] m-0">
-              {intro}
-            </p>
-
-            {/* Interactive 3-Axis Research Focus Switcher */}
-            <div className="space-y-2.5 pt-1">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                {RESEARCH_AXES.map((axis, idx) => {
-                  const selected = idx === activeAxisIdx;
-                  return (
-                    <button
-                      key={axis.id}
-                      type="button"
-                      onMouseEnter={() => setActiveAxisIdx(idx)}
-                      onFocus={() => setActiveAxisIdx(idx)}
-                      onClick={() => setActiveAxisIdx(idx)}
-                      className="group relative pb-1 font-mono text-xs tracking-[0.06em] transition-colors cursor-pointer bg-transparent border-0 p-0"
-                      style={{
-                        color: selected ? axis.accent : 'var(--muted)',
-                        fontWeight: selected ? 600 : 400,
-                      }}
-                    >
-                      <span className="opacity-60 mr-1">{axis.index}</span>
-                      <span>{axis.label}</span>
-                      <span
-                        aria-hidden="true"
-                        className="absolute left-0 right-0 bottom-0 h-[1.5px] transition-opacity duration-200"
-                        style={{
-                          backgroundColor: axis.accent,
-                          opacity: selected ? 1 : 0,
-                        }}
-                      />
-                    </button>
-                  );
-                })}
-              </div>
-              <p
-                className="min-h-[2.6em] text-xs leading-relaxed text-[var(--muted)] border-l-2 pl-3 transition-colors duration-200 m-0"
-                style={{ borderColor: activeAxis.accent }}
-              >
-                {isZh ? activeAxis.zhNote : activeAxis.enNote}
-              </p>
+            <div className="flex flex-col items-end gap-0.5 text-right">
+              <span className="text-sm sm:text-base font-semibold text-[var(--ink)]">
+                {isZh ? '扎西尖措 · Jiancuo Zhaxi' : 'Jiancuo Zhaxi · 扎西尖措'}
+              </span>
+              <span className="text-xs sm:text-sm text-[var(--muted)]" lang="bo">
+                {tibetanGreeting}
+              </span>
             </div>
           </div>
         </div>
 
-        {/* Bottom Editorial Chapter Index Ribbon (No pills, pure editorial links) */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--hairline-strong)] pt-4">
-          <nav
-            aria-label={isZh ? '首页快速索引' : 'Home section index'}
-            className="flex flex-wrap items-center gap-x-7 gap-y-2 font-mono text-xs tracking-[0.1em] uppercase"
-          >
-            <a
-              href={localizePath('/projects/', locale)}
-              className="group inline-flex items-baseline gap-2 text-[var(--ink)] hover:text-[var(--accent)] transition-colors"
-            >
-              <span className="text-[10px] text-[var(--muted)]">01</span>
-              <span className="font-semibold">{isZh ? `项目与开源 (${projectCount})` : `Projects (${projectCount})`}</span>
-              <span aria-hidden="true" className="text-[var(--muted)] group-hover:translate-x-0.5 transition-transform">→</span>
-            </a>
-            <a
-              href={localizePath('/research/', locale)}
-              className="group inline-flex items-baseline gap-2 text-[var(--ink)] hover:text-[var(--accent)] transition-colors"
-            >
-              <span className="text-[10px] text-[var(--muted)]">02</span>
-              <span>{isZh ? '科研画廊' : 'Research'}</span>
-              <span aria-hidden="true" className="text-[var(--muted)] group-hover:translate-x-0.5 transition-transform">→</span>
-            </a>
-            <a
-              href={localizePath('/life/', locale)}
-              className="group inline-flex items-baseline gap-2 text-[var(--ink)] hover:text-[var(--accent)] transition-colors"
-            >
-              <span className="text-[10px] text-[var(--muted)]">03</span>
-              <span>{isZh ? '个人生活' : 'Life'}</span>
-              <span aria-hidden="true" className="text-[var(--muted)] group-hover:translate-x-0.5 transition-transform">→</span>
-            </a>
-            <a
-              href="/en/cv/"
-              data-cv-link="true"
-              className="group inline-flex items-baseline gap-2 text-[var(--ink)] hover:text-[var(--accent)] transition-colors"
-            >
-              <span className="text-[10px] text-[var(--muted)]">04</span>
-              <span>{isZh ? '个人简历 CV' : 'Curriculum Vitae'}</span>
-              <span aria-hidden="true" className="text-[var(--muted)] group-hover:translate-x-0.5 transition-transform">→</span>
-            </a>
-          </nav>
+        {/* ROW 2: Wide Editorial Statement + Interactive Research Focus (Full Horizontal Utilization) */}
+        <div className="mt-7 sm:mt-9 md:mt-11 pt-6 sm:pt-7 border-t-2 border-[var(--ink)] grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-start">
+          {/* Dominant Wide Statement (7 cols — large, effortless reading) */}
+          <div className="lg:col-span-7 space-y-3">
+            <p className="text-lg sm:text-xl md:text-[1.42rem] font-normal text-[var(--ink)] leading-[1.62] tracking-[-0.01em] m-0">
+              {intro}
+            </p>
+            <p className="text-sm sm:text-[15px] text-[var(--muted)] m-0">
+              {institution} · {location}
+            </p>
+          </div>
 
-          <a
-            href="#site-panorama"
-            className="hidden sm:inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--muted)] hover:text-[var(--ink)] transition-colors"
-          >
-            <span>{isZh ? '向下翻阅' : 'SCROLL EDITION'}</span>
-            <span aria-hidden="true">↓</span>
-          </a>
+          {/* Interactive Research Focus Switcher (5 cols — bold editorial scale, zero tiny mono) */}
+          <div className="lg:col-span-5 space-y-3.5">
+            <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2">
+              {RESEARCH_AXES.map((axis, idx) => {
+                const selected = idx === activeAxisIdx;
+                return (
+                  <button
+                    key={axis.id}
+                    type="button"
+                    onMouseEnter={() => setActiveAxisIdx(idx)}
+                    onFocus={() => setActiveAxisIdx(idx)}
+                    onClick={() => setActiveAxisIdx(idx)}
+                    className="relative pb-1.5 text-lg sm:text-xl font-bold tracking-[-0.02em] transition-colors cursor-pointer bg-transparent border-0 p-0"
+                    style={{
+                      color: selected ? axis.accent : 'rgba(23, 25, 31, 0.36)',
+                    }}
+                  >
+                    {axis.label}
+                    <span
+                      aria-hidden="true"
+                      className="absolute left-0 right-0 bottom-0 h-[2.5px] transition-opacity duration-200"
+                      style={{
+                        backgroundColor: axis.accent,
+                        opacity: selected ? 1 : 0,
+                      }}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+
+            <p
+              className="text-[15px] sm:text-base leading-[1.65] text-[var(--ink-secondary)] border-l-[3px] pl-4 transition-colors duration-200 m-0"
+              style={{ borderColor: activeAxis.accent }}
+            >
+              {isZh ? activeAxis.zhNote : activeAxis.enNote}
+            </p>
+          </div>
         </div>
       </div>
     </section>

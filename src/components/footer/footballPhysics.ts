@@ -127,7 +127,7 @@ export function spawnImpactBurst(
 export function stepFreeBall(
   ball: BallState,
   dt: number,
-  bounds: { width: number; height: number },
+  bounds: { width: number; height: number; ceilingY?: number },
   periodTarget: { x: number; y: number } | null,
   onPeriodRehit?: () => void
 ) {
@@ -135,6 +135,8 @@ export function stepFreeBall(
 
   const cfg = FOOTER_MOTION_CONFIG.football;
   const r = ball.radius;
+  const bounce = Math.min(0.88, cfg.restitution * 1.18);
+  const ceilingY = bounds.ceilingY ?? 56;
 
   ball.vy += cfg.gravityPx * 1.12 * dt;
   const drag = Math.pow(cfg.airDrag, dt * 60);
@@ -151,29 +153,29 @@ export function stepFreeBall(
 
   if (ball.x - r < 10) {
     ball.x = 10 + r;
-    ball.vx = Math.abs(ball.vx) * cfg.restitution;
+    ball.vx = Math.abs(ball.vx) * bounce;
     ball.scaleX = 0.78;
     ball.scaleY = 1.24;
   } else if (ball.x + r > bounds.width - 10) {
     ball.x = bounds.width - 10 - r;
-    ball.vx = -Math.abs(ball.vx) * cfg.restitution;
+    ball.vx = -Math.abs(ball.vx) * bounce;
     ball.scaleX = 0.78;
     ball.scaleY = 1.24;
   }
 
-  if (ball.y - r < 10) {
-    ball.y = 10 + r;
-    ball.vy = Math.abs(ball.vy) * cfg.restitution;
-    ball.scaleX = 1.2;
-    ball.scaleY = 0.82;
+  if (ball.y - r < ceilingY) {
+    ball.y = ceilingY + r;
+    ball.vy = Math.abs(ball.vy) * bounce;
+    ball.scaleX = 1.22;
+    ball.scaleY = 0.8;
   }
 
-  const floorY = bounds.height - 16;
+  const floorY = bounds.height - 10;
   const onGround = ball.y + r >= floorY;
   if (onGround) {
     ball.y = floorY - r;
-    if (Math.abs(ball.vy) > 75) {
-      ball.vy = -Math.abs(ball.vy) * cfg.restitution;
+    if (Math.abs(ball.vy) > 65) {
+      ball.vy = -Math.abs(ball.vy) * bounce;
       ball.scaleX = 1.24;
       ball.scaleY = 0.76;
     } else {
