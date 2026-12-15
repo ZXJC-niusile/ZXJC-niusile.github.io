@@ -426,11 +426,11 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
     await expect(footer.getByText('院', { exact: true })).toBeVisible();
     await expect(footer.getByText(/I've/)).toBeVisible();
 
-    // Verified real links only; zero debug headers, zero Astro bloat, zero second email
+    // Verified real links only; zero debug headers or Astro bloat
     await expect(footer.locator('a[href="https://github.com/ZXJC-niusile"]')).toBeVisible();
     await expect(footer.locator('a[href*="scholar.google.com"]')).toBeVisible();
     await expect(footer.locator('a[href="mailto:jiancuozhaxi@bistu.edu.cn"]')).toBeVisible();
-    await expect(footer.locator('a[href="mailto:2632590648@qq.com"]')).toHaveCount(0);
+    await expect(footer.locator('a[href="mailto:2632590648@qq.com"]')).toBeVisible();
     await expect(footer).not.toContainText('Built with Astro');
     await expect(footer).not.toContainText('NEXT-TOKEN');
     await expect(footer).not.toContainText('AGENTIC RL ROLLOUT');

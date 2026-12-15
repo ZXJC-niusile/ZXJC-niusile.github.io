@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FOOTER_PALETTE } from '../../data/brandConfig';
 import {
   buildFooterStreamPlan,
-  resolveTokenDisplay,
+  sampleLiveDistribution,
   type FooterStreamPlan,
   type StreamToken,
 } from './tokenStreamEngine';
@@ -21,6 +21,7 @@ export interface GenerativeFooterProps {
   githubUrl: string;
   scholarUrl: string;
   academicEmail: string;
+  personalEmail: string;
   tibetanGreeting: string;
   motto: string;
   year: number;
@@ -48,35 +49,44 @@ export default function GenerativeFooter({
   githubUrl,
   scholarUrl,
   academicEmail,
+  personalEmail,
   tibetanGreeting,
   year,
 }: GenerativeFooterProps) {
   const isZh = locale === 'zh';
 
   const [plan, setPlan] = useState<FooterStreamPlan>(() =>
-    buildFooterStreamPlan(INITIAL_SEED, locale, academicEmail, tibetanGreeting, year)
+    buildFooterStreamPlan(INITIAL_SEED, locale, academicEmail, personalEmail, tibetanGreeting, year)
   );
-  // Start at settled state for SSR / zero-JS readability; IntersectionObserver kicks off live stream on first entry
-  const [streamSec, setStreamSec] = useState<number>(99);
-  const [shimmerTick, setShimmerTick] = useState<number>(0);
+  // Minimal React state: only coarse lifecycle flags (all 60fps text/bar/SVG/canvas animations run in RAF!)
+  const [settled, setSettled] = useState<boolean>(true);
   const [periodLanded, setPeriodLanded] = useState<boolean>(true);
   const [impactRecoil, setImpactRecoil] = useState<boolean>(false);
   const [inView, setInView] = useState<boolean>(false);
   const [paused, setPaused] = useState<boolean>(false);
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
-  const [hoveredTokenId, setHoveredTokenId] = useState<string | null>(null);
 
   const footerRef = useRef<HTMLElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const mottoPeriodRef = useRef<HTMLSpanElement | null>(null);
+  const brandPeriodRef = useRef<HTMLSpanElement | null>(null);
   const tokenElRefs = useRef<Map<string, HTMLElement>>(new Map());
-  const sparkBoxRef = useRef<HTMLDivElement | null>(null);
-  const focusArcRef = useRef<SVGPathElement | null>(null);
+  const hoveredTokenIdRef = useRef<string | null>(null);
 
-  // Minimalist cycling progress bar refs (direct SVG mutation -> 60fps, zero React churn)
+  // Direct DOM refs for 60fps spring-animated probability bars + live Bezier focus curve (ZERO React re-renders!)
+  const sparkWrapRef = useRef<HTMLDivElement | null>(null);
+  const focusArcRef = useRef<SVGPathElement | null>(null);
+  const barFillRefs = useRef<Array<HTMLDivElement | null>>([null, null, null, null]);
+  const barLabelRefs = useRef<Array<HTMLSpanElement | null>>([null, null, null, null]);
+  const barProbRefs = useRef<Array<HTMLSpanElement | null>>([null, null, null, null]);
+  const barHeightsRef = useRef<number[]>([4, 4, 4, 4]);
+  const barVelsRef = useRef<number[]>([0, 0, 0, 0]);
+  const arcCoordsRef = useRef<{ x1: number; y1: number; init: boolean }>({ x1: 0, y1: 0, init: false });
+
+  // Minimalist cyclist & continuous road refs
   const roadLineRef = useRef<SVGPathElement | null>(null);
   const progressLineRef = useRef<SVGPathElement | null>(null);
+  const roadTicksRef = useRef<SVGGElement | null>(null);
   const bikeGroupRef = useRef<SVGGElement | null>(null);
   const bikeWheelARef = useRef<SVGGElement | null>(null);
   const bikeWheelBRef = useRef<SVGGElement | null>(null);
@@ -85,6 +95,7 @@ export default function GenerativeFooter({
   const hasAutoPlayedRef = useRef(false);
   const timelineSecRef = useRef<number>(99);
   const impactFiredRef = useRef<boolean>(true);
+  const settledFiredRef = useRef<boolean>(true);
   const planRef = useRef<FooterStreamPlan>(plan);
   planRef.current = plan;
 
@@ -95,7 +106,7 @@ export default function GenerativeFooter({
   const stageSizeRef = useRef({ width: 1120, height: 320 });
   const periodPosRef = useRef<{ x: number; y: number } | null>(null);
 
-  // Cyclist independent continuous state: rides from left -> right during streaming, then cruises forever!
+  // Independent cyclist state: advances with streaming progress, then rides endlessly forever!
   const cycleRef = useRef({
     roadScroll: 0,
     bikeScreenX: 980,
@@ -128,8 +139,8 @@ export default function GenerativeFooter({
       if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
-    if (mottoPeriodRef.current) {
-      const pRect = mottoPeriodRef.current.getBoundingClientRect();
+    if (brandPeriodRef.current) {
+      const pRect = brandPeriodRef.current.getBoundingClientRect();
       periodPosRef.current = {
         x: pRect.left - rect.left + pRect.width * 0.5,
         y: pRect.top - rect.top + pRect.height * 0.62,
@@ -153,13 +164,16 @@ export default function GenerativeFooter({
       planRef.current = nextPlan;
       timelineSecRef.current = 0;
       impactFiredRef.current = false;
+      settledFiredRef.current = false;
       particlesRef.current = [];
       ringsRef.current = [];
       ballRef.current = createInitialBall(19);
-      // Reset cyclist progress position smoothly to left edge when streaming restarts
       cycleRef.current.bikeScreenX = 48;
+      arcCoordsRef.current.init = false;
+      barHeightsRef.current = [4, 4, 4, 4];
+      barVelsRef.current = [0, 0, 0, 0];
 
-      setStreamSec(0);
+      setSettled(false);
       setPeriodLanded(false);
       setImpactRecoil(false);
       measureStage();
@@ -167,7 +181,6 @@ export default function GenerativeFooter({
     [measureStage]
   );
 
-  // Trigger auto-stream on first viewport entry
   useEffect(() => {
     const el = footerRef.current;
     if (!el) return;
@@ -184,7 +197,7 @@ export default function GenerativeFooter({
             measureStage();
             const b = createInitialBall(19);
             b.visible = true;
-            b.x = Math.min(stageSizeRef.current.width - 42, (periodPosRef.current?.x ?? 420) + 74);
+            b.x = Math.min(stageSizeRef.current.width - 42, (periodPosRef.current?.x ?? 320) + 120);
             b.y = stageSizeRef.current.height - 28;
             b.mode = 'sleeping';
             ballRef.current = b;
@@ -205,71 +218,33 @@ export default function GenerativeFooter({
 
   const handleResample = useCallback(() => {
     const nextSeed = ((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0) || 0x1357;
-    const nextPlan = buildFooterStreamPlan(nextSeed, locale, academicEmail, tibetanGreeting, year);
+    const nextPlan = buildFooterStreamPlan(
+      nextSeed,
+      locale,
+      academicEmail,
+      personalEmail,
+      tibetanGreeting,
+      year
+    );
     setPlan(nextPlan);
     setPaused(false);
     if (reducedMotion) return;
     startStream(nextPlan);
-  }, [locale, academicEmail, tibetanGreeting, year, reducedMotion, startStream]);
+  }, [locale, academicEmail, personalEmail, tibetanGreeting, year, reducedMotion, startStream]);
 
   const triggerCycleSprint = () => {
-    cycleRef.current.sprintExtra = Math.min(220, cycleRef.current.sprintExtra + 140);
+    cycleRef.current.sprintExtra = Math.min(240, cycleRef.current.sprintExtra + 145);
   };
 
-  // Find current active token (or hovered token) for the ephemeral live focus arc & micro sparkbar
-  const activeFocusToken: StreamToken | null = useMemo(() => {
-    if (hoveredTokenId) {
-      return plan.tokens.find((t) => t.id === hoveredTokenId) ?? null;
-    }
-    if (streamSec >= plan.settledSec) return null;
-    // Pick the most recently activated uncommitted token
-    for (let i = plan.tokens.length - 1; i >= 0; i--) {
-      const tk = plan.tokens[i];
-      if (streamSec >= tk.startSec && streamSec < tk.lockSec) return tk;
-    }
-    return null;
-  }, [hoveredTokenId, plan, streamSec]);
-
-  // Draw subtle live SVG focus curve linking the active token to the ephemeral micro sparkbar
-  useEffect(() => {
-    const pathEl = focusArcRef.current;
-    const stageEl = stageRef.current;
-    const sparkEl = sparkBoxRef.current;
-    if (!pathEl || !stageEl || !sparkEl || !activeFocusToken) {
-      if (pathEl) pathEl.setAttribute('d', '');
-      return;
-    }
-
-    const tokenEl = tokenElRefs.current.get(activeFocusToken.id);
-    if (!tokenEl) {
-      pathEl.setAttribute('d', '');
-      return;
-    }
-
-    const sRect = stageEl.getBoundingClientRect();
-    const tRect = tokenEl.getBoundingClientRect();
-    const bRect = sparkEl.getBoundingClientRect();
-
-    const x1 = tRect.left - sRect.left + tRect.width * 0.5;
-    const y1 = tRect.top - sRect.top + tRect.height * 0.15;
-    const x2 = bRect.left - sRect.left + 8;
-    const y2 = bRect.top - sRect.top + bRect.height * 0.5;
-    const cx = (x1 + x2) * 0.5;
-    const cy = Math.min(y1, y2) - 26;
-
-    pathEl.setAttribute(
-      'd',
-      `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`
-    );
-  }, [activeFocusToken, streamSec]);
-
-  // Unified 60fps RAF engine: Token Stream Timeline + Cyclist Progress/Endless Road + Football Dot Impact
+  // Unified 60fps RAF engine:
+  // 1. Live Token Competition + Synchronized Spring Probability Bars + Gliding SVG Focus Arc (ZERO React churn!)
+  // 2. Football launches at 2.15s -> impacts ZXJC.'s period "." at 2.75s -> triggers "I've got a long way to go." stream!
+  // 3. Minimalist Cyclist advances with stream progress and cruises endlessly afterward with scrolling road ticks!
   useEffect(() => {
     if (!inView || paused) return;
 
     let rafId = 0;
     let lastTime = performance.now();
-    let uiAccum = 0;
 
     const tick = (now: number) => {
       rafId = requestAnimationFrame(tick);
@@ -282,44 +257,184 @@ export default function GenerativeFooter({
       lastTime = now;
 
       const curPlan = planRef.current;
-      const prevT = timelineSecRef.current;
-      const nextT = prevT + dt;
+      const nextT = timelineSecRef.current + dt;
       timelineSecRef.current = nextT;
 
-      // Throttle React text-shimmer updates cleanly to ~14Hz while streaming (60fps canvas/SVG stays untouched!)
-      if (!reducedMotion && nextT <= curPlan.settledSec + 0.15) {
-        uiAccum += dt;
-        if (uiAccum >= 0.068 || prevT === 0) {
-          uiAccum = 0;
-          setStreamSec(nextT);
-          setShimmerTick((v) => v + 1);
+      // Mark settled once post-impact motto + utility links complete
+      if (!settledFiredRef.current && nextT >= curPlan.settledSec) {
+        settledFiredRef.current = true;
+        setSettled(true);
+      }
+
+      // --- 1. Direct-DOM Token Streaming & Synchronized 60fps Spring Logprobs Bars ---
+      let focusToken: StreamToken | null = null;
+      let focusDist: ReturnType<typeof sampleLiveDistribution> | null = null;
+      const hoveredId = hoveredTokenIdRef.current;
+
+      if (!reducedMotion) {
+        for (const tk of curPlan.tokens) {
+          const el = tokenElRefs.current.get(tk.id);
+          if (!el) continue;
+
+          const isHovered = hoveredId === tk.id;
+          let state: 'uncommitted' | 'active' | 'committed';
+          let displayText = tk.text;
+
+          if (nextT >= tk.lockSec) {
+            state = 'committed';
+            displayText = tk.text;
+            if (isHovered) {
+              focusToken = tk;
+              focusDist = sampleLiveDistribution(tk, nextT, true);
+            }
+          } else if (nextT >= tk.startSec) {
+            state = 'active';
+            const dist = sampleLiveDistribution(tk, nextT, false);
+            // Strictly lock displayed character to the live #1 bar candidate!
+            displayText = dist[0]?.label ?? tk.text;
+            focusToken = tk;
+            focusDist = dist;
+          } else {
+            state = 'uncommitted';
+            // Shimmer through rival candidates at ~12Hz before focus arrives
+            const q = Math.floor(nextT * 12);
+            const idx = Math.abs(q + tk.id.charCodeAt(0) + tk.id.charCodeAt(tk.id.length - 1)) % tk.pool.length;
+            displayText = tk.pool[idx];
+          }
+
+          if (el.textContent !== displayText) {
+            el.textContent = displayText;
+          }
+
+          // Update visual state via lightweight data-attribute + inline accent styles (zero React diffing!)
+          const highlight = state === 'active' || (isHovered && state === 'committed');
+          if (el.dataset.tkState !== (highlight ? 'active' : state)) {
+            el.dataset.tkState = highlight ? 'active' : state;
+            if (highlight) {
+              el.style.opacity = '1';
+              if (tk.zone === 'brand-en') {
+                el.style.backgroundColor = FOOTER_PALETTE.cobalt;
+                el.style.color = FOOTER_PALETTE.paper;
+              } else if (tk.zone === 'motto') {
+                el.style.backgroundColor = FOOTER_PALETTE.vermilion;
+                el.style.color = FOOTER_PALETTE.paperSoft;
+              } else {
+                el.style.backgroundColor = FOOTER_PALETTE.acidLime;
+                el.style.color = FOOTER_PALETTE.ink;
+              }
+            } else if (state === 'uncommitted') {
+              el.style.backgroundColor = 'transparent';
+              el.style.color = '';
+              el.style.opacity = tk.zone === 'utility' ? '0.32' : '0.24';
+            } else {
+              el.style.backgroundColor = 'transparent';
+              el.style.color = '';
+              el.style.opacity = '1';
+            }
+          }
         }
       }
 
-      // --- 1. Minimalist Cyclist = Living Streaming Progress Bar -> Endless Cruising Road ---
+      // Animate the 4 dynamic probability bars with crisp spring physics (stiffness + damping)
+      const sparkWrap = sparkWrapRef.current;
+      if (sparkWrap) {
+        sparkWrap.style.opacity = focusToken && focusDist ? '1' : '0';
+      }
+      if (focusToken && focusDist) {
+        const stiffness = 260;
+        const damping = 18;
+        for (let i = 0; i < 4; i++) {
+          const bar = focusDist[i];
+          const targetH = bar ? Math.max(4, bar.prob * 36) : 4;
+          const force = (targetH - barHeightsRef.current[i]) * stiffness;
+          barVelsRef.current[i] = (barVelsRef.current[i] + force * dt) * Math.exp(-damping * dt);
+          barHeightsRef.current[i] = Math.max(3, Math.min(40, barHeightsRef.current[i] + barVelsRef.current[i] * dt));
+
+          const fillEl = barFillRefs.current[i];
+          const lblEl = barLabelRefs.current[i];
+          const probEl = barProbRefs.current[i];
+
+          if (fillEl && bar) {
+            fillEl.style.height = `${barHeightsRef.current[i].toFixed(1)}px`;
+            fillEl.style.backgroundColor =
+              i === 0
+                ? FOOTER_PALETTE.cobalt
+                : i === 1
+                  ? FOOTER_PALETTE.vermilion
+                  : 'rgba(25, 34, 44, 0.22)';
+          }
+          if (lblEl && bar) {
+            const shortLbl = bar.label.slice(0, 5);
+            if (lblEl.textContent !== shortLbl) lblEl.textContent = shortLbl;
+            lblEl.style.color = i === 0 ? FOOTER_PALETTE.cobalt : FOOTER_PALETTE.inkMuted;
+            lblEl.style.fontWeight = i === 0 ? '700' : '400';
+          }
+          if (probEl && bar) {
+            const pText = `${Math.round(bar.prob * 100)}%`;
+            if (probEl.textContent !== pText) probEl.textContent = pText;
+          }
+        }
+      }
+
+      // Smoothly glide the hairline SVG focus arc from the active token to the sparkbar
+      const arcEl = focusArcRef.current;
+      const stageEl = stageRef.current;
+      if (arcEl && stageEl && sparkWrap) {
+        if (focusToken) {
+          const tkEl = tokenElRefs.current.get(focusToken.id);
+          if (tkEl) {
+            const sRect = stageEl.getBoundingClientRect();
+            const tRect = tkEl.getBoundingClientRect();
+            const bRect = sparkWrap.getBoundingClientRect();
+            const tx1 = tRect.left - sRect.left + tRect.width * 0.5;
+            const ty1 = tRect.top - sRect.top + tRect.height * 0.16;
+            const x2 = bRect.left - sRect.left + 4;
+            const y2 = bRect.top - sRect.top + bRect.height * 0.55;
+
+            if (!arcCoordsRef.current.init) {
+              arcCoordsRef.current = { x1: tx1, y1: ty1, init: true };
+            } else {
+              const glide = 1 - Math.exp(-dt * 18);
+              arcCoordsRef.current.x1 += (tx1 - arcCoordsRef.current.x1) * glide;
+              arcCoordsRef.current.y1 += (ty1 - arcCoordsRef.current.y1) * glide;
+            }
+            const x1 = arcCoordsRef.current.x1;
+            const y1 = arcCoordsRef.current.y1;
+            const cx = (x1 + x2) * 0.5;
+            const cy = Math.min(y1, y2) - 24;
+            arcEl.setAttribute(
+              'd',
+              `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`
+            );
+            arcEl.style.opacity = '0.7';
+          }
+        } else {
+          arcEl.style.opacity = '0';
+        }
+      }
+
+      // --- 2. Minimalist Cyclist = Streaming Progress Bar -> Endless Cruising Road ---
       if (!reducedMotion) {
         const cy = cycleRef.current;
         if (cy.sprintExtra > 0.5) cy.sprintExtra *= Math.exp(-dt * 0.8);
         else cy.sprintExtra = 0;
 
-        const streamProgress = Math.min(1, nextT / curPlan.impactSec);
+        const streamProgress = Math.min(1, nextT / curPlan.settledSec);
         const targetBikeX =
           streamProgress < 1
-            ? 48 + streamProgress * (ROAD_W - 140)
-            : ROAD_W - 92; // stays cruising smoothly near right-third once settled
+            ? 56 + streamProgress * (ROAD_W - 180)
+            : ROAD_W - 124;
 
-        cy.bikeScreenX += (targetBikeX - cy.bikeScreenX) * (1 - Math.exp(-dt * 5.5));
-        const cruiseSpeed = (cy.hovering ? 128 : 82) + cy.sprintExtra;
-        // During streaming, road scrolls gently while bike advances; after impact, road scrolls endlessly!
-        const roadSpeed = streamProgress < 1 ? cruiseSpeed * 0.55 : cruiseSpeed;
+        cy.bikeScreenX += (targetBikeX - cy.bikeScreenX) * (1 - Math.exp(-dt * 5.2));
+        const cruiseSpeed = (cy.hovering ? 140 : 88) + cy.sprintExtra;
+        const roadSpeed = streamProgress < 1 ? cruiseSpeed * 0.58 : cruiseSpeed;
         cy.roadScroll += roadSpeed * dt;
-        cy.wheelAngle = (cy.wheelAngle + ((roadSpeed + (streamProgress < 1 ? 70 : 0)) * dt) / 8) % (Math.PI * 2);
+        cy.wheelAngle = (cy.wheelAngle + ((roadSpeed + (streamProgress < 1 ? 65 : 0)) * dt) / 7.5) % (Math.PI * 2);
 
         if (roadLineRef.current) {
           roadLineRef.current.setAttribute('d', buildRoadPath(cy.roadScroll));
         }
         if (progressLineRef.current) {
-          // Bold Cobalt/Vermilion rolled-out trail behind the cyclist
           let pd = '';
           const maxX = Math.max(12, Math.min(ROAD_W, cy.bikeScreenX));
           for (let x = 0; x <= maxX; x += 20) {
@@ -329,11 +444,27 @@ export default function GenerativeFooter({
           progressLineRef.current.setAttribute('d', pd);
         }
 
+        // Subtle scrolling road ticks so endless forward cycling motion is unmistakably visible!
+        if (roadTicksRef.current) {
+          const spacing = 160;
+          const firstIdx = Math.floor(cy.roadScroll / spacing);
+          const children = roadTicksRef.current.children;
+          for (let i = 0; i < children.length; i++) {
+            const worldX = (firstIdx + i) * spacing;
+            const sx = worldX - cy.roadScroll;
+            const sy = roadY(worldX);
+            (children[i] as SVGLineElement).setAttribute('x1', sx.toFixed(1));
+            (children[i] as SVGLineElement).setAttribute('y1', (sy + 2).toFixed(1));
+            (children[i] as SVGLineElement).setAttribute('x2', sx.toFixed(1));
+            (children[i] as SVGLineElement).setAttribute('y2', (sy + 7).toFixed(1));
+          }
+        }
+
         const bx = cy.bikeScreenX;
-        const yL = roadY(cy.roadScroll + bx - 12);
-        const yR = roadY(cy.roadScroll + bx + 12);
+        const yL = roadY(cy.roadScroll + bx - 11);
+        const yR = roadY(cy.roadScroll + bx + 11);
         const by = (yL + yR) * 0.5;
-        const degSlope = (Math.atan2(yR - yL, 24) * 180) / Math.PI;
+        const degSlope = (Math.atan2(yR - yL, 22) * 180) / Math.PI;
         if (bikeGroupRef.current) {
           bikeGroupRef.current.setAttribute(
             'transform',
@@ -349,18 +480,21 @@ export default function GenerativeFooter({
         }
       }
 
-      // --- 2. Football High-Speed Shot -> Stamps Final Period "." of "I've got a long way to go." ---
+      // --- 3. Football High-Speed Shot -> Impacts ZXJC.'s Period "." -> Triggers Motto Stream! ---
       const ball = ballRef.current;
       const bounds = stageSizeRef.current;
-      const target = periodPosRef.current ?? { x: bounds.width * 0.56, y: bounds.height * 0.68 };
+      const target = periodPosRef.current ?? { x: bounds.width * 0.28, y: bounds.height * 0.3 };
 
-      if (!reducedMotion && nextT >= curPlan.preImpactSec && !impactFiredRef.current) {
-        const u = Math.min(1, (nextT - curPlan.preImpactSec) / (curPlan.impactSec - curPlan.preImpactSec));
+      if (!reducedMotion && nextT >= curPlan.footballLaunchSec && !impactFiredRef.current) {
+        const u = Math.min(
+          1,
+          (nextT - curPlan.footballLaunchSec) / (curPlan.footballImpactSec - curPlan.footballLaunchSec)
+        );
         const ease = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
         const startX = bounds.width + 36;
-        const startY = Math.max(16, target.y - 165);
-        const ctrlX = (startX + target.x) * 0.54;
-        const ctrlY = Math.min(startY, target.y) - 90;
+        const startY = Math.max(12, target.y - 110);
+        const ctrlX = (startX + target.x) * 0.52;
+        const ctrlY = Math.min(startY, target.y) - 70;
         const inv = 1 - ease;
         const bx = inv * inv * startX + 2 * inv * ease * ctrlX + ease * ease * target.x;
         const by = inv * inv * startY + 2 * inv * ease * ctrlY + ease * ease * target.y;
@@ -369,10 +503,10 @@ export default function GenerativeFooter({
         ball.mode = 'incoming';
         ball.x = bx;
         ball.y = by;
-        ball.angle -= dt * 26;
-        ball.scaleX = 1.12;
-        ball.scaleY = 0.88;
-        ball.trail.push({ x: bx, y: by, alpha: 0.58 });
+        ball.angle -= dt * 28;
+        ball.scaleX = 1.14;
+        ball.scaleY = 0.86;
+        ball.trail.push({ x: bx, y: by, alpha: 0.6 });
         if (ball.trail.length > 10) ball.trail.shift();
 
         if (u >= 1) {
@@ -383,11 +517,11 @@ export default function GenerativeFooter({
 
           spawnImpactBurst(target.x, target.y, particlesRef.current, ringsRef.current, 0.95);
 
-          ball.x = target.x + 12;
-          ball.y = target.y - 6;
-          ball.vx = 230;
-          ball.vy = -290;
-          ball.omega = 15;
+          ball.x = target.x + 14;
+          ball.y = target.y + 4;
+          ball.vx = 280;
+          ball.vy = -190;
+          ball.omega = 16;
           ball.scaleX = 0.72;
           ball.scaleY = 1.3;
           ball.mode = 'free';
@@ -398,7 +532,7 @@ export default function GenerativeFooter({
         stepFreeBall(ball, dt, bounds, periodPosRef.current, () => {
           const p = periodPosRef.current;
           if (p) {
-            spawnImpactBurst(p.x, p.y, particlesRef.current, ringsRef.current, 0.72);
+            spawnImpactBurst(p.x, p.y, particlesRef.current, ringsRef.current, 0.75);
             setImpactRecoil(true);
             window.setTimeout(() => setImpactRecoil(false), 260);
           }
@@ -552,11 +686,10 @@ export default function GenerativeFooter({
     ball.mode = 'free';
   };
 
-  // Partition tokens by zone for unified editorial layout
-  const brandEnTokens = plan.tokens.filter((t) => t.zone === 'brand-en');
-  const brandZhTokens = plan.tokens.filter((t) => t.zone === 'brand-zh');
-  const tibetanTokens = plan.tokens.filter((t) => t.zone === 'tibetan');
-  const mottoTokens = plan.tokens.filter((t) => t.zone === 'motto');
+  const brandEnTokens = useMemo(() => plan.tokens.filter((t) => t.zone === 'brand-en'), [plan.tokens]);
+  const brandZhTokens = useMemo(() => plan.tokens.filter((t) => t.zone === 'brand-zh'), [plan.tokens]);
+  const tibetanTokens = useMemo(() => plan.tokens.filter((t) => t.zone === 'tibetan'), [plan.tokens]);
+  const mottoTokens = useMemo(() => plan.tokens.filter((t) => t.zone === 'motto'), [plan.tokens]);
   const utilityById = useMemo(() => {
     const m = new Map<string, StreamToken>();
     for (const t of plan.tokens) if (t.zone === 'utility') m.set(t.id, t);
@@ -568,24 +701,21 @@ export default function GenerativeFooter({
     else tokenElRefs.current.delete(id);
   };
 
-  const renderUtilityText = (id: string) => {
+  const renderUtilitySpan = (id: string) => {
     const tk = utilityById.get(id);
     if (!tk) return null;
-    const res = resolveTokenDisplay(tk, streamSec, shimmerTick);
     return (
       <span
         ref={bindTokenRef(tk.id)}
-        onMouseEnter={() => setHoveredTokenId(tk.id)}
-        onMouseLeave={() => setHoveredTokenId(null)}
-        className={`inline-block transition-colors duration-150 ${
-          res.state === 'active'
-            ? 'bg-[#D3E84D] text-[#19222C] px-1'
-            : res.state === 'uncommitted'
-              ? 'opacity-30'
-              : 'opacity-100'
-        }`}
+        onMouseEnter={() => {
+          hoveredTokenIdRef.current = tk.id;
+        }}
+        onMouseLeave={() => {
+          if (hoveredTokenIdRef.current === tk.id) hoveredTokenIdRef.current = null;
+        }}
+        className="inline-block px-0.5 transition-colors duration-100"
       >
-        {res.text}
+        {tk.text}
       </span>
     );
   };
@@ -594,14 +724,14 @@ export default function GenerativeFooter({
     <footer
       ref={footerRef}
       data-site-footer
-      data-footer-settled={periodLanded ? 'true' : 'false'}
+      data-footer-settled={settled ? 'true' : 'false'}
       className="relative w-full border-t-2 border-[#19222C] overflow-hidden"
       style={{
         backgroundColor: FOOTER_PALETTE.paper,
         color: FOOTER_PALETTE.ink,
       }}
     >
-      {/* Top 3px Cobalt-to-Vermilion Editorial Accent Rule */}
+      {/* Top 3px Cobalt-Vermilion-AcidLime Editorial Accent Rule */}
       <div
         aria-hidden="true"
         className="h-[3px] w-full"
@@ -611,7 +741,7 @@ export default function GenerativeFooter({
       />
 
       <div ref={stageRef} className="studio-shell relative py-8 sm:py-10 md:py-11">
-        {/* Live Hairline SVG Focus Arc connecting active sampling token -> ephemeral micro sparkbar */}
+        {/* 60fps Gliding Hairline SVG Focus Arc */}
         <svg
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-10 w-full h-full overflow-visible hidden md:block"
@@ -622,11 +752,11 @@ export default function GenerativeFooter({
             stroke={FOOTER_PALETTE.vermilion}
             strokeWidth="1.25"
             strokeDasharray="3 3"
-            opacity={activeFocusToken ? 0.65 : 0}
+            style={{ opacity: 0, transition: 'opacity 180ms ease' }}
           />
         </svg>
 
-        {/* Canvas 2D Overlay for Football Dot Impact & Free Interactive Physics */}
+        {/* Canvas 2D Overlay for Football Dot Impact & Free Physics */}
         <canvas
           ref={canvasRef}
           onPointerDown={onPointerDown}
@@ -639,144 +769,136 @@ export default function GenerativeFooter({
         />
 
         {/* ====================================================================
-            ROW 1: UNIFIED BRAND LOCKUP (ZXJC. + 松鹤猫院 + Tibetan) + EPHEMERAL SPARKBAR
+            ROW 1: UNIFIED BRAND LOCKUP (ZXJC. + 松鹤猫院 + Tibetan) + 60FPS SPRING LOGPROBS
             ==================================================================== */}
         <div className="relative z-30 flex flex-col md:flex-row md:items-end justify-between gap-5 pointer-events-none">
           <div className="flex flex-wrap items-end gap-x-5 sm:gap-x-7 gap-y-2 pointer-events-auto">
-            {/* Oversized Editorial ZXJC. */}
-            <div className="inline-flex items-baseline select-none leading-none">
-              {brandEnTokens.map((tk) => {
-                const res = resolveTokenDisplay(tk, streamSec, shimmerTick);
-                const isActive = res.state === 'active' || hoveredTokenId === tk.id;
-                return (
-                  <span
-                    key={tk.id}
-                    ref={bindTokenRef(tk.id)}
-                    onMouseEnter={() => setHoveredTokenId(tk.id)}
-                    onMouseLeave={() => setHoveredTokenId(null)}
-                    className="inline-block font-sans font-black tracking-[-0.055em] leading-[0.84] text-[clamp(3.6rem,8.5vw,7.2rem)] px-[1px] transition-colors duration-100"
-                    style={{
-                      backgroundColor: isActive ? FOOTER_PALETTE.cobalt : 'transparent',
-                      color: isActive ? FOOTER_PALETTE.paper : FOOTER_PALETTE.ink,
-                      opacity: res.state === 'uncommitted' ? 0.24 : 1,
-                    }}
-                  >
-                    {res.text}
-                  </span>
-                );
-              })}
-              {/* Echo period on ZXJC. — lights up in Vermilion when football lands */}
+            {/* Oversized Editorial ZXJC. — Football stamps this period "."! */}
+            <div
+              className={`inline-flex items-baseline select-none leading-none ${
+                impactRecoil ? 'footer-dot-recoil' : ''
+              }`}
+            >
+              {brandEnTokens.map((tk) => (
+                <span
+                  key={tk.id}
+                  ref={bindTokenRef(tk.id)}
+                  onMouseEnter={() => {
+                    hoveredTokenIdRef.current = tk.id;
+                  }}
+                  onMouseLeave={() => {
+                    if (hoveredTokenIdRef.current === tk.id) hoveredTokenIdRef.current = null;
+                  }}
+                  className="inline-block font-sans font-black tracking-[-0.055em] leading-[0.84] text-[clamp(3.6rem,8.5vw,7.2rem)] px-[1px] transition-colors duration-75"
+                >
+                  {tk.text}
+                </span>
+              ))}
+              {/* THE FOOTBALL-STAMPED PERIOD "." */}
               <span
+                ref={brandPeriodRef}
                 aria-hidden="true"
-                className="font-sans font-black leading-[0.84] text-[clamp(3.6rem,8.5vw,7.2rem)] transition-all duration-200"
+                className="inline-block font-sans font-black leading-[0.84] text-[clamp(3.6rem,8.5vw,7.2rem)] transition-all duration-150"
                 style={{
                   color: FOOTER_PALETTE.vermilion,
-                  opacity: periodLanded ? 1 : 0.12,
-                  transform: periodLanded ? 'scale(1)' : 'scale(0.5)',
+                  opacity: periodLanded ? 1 : 0.1,
+                  transform: periodLanded ? 'scale(1)' : 'scale(0.35)',
                 }}
               >
                 .
               </span>
             </div>
 
-            {/* Unified Chinese Rollout Brand Lockup: 松鹤猫院 + Tibetan */}
+            {/* Unified Chinese Brand Lockup: 松鹤猫院 + Tibetan */}
             <div className="flex flex-col gap-1 pb-1">
               <div className="inline-flex items-baseline gap-0.5 select-none">
-                {brandZhTokens.map((tk) => {
-                  const res = resolveTokenDisplay(tk, streamSec, shimmerTick);
-                  const isActive = res.state === 'active' || hoveredTokenId === tk.id;
-                  return (
-                    <span
-                      key={tk.id}
-                      ref={bindTokenRef(tk.id)}
-                      onMouseEnter={() => setHoveredTokenId(tk.id)}
-                      onMouseLeave={() => setHoveredTokenId(null)}
-                      className="inline-block font-serif font-bold text-3xl sm:text-4xl md:text-[2.65rem] leading-none px-0.5 transition-colors duration-100"
-                      style={{
-                        backgroundColor: isActive ? FOOTER_PALETTE.acidLime : 'transparent',
-                        color: FOOTER_PALETTE.ink,
-                        opacity: res.state === 'uncommitted' ? 0.24 : 1,
-                      }}
-                    >
-                      {res.text}
-                    </span>
-                  );
-                })}
+                {brandZhTokens.map((tk) => (
+                  <span
+                    key={tk.id}
+                    ref={bindTokenRef(tk.id)}
+                    onMouseEnter={() => {
+                      hoveredTokenIdRef.current = tk.id;
+                    }}
+                    onMouseLeave={() => {
+                      if (hoveredTokenIdRef.current === tk.id) hoveredTokenIdRef.current = null;
+                    }}
+                    className="inline-block font-serif font-bold text-3xl sm:text-4xl md:text-[2.65rem] leading-none px-0.5 transition-colors duration-75"
+                  >
+                    {tk.text}
+                  </span>
+                ))}
               </div>
 
-              {/* Tibetan Colophon (streamed too!) */}
-              <div className="inline-flex items-center gap-0.5 text-sm tracking-[0.04em]" lang="bo">
-                {tibetanTokens.map((tk) => {
-                  const res = resolveTokenDisplay(tk, streamSec, shimmerTick);
-                  const isActive = res.state === 'active' || hoveredTokenId === tk.id;
-                  return (
-                    <span
-                      key={tk.id}
-                      ref={bindTokenRef(tk.id)}
-                      onMouseEnter={() => setHoveredTokenId(tk.id)}
-                      onMouseLeave={() => setHoveredTokenId(null)}
-                      className="transition-colors duration-100"
-                      style={{
-                        backgroundColor: isActive ? FOOTER_PALETTE.acidLime : 'transparent',
-                        color: FOOTER_PALETTE.inkMuted,
-                        opacity: res.state === 'uncommitted' ? 0.25 : 0.9,
-                      }}
-                    >
-                      {res.text}
-                    </span>
-                  );
-                })}
+              <div className="inline-flex items-center gap-0.5 text-sm tracking-[0.04em] text-[#4A5563]" lang="bo">
+                {tibetanTokens.map((tk) => (
+                  <span
+                    key={tk.id}
+                    ref={bindTokenRef(tk.id)}
+                    onMouseEnter={() => {
+                      hoveredTokenIdRef.current = tk.id;
+                    }}
+                    onMouseLeave={() => {
+                      if (hoveredTokenIdRef.current === tk.id) hoveredTokenIdRef.current = null;
+                    }}
+                    className="transition-colors duration-75"
+                  >
+                    {tk.text}
+                  </span>
+                ))}
               </div>
             </div>
           </div>
 
-          {/* Ephemeral Micro Logprobs Sparkbar (visible ONLY while streaming or hovering a token) + Whisper Controls */}
+          {/* 60fps Spring-Animated Ephemeral Probability Bars (Direct-DOM mutated, zero React lag!) */}
           <div className="flex flex-col items-start md:items-end gap-2.5 pointer-events-auto shrink-0">
             <div
-              ref={sparkBoxRef}
-              className="h-[46px] flex items-end gap-2 transition-opacity duration-300"
-              style={{ opacity: activeFocusToken ? 1 : 0 }}
+              ref={sparkWrapRef}
+              className="h-[58px] flex items-end gap-2.5 transition-opacity duration-200"
+              style={{ opacity: 0 }}
               aria-hidden="true"
             >
-              {(activeFocusToken?.distribution ?? []).map((bar, idx) => (
-                <div key={`${bar.label}-${idx}`} className="flex flex-col items-center gap-0.5 w-10">
-                  <div className="h-[26px] w-full flex items-end">
+              {[0, 1, 2, 3].map((idx) => (
+                <div key={idx} className="flex flex-col items-center gap-0.5 w-11">
+                  <span
+                    ref={(el) => {
+                      barProbRefs.current[idx] = el;
+                    }}
+                    className="font-mono text-[0.55rem] tabular-nums text-[#4A5563] leading-none"
+                  />
+                  <div className="h-[38px] w-full flex items-end">
                     <div
-                      className="w-full transition-all duration-100"
-                      style={{
-                        height: `${Math.max(4, Math.round(bar.prob * 26))}px`,
-                        backgroundColor: bar.isWinner
-                          ? FOOTER_PALETTE.cobalt
-                          : idx === 1
-                            ? FOOTER_PALETTE.vermilion
-                            : 'rgba(25, 34, 44, 0.2)',
+                      ref={(el) => {
+                        barFillRefs.current[idx] = el;
                       }}
+                      className="w-full"
+                      style={{ height: '4px', backgroundColor: 'rgba(25,34,44,0.2)' }}
                     />
                   </div>
-                  <span className="font-mono text-[0.58rem] truncate max-w-full text-[#4A5563]">
-                    {bar.label.slice(0, 4)}
-                  </span>
+                  <span
+                    ref={(el) => {
+                      barLabelRefs.current[idx] = el;
+                    }}
+                    className="font-mono text-[0.6rem] truncate max-w-full text-[#4A5563] leading-tight"
+                  />
                 </div>
               ))}
             </div>
 
-            {/* Whisper-light integrated controls (zero debug toolbar look!) */}
+            {/* Whisper-light controls */}
             <div className="inline-flex items-center gap-2 font-mono text-[0.68rem] text-[#4A5563]">
               <button
                 type="button"
                 onClick={handleReplay}
                 aria-label={isZh ? '重播流式生成' : 'Replay token stream'}
-                title="Replay"
                 className="cursor-pointer px-1.5 py-0.5 hover:text-[#2848D7] transition-colors"
               >
-                ↻ {isZh ? 'Replay' : 'Replay'}
+                ↻ Replay
               </button>
               <span className="opacity-30" aria-hidden="true">·</span>
               <button
                 type="button"
                 onClick={handleResample}
                 aria-label={isZh ? '重新采样生成' : 'Resample token stream'}
-                title="Resample"
                 className="cursor-pointer px-1.5 py-0.5 hover:text-[#F45B34] transition-colors"
               >
                 ✦ Resample
@@ -800,51 +922,30 @@ export default function GenerativeFooter({
         </div>
 
         {/* ====================================================================
-            ROW 2: HERO MOTTO — "I've got a long way to go." (Final "." stamped by Football!)
+            ROW 2: POST-IMPACT STREAMED MOTTO — "I've got a long way to go."
             ==================================================================== */}
-        <div
-          className={`relative z-30 mt-5 sm:mt-6 pointer-events-none ${
-            impactRecoil ? 'footer-dot-recoil' : ''
-          }`}
-        >
+        <div className="relative z-30 mt-5 sm:mt-6 pointer-events-none">
           <p className="inline-flex flex-wrap items-baseline gap-x-[0.26em] font-serif italic font-semibold text-[clamp(1.75rem,3.9vw,3.35rem)] leading-[1.08] tracking-[-0.015em] pointer-events-auto">
-            {mottoTokens.map((tk) => {
-              const res = resolveTokenDisplay(tk, streamSec, shimmerTick);
-              const isActive = res.state === 'active' || hoveredTokenId === tk.id;
-              return (
-                <span
-                  key={tk.id}
-                  ref={bindTokenRef(tk.id)}
-                  onMouseEnter={() => setHoveredTokenId(tk.id)}
-                  onMouseLeave={() => setHoveredTokenId(null)}
-                  className="inline-block px-0.5 transition-colors duration-100"
-                  style={{
-                    backgroundColor: isActive ? FOOTER_PALETTE.vermilion : 'transparent',
-                    color: isActive ? FOOTER_PALETTE.paperSoft : FOOTER_PALETTE.ink,
-                    opacity: res.state === 'uncommitted' ? 0.24 : 1,
-                  }}
-                >
-                  {res.text}
-                </span>
-              );
-            })}
-            {/* THE CLIMAX PERIOD "." — Empty until Football slams in! */}
-            <span
-              ref={mottoPeriodRef}
-              className="inline-block -ml-[0.22em] font-sans font-black not-italic transition-all duration-150"
-              style={{
-                color: FOOTER_PALETTE.vermilion,
-                opacity: periodLanded ? 1 : 0.08,
-                transform: periodLanded ? 'scale(1)' : 'scale(0.3)',
-              }}
-            >
-              .
-            </span>
+            {mottoTokens.map((tk) => (
+              <span
+                key={tk.id}
+                ref={bindTokenRef(tk.id)}
+                onMouseEnter={() => {
+                  hoveredTokenIdRef.current = tk.id;
+                }}
+                onMouseLeave={() => {
+                  if (hoveredTokenIdRef.current === tk.id) hoveredTokenIdRef.current = null;
+                }}
+                className="inline-block px-0.5 transition-colors duration-75"
+              >
+                {tk.text}
+              </span>
+            ))}
           </p>
         </div>
 
         {/* ====================================================================
-            ROW 3: MINIMALIST CYCLIST = LIVE STREAMING PROGRESS BAR & ENDLESS ROAD
+            ROW 3: MINIMALIST CYCLIST = LIVE STREAMING PROGRESS & ENDLESS ROAD
             ==================================================================== */}
         <div className="relative z-30 mt-5 sm:mt-6">
           <button
@@ -866,7 +967,6 @@ export default function GenerativeFooter({
               role="img"
               aria-hidden="true"
             >
-              {/* Full faint endless road line */}
               <path
                 ref={roadLineRef}
                 d={buildRoadPath(0)}
@@ -874,7 +974,6 @@ export default function GenerativeFooter({
                 stroke="rgba(25, 34, 44, 0.18)"
                 strokeWidth="1.5"
               />
-              {/* Rolled-out streaming progress trail behind the cyclist */}
               <path
                 ref={progressLineRef}
                 d={buildRoadPath(0)}
@@ -882,13 +981,18 @@ export default function GenerativeFooter({
                 stroke={FOOTER_PALETTE.cobalt}
                 strokeWidth="2.4"
               />
-              {/* Minimalist Geometric Cyclist Silhouette (keeps 1:1 proportions cleanly) */}
+              {/* Scrolling subtle road mileage ticks for unmistakable endless forward motion */}
+              <g ref={roadTicksRef} stroke="rgba(25, 34, 44, 0.28)" strokeWidth="1.2">
+                {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+                  <line key={i} x1={i * 160} y1="33" x2={i * 160} y2="38" />
+                ))}
+              </g>
+              {/* Minimalist Geometric Cyclist Silhouette */}
               <g ref={bikeGroupRef} transform="translate(980, 31)">
                 <g ref={bikeSpeedLinesRef} style={{ opacity: 0 }}>
                   <line x1="-42" y1="-15" x2="-22" y2="-15" stroke={FOOTER_PALETTE.vermilion} strokeWidth="2" strokeLinecap="round" />
                   <line x1="-50" y1="-9" x2="-26" y2="-9" stroke={FOOTER_PALETTE.cobalt} strokeWidth="1.5" strokeLinecap="round" />
                 </g>
-                {/* Rear & front wheels */}
                 <g transform="translate(-11, -8)">
                   <circle r="7.5" fill="none" stroke={FOOTER_PALETTE.ink} strokeWidth="1.8" />
                   <g ref={bikeWheelARef}>
@@ -903,7 +1007,6 @@ export default function GenerativeFooter({
                     <line x1="0" y1="-6" x2="0" y2="6" stroke={FOOTER_PALETTE.ink} strokeWidth="0.9" opacity="0.5" />
                   </g>
                 </g>
-                {/* Minimalist road frame + rider silhouette */}
                 <path
                   d="M -11 -8 L -1 -8 L 7 -18 L -5 -18 Z M -1 -8 L -5 -18 M 11 -8 L 7 -18 L 11 -21"
                   fill="none"
@@ -927,7 +1030,7 @@ export default function GenerativeFooter({
         </div>
 
         {/* ====================================================================
-            ROW 4: STREAMED UTILITY LINKS (Small text streams just like big text!)
+            ROW 4: STREAMED UTILITY LINKS
             ==================================================================== */}
         <div className="relative z-30 mt-4 pt-3 border-t border-[#19222C]/14 flex flex-col sm:flex-row sm:items-center justify-between gap-3 font-mono text-xs pointer-events-auto">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
@@ -937,7 +1040,7 @@ export default function GenerativeFooter({
               rel="noopener noreferrer"
               className="text-[#19222C] hover:text-[#2848D7] transition-colors"
             >
-              {renderUtilityText('u-github')}
+              {renderUtilitySpan('u-github')}
             </a>
             <a
               href={scholarUrl}
@@ -945,24 +1048,30 @@ export default function GenerativeFooter({
               rel="noopener noreferrer"
               className="text-[#19222C] hover:text-[#2848D7] transition-colors"
             >
-              {renderUtilityText('u-scholar')}
+              {renderUtilitySpan('u-scholar')}
             </a>
             <a
               href={`mailto:${academicEmail}`}
               className="text-[#4A5563] hover:text-[#2848D7] transition-colors"
             >
-              {renderUtilityText('u-email')}
+              {renderUtilitySpan('u-email')}
+            </a>
+            <a
+              href={`mailto:${personalEmail}`}
+              className="text-[#4A5563] hover:text-[#2848D7] transition-colors"
+            >
+              {renderUtilitySpan('u-qq')}
             </a>
           </div>
 
           <div className="flex items-center justify-between sm:justify-end gap-5 text-[#4A5563]">
-            <span>{renderUtilityText('u-copy')}</span>
+            <span>{renderUtilitySpan('u-copy')}</span>
             <button
               type="button"
               onClick={() => window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' })}
               className="cursor-pointer text-[#19222C] hover:text-[#2848D7] transition-colors"
             >
-              {renderUtilityText('u-top')}
+              {renderUtilitySpan('u-top')}
             </button>
           </div>
         </div>
