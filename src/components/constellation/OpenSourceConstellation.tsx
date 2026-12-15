@@ -338,7 +338,7 @@ export default function OpenSourceConstellation({
                       className="w-2 h-2 rounded-full shrink-0"
                       style={{ backgroundColor: proj.colorHex }}
                     />
-                    {proj.isLeadOrMaintainer && (
+                    {proj.isLeadOrMaintainer && proj.orgId !== 'ZXJC' && (
                       <span className="text-[#f59e0b] text-[0.68rem] leading-none" aria-label="Lead">
                         ★
                       </span>
@@ -573,28 +573,39 @@ export default function OpenSourceConstellation({
             />
           )}
 
-          {/* Bottom-Left Compact Color Legend */}
+          {/* Bottom-Left Energy-Efficiency Stepped PR Tier Legend */}
           <div
-            className={`absolute bottom-5 left-5 sm:left-7 z-20 flex flex-wrap items-center gap-3 rounded-full px-3.5 py-1.5 font-mono text-[0.68rem] backdrop-blur-md border transition-colors ${
+            className={`absolute bottom-5 left-5 sm:left-7 z-20 rounded-2xl px-3.5 py-2.5 font-mono text-[0.66rem] backdrop-blur-md border transition-colors ${
               isTheaterDark
-                ? 'bg-[#10172b]/80 border-white/12 text-slate-300'
-                : 'bg-[#F2F0EB]/70 border-[#1F2C3D]/12 text-[#2F3E50] shadow-[0_2px_8px_rgba(25,36,52,0.05)]'
+                ? 'bg-[#10172b]/84 border-white/12 text-slate-300'
+                : 'bg-[#FAFBFD]/82 border-[#17191F]/12 text-[#2E323D] shadow-[0_4px_14px_rgba(23,25,31,0.06)]'
             }`}
           >
-            <span className="inline-flex items-center gap-1.5">
-              <span className="text-[#f59e0b] text-xs leading-none">★</span>
-              <span>{isZh ? 'Lead / 维护者' : 'Lead / Maintainer'}</span>
-            </span>
-            <span className="opacity-30">|</span>
-            <span className="inline-flex items-center gap-1.5">
-              <span
-                className="w-12 h-2 rounded-full"
-                style={{
-                  background: 'linear-gradient(90deg, #38bdf8 0%, #10b981 36%, #a855f7 70%, #f59e0b 100%)',
-                }}
-              />
-              <span>{isZh ? 'PR 梯度 (0·50·100·150+)' : 'PR Tiers (0·50·100·150+)'}</span>
-            </span>
+            <div className="flex items-center justify-between gap-4 mb-2 opacity-80">
+              <span className="font-semibold tracking-wider uppercase">
+                {isZh ? 'PR 数量梯度' : 'PR Tier Scale'}
+              </span>
+              <span className="inline-flex items-center gap-1 opacity-85">
+                <span className="text-[#f59e0b] text-[0.7rem] leading-none">★</span>
+                <span>{isZh ? '社区 Lead' : 'Lead'}</span>
+              </span>
+            </div>
+            <div className="space-y-1.5">
+              {[
+                { label: '0 – 49', widthClass: 'w-7', color: '#38bdf8' },
+                { label: '50 – 99', widthClass: 'w-11', color: '#10b981' },
+                { label: '100 – 149', widthClass: 'w-16', color: '#a855f7' },
+                { label: '150+', widthClass: 'w-[5.2rem]', color: '#f59e0b' },
+              ].map((tier) => (
+                <div key={tier.label} className="flex items-center gap-2.5 leading-none">
+                  <span
+                    className={`${tier.widthClass} h-[7px] rounded-r-full rounded-l-[2px] shrink-0`}
+                    style={{ backgroundColor: tier.color }}
+                  />
+                  <span className="tabular-nums opacity-85">{tier.label}</span>
+                </div>
+              ))}
+            </div>
           </div>
 
           {/* First-Visit Hint Pill (auto-disappears after first click) */}
@@ -862,7 +873,7 @@ export default function OpenSourceConstellation({
                               className="font-sans font-semibold text-sm truncate"
                               style={{ color: isTheaterDark ? proj.colorHex : undefined }}
                             >
-                              {proj.isLeadOrMaintainer ? '★ ' : ''}{proj.name}
+                              {proj.isLeadOrMaintainer && proj.orgId !== 'ZXJC' ? '★ ' : ''}{proj.name}
                             </div>
                             <div className="font-mono text-[0.68rem] text-slate-400">
                               {roleBadgeLabel(proj.role)} · ★ {proj.stars}
@@ -886,21 +897,28 @@ export default function OpenSourceConstellation({
                 })}
               </div>
 
-              {/* Mobile Legend */}
-              <div className="flex flex-wrap items-center gap-3 pt-2 font-mono text-[0.68rem] text-slate-400">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="text-[#f59e0b] text-xs leading-none">★</span>
-                  {isZh ? 'Lead / 维护者' : 'Lead / Maintainer'}
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span
-                    className="w-10 h-2 rounded-full"
-                    style={{
-                      background: 'linear-gradient(90deg, #38bdf8, #10b981, #a855f7, #f59e0b)',
-                    }}
-                  />
-                  {isZh ? 'PR 梯度 (0·50·100·150+)' : 'PR Tiers (0·50·100·150+)'}
-                </span>
+              {/* Mobile Energy-Efficiency Stepped Legend */}
+              <div className="pt-2 space-y-1.5 font-mono text-[0.66rem] text-slate-400">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-slate-300">{isZh ? 'PR 数量梯度' : 'PR Tier Scale'}</span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="text-[#f59e0b] text-xs leading-none">★</span>
+                    {isZh ? '社区 Lead' : 'Lead'}
+                  </span>
+                </div>
+                <div className="space-y-1">
+                  {[
+                    { label: '0 – 49', widthClass: 'w-7', color: '#38bdf8' },
+                    { label: '50 – 99', widthClass: 'w-11', color: '#10b981' },
+                    { label: '100 – 149', widthClass: 'w-16', color: '#a855f7' },
+                    { label: '150+', widthClass: 'w-[5.2rem]', color: '#f59e0b' },
+                  ].map((tier) => (
+                    <div key={tier.label} className="flex items-center gap-2 leading-none">
+                      <span className={`${tier.widthClass} h-[6px] rounded-r-full rounded-l-[2px]`} style={{ backgroundColor: tier.color }} />
+                      <span className="tabular-nums">{tier.label}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           )}
