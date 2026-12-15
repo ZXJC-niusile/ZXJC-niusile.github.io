@@ -31,6 +31,7 @@ class ParticleSystem {
 
       document.addEventListener('visibilitychange', this.#onVisibilityChange);
       window.addEventListener('pagehide', this.#onPageHide);
+      window.addEventListener('pageshow', this.#onPageShow);
 
       if (!document.hidden) {
         this.start();
@@ -49,8 +50,18 @@ class ParticleSystem {
     }
   };
 
-  #onPageHide = () => {
-    this.destroy();
+  #onPageHide = (e) => {
+    if (e.persisted) {
+      this.stop();
+    } else {
+      this.destroy();
+    }
+  };
+
+  #onPageShow = (e) => {
+    if (e.persisted && !document.hidden) {
+      this.start();
+    }
   };
 
   #animate = () => {
@@ -80,6 +91,7 @@ class ParticleSystem {
     this.stop();
     document.removeEventListener('visibilitychange', this.#onVisibilityChange);
     window.removeEventListener('pagehide', this.#onPageHide);
+    window.removeEventListener('pageshow', this.#onPageShow);
     this.controller?.dispose();
     this.controller = null;
   }

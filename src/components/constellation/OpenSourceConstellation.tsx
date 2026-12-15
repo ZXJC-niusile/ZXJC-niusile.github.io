@@ -46,10 +46,17 @@ export default function OpenSourceConstellation({
     const req = fetch('/data/github-snapshot.json')
       .then((res) => (res.ok ? (res.json() as Promise<GitHubSnapshot>) : null))
       .then((data) => {
-        if (data) setFullSnapshot(data);
+        if (data) {
+          setFullSnapshot(data);
+        } else {
+          snapshotReqRef.current = null;
+        }
         return data;
       })
-      .catch(() => null);
+      .catch(() => {
+        snapshotReqRef.current = null;
+        return null;
+      });
     snapshotReqRef.current = req;
     return req;
   }, [fullSnapshot]);
