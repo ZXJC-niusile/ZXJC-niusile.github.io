@@ -1,5 +1,6 @@
 ---
 import BrandMark from './BrandMark.astro';
+import { HEADER_CONFIG } from '../data/brandConfig';
 import {
   NAV_ITEMS,
   UI_STRINGS,
@@ -32,69 +33,68 @@ function isNavActive(itemId: string, href: string): boolean {
 
 <header
   data-site-header
-  class="sticky top-0 z-50 border-b border-[var(--hairline)] backdrop-blur-md transition-colors duration-300"
-  style="background-color: var(--nav-bg);"
+  data-header-state="top"
+  data-top-threshold={HEADER_CONFIG.topThresholdPx}
+  data-hide-delta={HEADER_CONFIG.hideDeltaPx}
+  data-show-delta={HEADER_CONFIG.showDeltaPx}
+  data-min-hide-y={HEADER_CONFIG.minHideScrollY}
+  class="site-header sticky top-0 z-50 w-full"
 >
-  <div class="studio-shell flex h-16 items-center justify-between gap-4">
+  <div class="studio-shell flex h-[62px] lg:h-[70px] items-center justify-between gap-6">
+    <!-- Left Brand Area: Rounded-Square Personal Avatar + 松鹤猫院 / ZXJC -->
     <a
       href={homeHref}
       aria-label={t.homeAria}
-      class="inline-flex items-center shrink-0 focus-visible:outline-none"
+      class="inline-flex items-center shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-md"
     >
-      <BrandMark darkSurface={isDark} />
+      <BrandMark locale={locale} darkSurface={isDark} />
     </a>
 
-    <!-- Desktop Global Navigation (6 sections; Brand Mark is Home) -->
-    <nav aria-label={t.navAria} class="hidden lg:flex items-center gap-1">
+    <!-- Center Navigation: Pure Editorial Typography (no numeric prefixes, no pills, no dots) -->
+    <nav aria-label={t.navAria} class="hidden lg:flex items-center gap-8">
       {
         NAV_ITEMS.map((item) => {
           const href = item.href[locale];
           const active = isNavActive(item.id, href);
+          const label = item.id === 'cv' && locale === 'zh' ? '简历' : item.label[locale];
           return (
             <a
               href={href}
               data-cv-link={item.id === 'cv' ? 'true' : undefined}
               aria-current={active ? 'page' : undefined}
               class:list={[
-                'group relative inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[0.86rem] font-medium transition-colors duration-200',
+                'header-nav-link group relative py-2 text-[0.94rem] tracking-[0.015em] transition-colors duration-200',
                 active
-                  ? 'text-[var(--ink)] bg-[var(--accent-soft)]'
-                  : 'text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--bg-subtle)]',
+                  ? 'font-semibold text-[var(--ink)]'
+                  : 'font-normal text-[var(--muted)] hover:text-[var(--ink)]',
               ]}
             >
-              <span class="font-mono text-[0.65rem] opacity-55">{item.index}</span>
-              <span>{item.label[locale]}</span>
-              {active && (
-                <span
-                  aria-hidden="true"
-                  class="w-1.5 h-1.5 rounded-full bg-[var(--accent)] ml-0.5"
-                />
-              )}
+              <span>{label}</span>
+              <span
+                aria-hidden="true"
+                class:list={[
+                  'header-nav-underline absolute left-0 right-0 bottom-0.5 h-[1.5px] bg-[var(--ink)] origin-left transition-transform duration-200 ease-out',
+                  active ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100',
+                ]}
+              />
             </a>
           );
         })
       }
     </nav>
 
-    <div class="flex items-center gap-2">
-      <a
-        href="/"
-        title={locale === 'zh' ? '返回彩色烟雾与数字雨落地页' : 'Open Smoke & Digital Rain Landing Portal'}
-        class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--hairline)] font-mono text-[0.7rem] tracking-[0.06em] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)] transition-colors"
-      >
-        <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent)]" aria-hidden="true" />
-        <span>{locale === 'zh' ? '落地页' : 'Portal'}</span>
-      </a>
+    <!-- Right Utility Area: Lightweight Language Switcher + Mobile Toggle -->
+    <div class="flex items-center gap-4">
       <a
         href={alternateHref}
         data-lang-switch={targetLocale}
         aria-label={t.switchLangAria}
         hreflang={targetLocale === 'zh' ? 'zh-CN' : 'en'}
-        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--hairline-strong)] font-mono text-[0.72rem] tracking-[0.08em] text-[var(--ink)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors"
+        class="inline-flex items-center gap-1.5 py-1 font-mono text-[0.76rem] tracking-[0.12em] uppercase text-[var(--muted)] hover:text-[var(--ink)] transition-colors duration-150"
       >
-        <span class={locale === 'zh' ? 'font-semibold' : 'opacity-45'}>中</span>
-        <span class="opacity-35">/</span>
-        <span class={locale === 'en' ? 'font-semibold' : 'opacity-45'}>EN</span>
+        <span class={locale === 'zh' ? 'text-[var(--ink)] font-semibold' : 'opacity-50'}>中</span>
+        <span class="opacity-35" aria-hidden="true">/</span>
+        <span class={locale === 'en' ? 'text-[var(--ink)] font-semibold' : 'opacity-50'}>EN</span>
       </a>
 
       <!-- Mobile Menu Button -->
@@ -104,15 +104,15 @@ function isNavActive(itemId: string, href: string): boolean {
         aria-controls="mobile-nav-drawer"
         aria-expanded="false"
         aria-label={t.menuOpen}
-        class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border border-[var(--hairline-strong)] text-[var(--ink)] hover:border-[var(--accent)] transition-colors cursor-pointer"
+        class="lg:hidden inline-flex items-center justify-center w-9 h-9 text-[var(--ink)] hover:opacity-75 transition-opacity cursor-pointer"
       >
-        <svg id="icon-menu-open" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <line x1="4" y1="8" x2="20" y2="8" />
-          <line x1="4" y1="16" x2="20" y2="16" />
+        <svg id="icon-menu-open" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+          <line x1="3" y1="8" x2="21" y2="8" />
+          <line x1="3" y1="16" x2="21" y2="16" />
         </svg>
-        <svg id="icon-menu-close" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <line x1="6" y1="6" x2="18" y2="18" />
-          <line x1="18" y1="6" x2="6" y2="18" />
+        <svg id="icon-menu-close" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+          <line x1="5" y1="5" x2="19" y2="19" />
+          <line x1="19" y1="5" x2="5" y2="19" />
         </svg>
       </button>
     </div>
@@ -124,43 +124,41 @@ function isNavActive(itemId: string, href: string): boolean {
     hidden
     class="lg:hidden border-t border-[var(--hairline)] bg-[var(--bg)]"
   >
-    <div class="studio-shell py-5 flex flex-col gap-1.5">
+    <div class="studio-shell py-5 flex flex-col gap-1">
       {
         NAV_ITEMS.map((item) => {
           const href = item.href[locale];
           const active = isNavActive(item.id, href);
+          const label = item.id === 'cv' && locale === 'zh' ? '简历' : item.label[locale];
           return (
             <a
               href={href}
               data-cv-link={item.id === 'cv' ? 'true' : undefined}
               aria-current={active ? 'page' : undefined}
               class:list={[
-                'flex items-center justify-between px-4 py-3 rounded-xl border transition-colors',
+                'flex items-center justify-between py-3 border-b border-[var(--hairline)] transition-colors',
                 active
-                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--ink)]'
-                  : 'border-transparent hover:border-[var(--hairline)] text-[var(--ink-secondary)]',
+                  ? 'text-[var(--ink)] font-semibold'
+                  : 'text-[var(--muted)] hover:text-[var(--ink)]',
               ]}
             >
-              <span class="flex items-center gap-3">
-                <span class="font-mono text-xs text-[var(--muted)]">{item.index}</span>
-                <span class="text-base font-medium">{item.label[locale]}</span>
-              </span>
-              <span class="font-mono text-xs text-[var(--muted)]" aria-hidden="true">→</span>
+              <span class="text-base">{label}</span>
+              <span class="font-mono text-xs opacity-60" aria-hidden="true">→</span>
             </a>
           );
         })
       }
-      <div class="mt-3 pt-3 border-t border-[var(--hairline)] flex items-center justify-between px-2">
+      <div class="pt-4 flex items-center justify-between text-xs font-mono">
         <a
           href="/"
-          class="font-mono text-xs text-[var(--muted)] hover:text-[var(--ink)]"
+          class="text-[var(--muted)] hover:text-[var(--ink)] transition-colors"
         >
-          {locale === 'zh' ? '← 烟雾数字雨落地页' : '← Landing Portal'}
+          {locale === 'zh' ? '← 烟雾数字雨入口' : '← Intro Portal'}
         </a>
         <a
           href={alternateHref}
           data-lang-switch={targetLocale}
-          class="font-mono text-xs text-[var(--accent)]"
+          class="text-[var(--ink)] font-semibold"
         >
           {t.switchLangAria} →
         </a>
@@ -169,33 +167,157 @@ function isNavActive(itemId: string, href: string): boolean {
   </div>
 </header>
 
+<style>
+  .site-header {
+    background-color: transparent;
+    border-bottom: 1px solid transparent;
+    transform: translateY(0);
+    transition:
+      transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 220ms ease,
+      border-color 220ms ease,
+      backdrop-filter 220ms ease;
+  }
+
+  .site-header[data-header-state='scrolled'] {
+    background-color: var(--nav-bg);
+    border-bottom-color: var(--hairline);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  .site-header[data-header-state='hidden'] {
+    background-color: var(--nav-bg);
+    border-bottom-color: var(--hairline);
+    transform: translateY(-100%);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-header {
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+    .site-header[data-header-state='hidden'] {
+      transform: translateY(0);
+    }
+  }
+</style>
+
 <script is:inline>
   (() => {
+    const header = document.querySelector('[data-site-header]');
     const btn = document.getElementById('mobile-menu-toggle');
     const drawer = document.getElementById('mobile-nav-drawer');
     const openIcon = document.getElementById('icon-menu-open');
     const closeIcon = document.getElementById('icon-menu-close');
-    if (!btn || !drawer) return;
+    if (!header) return;
 
-    const setOpen = (open) => {
-      btn.setAttribute('aria-expanded', String(open));
-      drawer.hidden = !open;
-      if (openIcon && closeIcon) {
-        openIcon.classList.toggle('hidden', open);
-        closeIcon.classList.toggle('hidden', !open);
+    const topThreshold = Number(header.getAttribute('data-top-threshold')) || 24;
+    const hideDelta = Number(header.getAttribute('data-hide-delta')) || 14;
+    const showDelta = Number(header.getAttribute('data-show-delta')) || 10;
+    const minHideY = Number(header.getAttribute('data-min-hide-y')) || 96;
+
+    let lastY = window.scrollY;
+    let accumDelta = 0;
+    let lastDir = 0;
+    let hovering = false;
+    let menuOpen = false;
+    let ticking = false;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    const setState = (next) => {
+      if (header.getAttribute('data-header-state') !== next) {
+        header.setAttribute('data-header-state', next);
       }
     };
 
-    btn.addEventListener('click', () => {
-      const next = btn.getAttribute('aria-expanded') !== 'true';
-      setOpen(next);
-    });
+    const setMenuOpen = (open) => {
+      menuOpen = open;
+      if (btn && drawer) {
+        btn.setAttribute('aria-expanded', String(open));
+        drawer.hidden = !open;
+        if (openIcon && closeIcon) {
+          openIcon.classList.toggle('hidden', open);
+          closeIcon.classList.toggle('hidden', !open);
+        }
+      }
+      if (open) {
+        setState(window.scrollY <= topThreshold ? 'top' : 'scrolled');
+      }
+    };
 
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && btn.getAttribute('aria-expanded') === 'true') {
-        setOpen(false);
-        btn.focus();
+    const evaluate = () => {
+      ticking = false;
+      const y = Math.max(0, window.scrollY);
+      const dy = y - lastY;
+      lastY = y;
+
+      // State 1 & 4: At Top / Return to Top -> transparent
+      if (y <= topThreshold) {
+        accumDelta = 0;
+        lastDir = 0;
+        setState('top');
+        return;
+      }
+
+      // Keep visible when interacting with header, keyboard-focused inside header, or mobile drawer open
+      const focusedInside = header.contains(document.activeElement);
+      if (hovering || menuOpen || focusedInside || reducedMotion.matches) {
+        setState('scrolled');
+        return;
+      }
+
+      if (dy === 0) return;
+      const dir = dy > 0 ? 1 : -1;
+      if (dir !== lastDir) {
+        accumDelta = dy;
+        lastDir = dir;
+      } else {
+        accumDelta += dy;
+      }
+
+      // State 2: Scrolling Down -> smoothly exit viewport
+      if (dir === 1 && y >= minHideY && accumDelta >= hideDelta) {
+        setState('hidden');
+        accumDelta = 0;
+      }
+      // State 3: Scrolling Up -> re-appear with frosted solid surface
+      else if (dir === -1 && Math.abs(accumDelta) >= showDelta) {
+        setState('scrolled');
+        accumDelta = 0;
+      }
+    };
+
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(evaluate);
+      }
+    };
+
+    header.addEventListener('mouseenter', () => {
+      hovering = true;
+      if (header.getAttribute('data-header-state') === 'hidden') {
+        setState('scrolled');
       }
     });
+    header.addEventListener('mouseleave', () => {
+      hovering = false;
+    });
+    header.addEventListener('focusin', () => {
+      setState(window.scrollY <= topThreshold ? 'top' : 'scrolled');
+    });
+
+    if (btn && drawer) {
+      btn.addEventListener('click', () => setMenuOpen(!menuOpen));
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && menuOpen) {
+          setMenuOpen(false);
+          btn.focus();
+        }
+      });
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    evaluate();
   })();
 </script>

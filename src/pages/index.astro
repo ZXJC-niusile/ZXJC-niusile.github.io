@@ -1,5 +1,7 @@
 ---
+import { getActiveBrandIcons } from '../data/brandConfig';
 const siteOrigin = Astro.site?.toString().replace(/\/$/, '') || 'https://zxjc-niusile.github.io';
+const brandIcons = getActiveBrandIcons();
 ---
 
 <!doctype html>
@@ -15,7 +17,12 @@ const siteOrigin = Astro.site?.toString().replace(/\/$/, '') || 'https://zxjc-ni
     />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href={brandIcons.faviconIco} sizes="any" />
+    <link rel="icon" type="image/png" sizes="16x16" href={brandIcons.favicon16} />
+    <link rel="icon" type="image/png" sizes="32x32" href={brandIcons.favicon32} />
+    <link rel="icon" type="image/png" sizes="48x48" href={brandIcons.favicon48} />
+    <link rel="apple-touch-icon" sizes="180x180" href={brandIcons.appleTouchIcon} />
+    <link rel="manifest" href={brandIcons.manifest} />
     <link rel="canonical" href={`${siteOrigin}/`} />
     <link rel="alternate" hreflang="zh-CN" href={`${siteOrigin}/`} />
     <link rel="alternate" hreflang="en" href={`${siteOrigin}/en/`} />

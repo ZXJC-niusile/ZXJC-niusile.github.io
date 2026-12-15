@@ -1,40 +1,50 @@
 ---
+import { BRAND_ICON_CONFIG, getActiveBrandIcons } from '../data/brandConfig';
+import type { Locale } from '../i18n/ui';
+
 interface Props {
+  locale?: Locale;
   compact?: boolean;
   darkSurface?: boolean;
 }
 
-const { compact = false, darkSurface = false } = Astro.props;
+const { locale = 'zh', compact = false, darkSurface = false } = Astro.props;
+const icons = getActiveBrandIcons();
+const size = compact ? 36 : BRAND_ICON_CONFIG.headerAvatarPx;
+const radius = compact ? 8 : BRAND_ICON_CONFIG.headerAvatarRadiusPx;
 ---
 
-<span class="inline-flex items-center gap-2.5 group select-none">
+<span class="inline-flex items-center gap-3 select-none group">
   <span
-    class:list={[
-      'relative flex items-center justify-center rounded-[7px] border transition-transform duration-300 group-hover:scale-[1.04]',
-      compact ? 'w-7 h-7' : 'w-8 h-8',
-      darkSurface
-        ? 'bg-[#12161F] border-white/20 text-[#F1F5F9]'
-        : 'bg-[var(--surface-dark)] border-black/15 text-[#F5F3EE]',
-    ]}
-    aria-hidden="true"
+    class="relative inline-block shrink-0 overflow-hidden bg-[var(--bg-subtle)]"
+    style={`width:${size}px;height:${size}px;border-radius:${radius}px;`}
   >
-    <svg viewBox="0 0 32 32" class="w-4 h-4" fill="none">
-      <path
-        d="M7 9H25L7 23H25"
-        stroke="currentColor"
-        stroke-width="2.4"
-        stroke-linecap="square"
-        stroke-linejoin="miter"
-      />
-      <circle cx="25" cy="9" r="2.5" fill="#C84B31" />
-      <line x1="7" y1="16" x2="17" y2="16" stroke="#C84B31" stroke-width="1.8" />
-    </svg>
+    <img
+      src={icons.headerAvatar}
+      width={size}
+      height={size}
+      alt={icons.alt[locale]}
+      decoding="async"
+      fetchpriority="high"
+      class="w-full h-full object-cover block"
+    />
   </span>
-  <span class="flex items-baseline gap-2">
-    <span class="font-[var(--font-display)] text-[1.1rem] font-semibold tracking-[-0.015em] text-[var(--ink)]">
+  <span class="flex flex-col leading-none">
+    <span
+      class:list={[
+        'font-serif font-semibold tracking-[0.04em] transition-colors duration-200',
+        compact ? 'text-[1.02rem]' : 'text-[1.22rem]',
+        darkSurface ? 'text-[#E9EEE7]' : 'text-[var(--ink)]',
+      ]}
+    >
       松鹤猫院
     </span>
-    <span class="font-mono text-[0.68rem] tracking-[0.14em] uppercase text-[var(--muted)] border-l border-[var(--hairline-strong)] pl-2">
+    <span
+      class:list={[
+        'mt-1 font-mono text-[0.66rem] font-medium uppercase tracking-[0.22em] transition-colors duration-200',
+        darkSurface ? 'text-[#9CB0A3]' : 'text-[var(--muted)]',
+      ]}
+    >
       ZXJC
     </span>
   </span>

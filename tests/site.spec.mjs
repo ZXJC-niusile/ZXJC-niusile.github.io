@@ -379,6 +379,66 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
     expect(await page.evaluate(() => window.localStorage.getItem('cv-lang-pref'))).toBe('en');
   });
 
+  test('Global Header scroll state machine, brand favicons & Generative Sports Editorial Footer work cleanly', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/research/', { waitUntil: 'networkidle' });
+
+    // 1. Brand icons & multi-size favicons (no obsolete favicon.svg)
+    await expect(page.locator('link[href="/favicon.svg"]')).toHaveCount(0);
+    await expect(page.locator('link[href="/favicon.ico"]')).toHaveCount(1);
+    await expect(page.locator('link[href="/icons/favicon-32.png"]')).toHaveCount(1);
+    await expect(page.locator('link[href="/icons/apple-touch-icon.png"]')).toHaveCount(1);
+
+    // 2. Minimal Editorial Header: avatar visible, no numeric prefixes, no Portal pill, 4-state scroll
+    const header = page.locator('[data-site-header]');
+    await expect(header).toHaveAttribute('data-header-state', 'top');
+    const avatarImg = header.locator('img[src="/icons/brand-avatar-256.webp"]');
+    await expect(avatarImg).toBeVisible();
+    expect(await avatarImg.evaluate((el) => el.naturalWidth)).toBeGreaterThan(0);
+    await expect(header.locator('nav')).not.toContainText('01');
+    await expect(header.getByRole('link', { name: /落地页|Portal/i })).toHaveCount(0);
+
+    // Scroll down -> hidden, scroll up -> scrolled, scroll to top -> top
+    await page.evaluate(() => window.scrollTo(0, 420));
+    await page.waitForTimeout(220);
+    await expect(header).toHaveAttribute('data-header-state', 'hidden');
+
+    await page.evaluate(() => window.scrollTo(0, 260));
+    await page.waitForTimeout(220);
+    await expect(header).toHaveAttribute('data-header-state', 'scrolled');
+
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(220);
+    await expect(header).toHaveAttribute('data-header-state', 'top');
+
+    // 3. Generative Sports Editorial Footer: reveal, Resample seed change, verified links only
+    const footer = page.locator('[data-site-footer]');
+    await footer.scrollIntoViewIfNeeded();
+    await expect(footer).toBeVisible();
+    await expect(footer.getByText('松', { exact: true })).toBeVisible();
+    await expect(footer.getByText('鹤', { exact: true })).toBeVisible();
+    await expect(footer.getByText('猫', { exact: true })).toBeVisible();
+    await expect(footer.getByText('院', { exact: true })).toBeVisible();
+    await expect(footer.getByText('བཀྲ་ཤིས་བདེ་ལེགས')).toBeVisible();
+    await expect(footer.getByText(/I've got a long way to go/)).toBeVisible();
+
+    // Verified real links only; zero Astro/GH Pages bloat or second email
+    await expect(footer.locator('a[href="https://github.com/ZXJC-niusile"]')).toBeVisible();
+    await expect(footer.locator('a[href*="scholar.google.com"]')).toBeVisible();
+    await expect(footer.locator('a[href="mailto:jiancuozhaxi@bistu.edu.cn"]')).toBeVisible();
+    await expect(footer.locator('a[href="mailto:2632590648@qq.com"]')).toHaveCount(0);
+    await expect(footer).not.toContainText('Built with Astro');
+
+    // Resample updates the seed hex
+    const seedBefore = await footer.getByText(/SEED #[0-9A-F]{4}/).innerText();
+    await footer.getByRole('button', { name: /Resample/i }).click();
+    await page.waitForTimeout(120);
+    const seedAfter = await footer.getByText(/SEED #[0-9A-F]{4}/).innerText();
+    expect(seedAfter).not.toBe(seedBefore);
+  });
+
   test('Mobile navigation drawer opens and closes via keyboard Escape', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/home/', { waitUntil: 'networkidle' });

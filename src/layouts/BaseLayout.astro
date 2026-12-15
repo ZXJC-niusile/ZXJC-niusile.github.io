@@ -8,6 +8,7 @@ import {
   type Locale,
 } from '../i18n/ui';
 import { SITE_PROFILE } from '../data/profile';
+import { getActiveBrandIcons } from '../data/brandConfig';
 
 export type SurfaceTheme = 'studio' | 'gallery' | 'academic' | 'observatory' | 'editorial' | 'journal' | 'document';
 
@@ -45,6 +46,7 @@ const zhAltUrl = new URL(getAlternateUrl(currentPath, 'zh'), siteOrigin).toStrin
 const enAltUrl = new URL(getAlternateUrl(currentPath, 'en'), siteOrigin).toString();
 const fullTitle = title.includes('松鹤猫院') ? title : `${title} — 松鹤猫院 · ZXJC`;
 const htmlLang = locale === 'zh' ? 'zh-CN' : 'en';
+const brandIcons = getActiveBrandIcons();
 
 const defaultPersonSchema = {
   '@context': 'https://schema.org',
@@ -76,7 +78,12 @@ const jsonLdPayload = structuredData ?? defaultPersonSchema;
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex, follow" />}
 
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href={brandIcons.faviconIco} sizes="any" />
+    <link rel="icon" type="image/png" sizes="16x16" href={brandIcons.favicon16} />
+    <link rel="icon" type="image/png" sizes="32x32" href={brandIcons.favicon32} />
+    <link rel="icon" type="image/png" sizes="48x48" href={brandIcons.favicon48} />
+    <link rel="apple-touch-icon" sizes="180x180" href={brandIcons.appleTouchIcon} />
+    <link rel="manifest" href={brandIcons.manifest} />
     <link rel="canonical" href={canonicalUrl} />
     <link rel="alternate" hreflang="zh-CN" href={zhAltUrl} />
     <link rel="alternate" hreflang="en" href={enAltUrl} />
