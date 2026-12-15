@@ -442,84 +442,47 @@ const regionalHonors = HONORS_LIST.filter((h) => h.level === 'regional');
       </section>
 
       <!-- =================================================================
-           5. 个人其他信息 (HONORS, SKILLS & OPEN SOURCE)
+           5. 奖项 (AWARDS)
            ================================================================= -->
       <section class="space-y-7">
         <div class="flex flex-wrap items-baseline justify-between gap-3 pb-3 border-b border-[var(--hairline-strong)]">
           <div class="flex items-baseline gap-3">
             <h2 class="display-serif text-2xl sm:text-3xl text-[var(--ink)]">
-              {isZh ? '个人其他信息' : 'Honors & Skills'}
+              {isZh ? '奖项' : 'Awards'}
             </h2>
             <span class="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">
-              04 // MORE
+              04 // AWARDS
             </span>
           </div>
-          <span class="text-xs sm:text-sm text-[var(--muted)]">
-            {isZh ? '竞赛获奖、技术栈与开源社区总览' : 'Competition awards, technical stack & open source'}
-          </span>
         </div>
 
-        <div class="space-y-8">
-          <!-- Honors & Awards -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div class="space-y-3">
-              <h3 class="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
-                {isZh ? '国家级奖项' : 'National Awards'}
-              </h3>
-              <ul class="space-y-2.5 text-[0.95rem] text-[var(--ink-secondary)] leading-relaxed">
-                {nationalHonors.map((h) => (
-                  <li class="flex gap-3">
-                    <span class="font-mono text-sm text-[var(--accent)] font-semibold shrink-0">{h.year}</span>
-                    <span>{h.title[locale]}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div class="space-y-3">
-              <h3 class="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
-                {isZh ? '赛区及省市级奖项' : 'Regional & Municipal Awards'}
-              </h3>
-              <ul class="space-y-2.5 text-[0.95rem] text-[var(--ink-secondary)] leading-relaxed">
-                {regionalHonors.map((h) => (
-                  <li class="flex gap-3">
-                    <span class="font-mono text-sm text-[var(--accent-2)] font-semibold shrink-0">{h.year}</span>
-                    <span>{h.title[locale]}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div class="space-y-3">
+            <h3 class="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
+              {isZh ? '国家级奖项' : 'National Awards'}
+            </h3>
+            <ul class="space-y-2.5 text-[0.95rem] text-[var(--ink-secondary)] leading-relaxed">
+              {nationalHonors.map((h) => (
+                <li class="flex gap-3">
+                  <span class="font-mono text-sm text-[var(--accent)] font-semibold shrink-0">{h.year}</span>
+                  <span>{h.title[locale]}</span>
+                </li>
+              ))}
+            </ul>
           </div>
 
-          <!-- Technical Skills -->
-          <div class="pt-6 border-t border-[var(--hairline)] grid grid-cols-1 sm:grid-cols-2 gap-6">
-            {SITE_PROFILE.technicalSkills.map((grp) => (
-              <div class="space-y-1.5">
-                <div class="font-semibold text-[var(--ink)] text-sm">
-                  {grp.group[locale]}
-                </div>
-                <div class="text-sm text-[var(--ink-secondary)] leading-relaxed">
-                  {grp.items.join(' · ')}
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <!-- Quick Links -->
-          <div class="no-print pt-6 border-t border-[var(--hairline)] flex flex-wrap items-center justify-between gap-4 font-mono text-sm text-[var(--muted)]">
-            <span>
-              {isZh
-                ? '开源记录：全仓库累计 321 项合并 PR（含 100 项上游社区合并 PR）'
-                : 'Open Source: 321 merged PRs total (100 merged upstream across 9 repositories)'}
-            </span>
-            <div class="flex gap-5">
-              <a href={localizePath('/projects/', locale)} class="text-[var(--accent)] hover:underline font-semibold">
-                {isZh ? '查看全部项目与开源 →' : 'Projects & OSS →'}
-              </a>
-              <a href={localizePath('/life/', locale)} class="text-[var(--accent)] hover:underline font-semibold">
-                {isZh ? '个人生活 →' : 'Life →'}
-              </a>
-            </div>
+          <div class="space-y-3">
+            <h3 class="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
+              {isZh ? '赛区及省市级奖项' : 'Regional & Municipal Awards'}
+            </h3>
+            <ul class="space-y-2.5 text-[0.95rem] text-[var(--ink-secondary)] leading-relaxed">
+              {regionalHonors.map((h) => (
+                <li class="flex gap-3">
+                  <span class="font-mono text-sm text-[var(--accent-2)] font-semibold shrink-0">{h.year}</span>
+                  <span>{h.title[locale]}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </section>
