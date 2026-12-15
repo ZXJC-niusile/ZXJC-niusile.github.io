@@ -147,6 +147,8 @@ export function createParticleFlowSystem(
       uScaleFactor: { value: 600 },
       uReducedMotion: { value: 0 },
       uGlobalFade: { value: 1 },
+      uConverge: { value: 0 },
+      uFocusTarget: { value: new THREE.Vector3(0, 0.2, 0.75) },
       uStreamBoost: { value: streamBoosts },
     },
     vertexShader: /* glsl */ `
@@ -165,6 +167,8 @@ export function createParticleFlowSystem(
       uniform float uScaleFactor;
       uniform float uReducedMotion;
       uniform float uGlobalFade;
+      uniform float uConverge;
+      uniform vec3 uFocusTarget;
       uniform float uStreamBoost[${maxStreams}];
 
       varying vec3 vColor;
@@ -185,6 +189,14 @@ export function createParticleFlowSystem(
         float midBell = sin(u * 3.14159265);
         float wave = sin(uTime * 1.6 + aPhase * 25.0) * 0.035 * midBell * (1.0 - uReducedMotion);
         vec3 pos = curvePos + aSpread * (0.28 + 0.85 * midBell) + vec3(0.0, wave, wave * 0.6);
+
+        // On org focus (or return), burst flow particles outward then rush them directly into the focused org!
+        if (uConverge > 0.001 && uReducedMotion < 0.5) {
+          float burstArc = sin(clamp(uConverge, 0.0, 1.0) * 3.14159265);
+          vec3 burstDir = normalize(aSpread + vec3(sin(aPhase * 31.4), cos(aPhase * 19.7), sin(aPhase * 11.3)) * 0.08);
+          float pullT = smoothstep(0.05, 0.88, uConverge);
+          pos = mix(pos + burstDir * (burstArc * 1.35), uFocusTarget, pullT);
+        }
 
         // Smooth OKLab-backed 3-stop perceptual color gradient + luminous mid-stream pulse
         vec3 col = u < 0.5
@@ -254,9 +266,10 @@ export function createParticleFlowSystem(
     mat.uniforms.uTime.value = ctx.elapsed;
     mat.uniforms.uScaleFactor.value = scaleFactor;
     mat.uniforms.uReducedMotion.value = ctx.reducedMotion ? 1.0 : 0.0;
-    // Keep streams subtly alive during focus transition so org-to-org energy stays connected
+    mat.uniforms.uConverge.value = ctx.theaterProgress;
+    // Dissolve completely to 0 once converged into the focused org so the backdrop stays 100% spotless!
     const visScale = ctx.visibilityScale ?? 1.0;
-    mat.uniforms.uGlobalFade.value = Math.max(0.14, 1.0 - ctx.theaterProgress * 0.82) * visScale;
+    mat.uniforms.uGlobalFade.value = Math.max(0.0, 1.0 - ctx.theaterProgress * 1.45) * visScale;
   };
 
   return {
