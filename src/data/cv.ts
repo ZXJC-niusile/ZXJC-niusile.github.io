@@ -7,14 +7,17 @@ export interface InlineSegment {
 
 export interface ExperienceItem {
   id: string;
-  org: BilingualText;
+  /** Primary institution / company name */
+  institution: BilingualText;
+  /** Secondary lab, center, or department name */
+  unit?: BilingualText;
   orgUrl?: string;
   logo?: string;
   role: BilingualText;
   period: string;
   location?: BilingualText;
   advisor?: BilingualText;
-  /** Concise single-sentence academic CV summary (preferred over long resume bullets) */
+  /** Concise single-sentence academic CV summary */
   summary?: InlineSegment[];
   summaryLinks?: Array<{ label: BilingualText; url: string }>;
   bullets?: Array<{
@@ -24,9 +27,9 @@ export interface ExperienceItem {
   }>;
 }
 
-export interface CampusActivityItem {
+export interface EditorialActivityItem {
   id: string;
-  title: BilingualText;
+  organization: BilingualText;
   role: BilingualText;
   period: string;
   detail: BilingualText;
@@ -36,18 +39,26 @@ export interface CampusActivityItem {
 export interface HonorItem {
   year: string;
   level: 'national' | 'regional';
-  title: BilingualText;
+  event: BilingualText;
+  award: BilingualText;
 }
 
 export const RESEARCH_EXPERIENCES: ExperienceItem[] = [
   {
     id: 'bupt-gamma',
-    org: { zh: '北京邮电大学 · GAMMA Lab', en: 'BUPT · GAMMA Lab' },
+    institution: {
+      zh: '北京邮电大学',
+      en: 'Beijing University of Posts and Telecommunications (BUPT)',
+    },
+    unit: {
+      zh: 'GAMMA Lab · 图数据挖掘与机器学习实验室',
+      en: 'GAMMA Lab · Graph Data Mining & Machine Learning Lab',
+    },
     orgUrl: 'http://shichuan.org/',
     logo: '/images/orgs/BUPT-GAMMA.png',
     role: {
-      zh: '图学习算法实习生｜图数据挖掘与机器学习实验室',
-      en: 'Graph Learning Algorithm Intern · Graph Data Mining & ML Lab',
+      zh: '图学习算法实习生',
+      en: 'Graph Learning Algorithm Intern',
     },
     period: '2026.01 — 2026.08',
     location: { zh: '北京', en: 'Beijing' },
@@ -68,9 +79,13 @@ export const RESEARCH_EXPERIENCES: ExperienceItem[] = [
   },
   {
     id: 'buaa-vrlab',
-    org: {
-      zh: '北京航空航天大学 · 虚拟现实技术与系统全国重点实验室',
-      en: 'Beihang University · State Key Lab of VR Technology & Systems',
+    institution: {
+      zh: '北京航空航天大学',
+      en: 'Beihang University',
+    },
+    unit: {
+      zh: '虚拟现实技术与系统全国重点实验室',
+      en: 'State Key Laboratory of Virtual Reality Technology and Systems',
     },
     orgUrl: 'https://vrlab.buaa.edu.cn/',
     logo: '/images/orgs/buaa-logo.svg',
@@ -92,9 +107,13 @@ export const RESEARCH_EXPERIENCES: ExperienceItem[] = [
   },
   {
     id: 'zju-ifrc',
-    org: {
-      zh: '浙江大学滨江研究院 · 数智融合研究中心（IFRC）',
-      en: 'ZJU Binjiang Institute · IFRC',
+    institution: {
+      zh: '浙江大学滨江研究院',
+      en: 'ZJU Binjiang Institute',
+    },
+    unit: {
+      zh: '数智融合研究中心（IFRC）',
+      en: 'Data-Intelligence Integration Research Center (IFRC)',
     },
     orgUrl: 'https://ifrc-zju.github.io/',
     logo: '/images/orgs/zju-logo.svg',
@@ -124,8 +143,16 @@ export const RESEARCH_EXPERIENCES: ExperienceItem[] = [
 export const INTERNSHIP_EXPERIENCES: ExperienceItem[] = [
   {
     id: 'knq-tech',
-    org: { zh: '北京麒纪科技有限公司（KNQ Technology）', en: 'KNQ Technology (Beijing)' },
+    institution: {
+      zh: '北京麒纪科技有限公司',
+      en: 'KNQ Technology',
+    },
+    unit: {
+      zh: 'KNQ Technology · 视觉与多模态算法',
+      en: 'Computer Vision & Multimodal Algorithms',
+    },
     orgUrl: 'https://www.knqtech.com.cn/',
+    logo: '/images/orgs/knq-logo.png',
     role: {
       zh: '视觉体育算法实习生｜多模态自动配音与青训比赛视觉分析',
       en: 'Computer Vision & Sports Algorithm Intern',
@@ -164,10 +191,13 @@ export const INTERNSHIP_EXPERIENCES: ExperienceItem[] = [
   },
 ];
 
-export const CAMPUS_ACTIVITIES: CampusActivityItem[] = [
+export const OPEN_SOURCE_ROLES: EditorialActivityItem[] = [
   {
     id: 'start-mllm-lead',
-    title: { zh: 'Datawhale · start-mllm 多模态大模型中文教程', en: 'Datawhale · start-mllm Curriculum' },
+    organization: {
+      zh: 'Datawhale · start-mllm 多模态大模型中文教程',
+      en: 'Datawhale · start-mllm Multimodal LLM Curriculum',
+    },
     role: { zh: '项目经理', en: 'Project Manager' },
     period: '2026.04 — 至今',
     detail: {
@@ -176,9 +206,15 @@ export const CAMPUS_ACTIVITIES: CampusActivityItem[] = [
     },
     url: 'https://github.com/datawhalechina/start-mllm',
   },
+];
+
+export const CAMPUS_EXPERIENCES: EditorialActivityItem[] = [
   {
     id: 'oss-ta',
-    title: { zh: '《开源软件开发》课程', en: 'Open-Source Software Development Course' },
+    organization: {
+      zh: '《开源软件开发》课程',
+      en: 'Open-Source Software Development Course',
+    },
     role: { zh: '教学助理', en: 'Teaching Assistant' },
     period: '2025 — 2026',
     detail: {
@@ -189,7 +225,10 @@ export const CAMPUS_ACTIVITIES: CampusActivityItem[] = [
   },
   {
     id: 'iflab',
-    title: { zh: 'ifLab 网络创新实践联盟', en: 'ifLab Network Innovation Alliance' },
+    organization: {
+      zh: 'ifLab 网络创新实践联盟',
+      en: 'ifLab Network Innovation Alliance',
+    },
     role: { zh: '联合主席', en: 'Co-Chair' },
     period: '2025 学年',
     detail: {
@@ -200,7 +239,10 @@ export const CAMPUS_ACTIVITIES: CampusActivityItem[] = [
   },
   {
     id: 'football-captain',
-    title: { zh: '计算机学院足球队', en: 'School of Computer Science Football Team' },
+    organization: {
+      zh: '计算机学院足球队',
+      en: 'School of Computer Science Football Team',
+    },
     role: { zh: '队长', en: 'Captain' },
     period: '2025 学年 — 至今',
     detail: {
@@ -214,49 +256,55 @@ export const HONORS_LIST: HonorItem[] = [
   {
     year: '2026',
     level: 'national',
-    title: {
-      zh: '“挑战杯”全国大学生课外学术科技作品竞赛主体赛 · 全国二等奖',
-      en: 'Challenge Cup National College Academic Science & Tech Contest · National 2nd Prize',
+    event: {
+      zh: '“挑战杯”全国大学生课外学术科技作品竞赛主体赛',
+      en: 'Challenge Cup National College Academic Science & Tech Contest',
     },
+    award: { zh: '全国二等奖', en: 'National 2nd Prize' },
+  },
+  {
+    year: '2026',
+    level: 'regional',
+    event: {
+      zh: '“青创北京”首都大学生创业计划竞赛',
+      en: '“Qingchuang Beijing” Capital College Entrepreneurship Competition',
+    },
+    award: { zh: '特等奖', en: 'Grand Prize' },
+  },
+  {
+    year: '2026',
+    level: 'regional',
+    event: {
+      zh: '中国高校计算机大赛·网络技术挑战赛',
+      en: 'CCCC Network Technology Challenge',
+    },
+    award: { zh: '华北赛区二等奖', en: 'North China Regional 2nd Prize' },
+  },
+  {
+    year: '2026',
+    level: 'regional',
+    event: {
+      zh: '中国大学生计算机设计大赛',
+      en: 'Chinese Collegiate Computing Competition',
+    },
+    award: { zh: '北京市级赛三等奖（另获校级奖项 10 余项）', en: 'Beijing 3rd Prize (+10 university awards)' },
   },
   {
     year: '2025',
     level: 'national',
-    title: {
-      zh: '中国国际大学生创新大赛 · 国家级铜奖',
-      en: 'China International College Students’ Innovation Competition · National Bronze Award',
+    event: {
+      zh: '中国国际大学生创新大赛',
+      en: 'China International College Students’ Innovation Competition',
     },
+    award: { zh: '国家级铜奖', en: 'National Bronze Award' },
   },
   {
     year: '2025',
     level: 'national',
-    title: {
-      zh: 'CAAI 全国人工智能应用场景创新挑战赛 · 全国二等奖',
-      en: 'CAAI National AI Application Scenario Innovation Challenge · National 2nd Prize',
+    event: {
+      zh: 'CAAI 全国人工智能应用场景创新挑战赛',
+      en: 'CAAI National AI Application Scenario Innovation Challenge',
     },
-  },
-  {
-    year: '2026',
-    level: 'regional',
-    title: {
-      zh: '中国高校计算机大赛·网络技术挑战赛 · 华北赛区二等奖',
-      en: 'CCCC Network Technology Challenge · North China Regional 2nd Prize',
-    },
-  },
-  {
-    year: '2026',
-    level: 'regional',
-    title: {
-      zh: '“青创北京”首都大学生创业计划竞赛 · 特等奖',
-      en: '“Qingchuang Beijing” Capital College Entrepreneurship Competition · Grand Prize',
-    },
-  },
-  {
-    year: '2026',
-    level: 'regional',
-    title: {
-      zh: '中国大学生计算机设计大赛 · 北京市级赛三等奖（另获校级奖项 10 余项）',
-      en: 'Chinese Collegiate Computing Competition · Beijing 3rd Prize (+10 university awards)',
-    },
+    award: { zh: '全国二等奖', en: 'National 2nd Prize' },
   },
 ];
