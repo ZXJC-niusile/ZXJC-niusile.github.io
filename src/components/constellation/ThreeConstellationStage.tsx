@@ -7,6 +7,7 @@ import {
   DEFAULT_BACKDROP_TONE,
   type BackdropTone,
 } from './constellationTheme';
+import { GALLERY_IVORY } from '../../data/theme';
 import {
   DEFAULT_PARTICLE_TUNING,
   type ParticleTuningConfig,
@@ -385,26 +386,50 @@ export default function ThreeConstellationStage({
     scene.add(particleFlowSystem.group);
     totalUniverseParticles += particleFlowSystem.particleCount;
 
-    // Subtle Coalescing / Floating Atmospheric Particles
+    // Subtle Coalescing / Floating Atmospheric Particles distributed around org sculptures & real flow paths
     const particleCount = 130;
     const particlePos = new Float32Array(particleCount * 3);
     const particleTargets = new Float32Array(particleCount * 3);
     const particleColors = new Float32Array(particleCount * 3);
-    const palette = themeThree.particles.map((hex) => new THREE.Color(hex));
+    const galleryPalette = [
+      GALLERY_IVORY.glacierBlue,
+      GALLERY_IVORY.ultramarine,
+      GALLERY_IVORY.violet,
+      GALLERY_IVORY.vermilion,
+      GALLERY_IVORY.amberGold,
+    ].map((hex) => new THREE.Color(hex));
+    const zxjcPos = orgMap.get('ZXJC')?.position ?? [0, 0, 0];
     for (let i = 0; i < particleCount; i++) {
-      const tx = (Math.random() - 0.5) * 14;
-      const ty = (Math.random() - 0.5) * 8;
-      const tz = (Math.random() - 0.5) * 6 - 1.5;
+      let tx: number;
+      let ty: number;
+      let tz: number;
+      if (i < 84 && orgs.length > 0) {
+        const anchor = orgs[i % orgs.length];
+        const theta = Math.random() * Math.PI * 2;
+        const rad = 1.05 + Math.random() * 1.45;
+        tx = anchor.position[0] + Math.cos(theta) * rad;
+        ty = anchor.position[1] + Math.sin(theta) * rad * 0.82;
+        tz = anchor.position[2] + (Math.random() - 0.5) * 1.6 - 0.35;
+      } else if (orgs.length > 1) {
+        const anchor = orgs[i % orgs.length];
+        const t = 0.15 + Math.random() * 0.7;
+        tx = zxjcPos[0] + (anchor.position[0] - zxjcPos[0]) * t + (Math.random() - 0.5) * 0.9;
+        ty = zxjcPos[1] + (anchor.position[1] - zxjcPos[1]) * t + (Math.random() - 0.5) * 0.8;
+        tz = zxjcPos[2] + (anchor.position[2] - zxjcPos[2]) * t - 0.65 + (Math.random() - 0.5) * 1.2;
+      } else {
+        tx = (Math.random() - 0.5) * 10;
+        ty = (Math.random() - 0.5) * 6;
+        tz = (Math.random() - 0.5) * 4 - 1.2;
+      }
       particleTargets[i * 3] = tx;
       particleTargets[i * 3 + 1] = ty;
       particleTargets[i * 3 + 2] = tz;
 
-      // Start slightly dispersed for subtle coalescence on entrance
-      particlePos[i * 3] = tx * 1.45;
-      particlePos[i * 3 + 1] = ty * 1.45;
-      particlePos[i * 3 + 2] = tz - 2.2;
+      particlePos[i * 3] = tx * 1.35;
+      particlePos[i * 3 + 1] = ty * 1.35;
+      particlePos[i * 3 + 2] = tz - 1.8;
 
-      const c = palette[i % palette.length];
+      const c = galleryPalette[i % galleryPalette.length];
       particleColors[i * 3] = c.r;
       particleColors[i * 3 + 1] = c.g;
       particleColors[i * 3 + 2] = c.b;
@@ -843,6 +868,7 @@ export default function ThreeConstellationStage({
     const scratchFogColor = new THREE.Color();
     const scratchMouseVel = new THREE.Vector3();
     const scratchDragAngVel = new THREE.Vector3();
+    const scratchFlowMouseWorld = new THREE.Vector3(99, 99, 0);
     const projections = new Map<string, ProjectedNode>();
     let activeSelectedProjectId: string | null = null;
     const projectBurstElapsed = new Map<string, number>();
@@ -1002,20 +1028,37 @@ export default function ThreeConstellationStage({
       camera.position.z += (targetCamZ - camera.position.z) * 0.055;
       camera.lookAt(0, 0.1, 0);
 
-      // Multi-depth coalescing atmospheric particles (near vs far parallax air)
+      // World-space cursor position for local flow bending & atmospheric particle clustering
+      const hasPointer = Math.abs(pointer.x) <= 1.02 && Math.abs(pointer.y) <= 1.02;
+      const flowMouseActive = rm || !hasPointer ? 0 : 1;
+      const mwX = mouseParallax.x * 5.2;
+      const mwY = mouseParallax.y * 3.1;
+      scratchFlowMouseWorld.set(mwX, mwY, 0.25);
+
+      // Multi-depth coalescing atmospheric particles (local mouse clustering + restrained parallax air)
       const pAttr = particleGeo.getAttribute('position') as THREE.BufferAttribute;
       for (let i = 0; i < particleCount; i++) {
         const ix = i * 3;
-        const depthFactor = i % 3 === 0 ? 0.22 : 0.08;
-        const tx = particleTargets[ix] + (rm ? 0 : mouseParallax.x * depthFactor);
-        const ty = particleTargets[ix + 1] + (rm ? 0 : Math.sin(elapsed * 0.48 + i) * 0.16);
+        const depthFactor = i % 3 === 0 ? 0.20 : 0.08;
+        let tx = particleTargets[ix] + (rm ? 0 : mouseParallax.x * depthFactor);
+        let ty = particleTargets[ix + 1] + (rm ? 0 : Math.sin(elapsed * 0.48 + i) * 0.14);
         const tz = particleTargets[ix + 2];
-        pAttr.array[ix] += (tx - pAttr.array[ix]) * 0.035;
-        pAttr.array[ix + 1] += (ty - pAttr.array[ix + 1]) * 0.035;
-        pAttr.array[ix + 2] += (tz - pAttr.array[ix + 2]) * 0.035;
+        if (flowMouseActive > 0.5) {
+          const dx = mwX - tx;
+          const dy = mwY - ty;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < 6.25) {
+            const pull = Math.exp(-d2 * 0.48) * 0.34;
+            tx += dx * pull - dy * pull * 0.22;
+            ty += dy * pull + dx * pull * 0.22;
+          }
+        }
+        pAttr.array[ix] += (tx - pAttr.array[ix]) * 0.04;
+        pAttr.array[ix + 1] += (ty - pAttr.array[ix + 1]) * 0.04;
+        pAttr.array[ix + 2] += (tz - pAttr.array[ix + 2]) * 0.04;
       }
       pAttr.needsUpdate = true;
-      particleMat.opacity = 0.46 - theaterProgress * 0.16;
+      particleMat.opacity = 0.44 - theaterProgress * 0.16;
 
       projections.clear();
       const w = stageW;
@@ -1032,6 +1075,8 @@ export default function ThreeConstellationStage({
         selectedOrgId: selOrg,
         theaterProgress,
         visibilityScale: curTuning.flowVisibility,
+        mouseWorld: scratchFlowMouseWorld,
+        mouseActive: flowMouseActive,
       });
 
       // Update Organization Sculptures

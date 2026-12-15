@@ -2,6 +2,7 @@
  * Ambient Three.js particle ring scene controller.
  */
 import * as THREE from 'three';
+import { GALLERY_IVORY } from '../../data/theme';
 import { pointerTracker } from './utils.js';
 import { ParticleRingSimulation } from './ParticleRingSimulation.js';
 
@@ -56,9 +57,11 @@ export class ParticleRingController {
     this.mouseIsOver = false;
 
     this.colorControls = {
-      color1: '#2549BD',
-      color2: '#DF5035',
-      color3: '#C99D46',
+      color1: GALLERY_IVORY.glacierBlue,
+      color2: GALLERY_IVORY.ultramarine,
+      color3: GALLERY_IVORY.violet,
+      color4: GALLERY_IVORY.vermilion,
+      color5: GALLERY_IVORY.amberGold,
     };
 
     this.ringWidth = options.ringWidth || 0.107;

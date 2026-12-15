@@ -17,6 +17,8 @@ export interface ParticleFlowSystemHandle {
     selectedOrgId: string | null;
     theaterProgress: number;
     visibilityScale?: number;
+    mouseWorld?: THREE.Vector3;
+    mouseActive?: number;
   }) => void;
   dispose: () => void;
 }
@@ -150,6 +152,8 @@ export function createParticleFlowSystem(
       uConverge: { value: 0 },
       uFocusTarget: { value: new THREE.Vector3(0, 0.2, 0.75) },
       uStreamBoost: { value: streamBoosts },
+      uMouseWorld: { value: new THREE.Vector3(99, 99, 0) },
+      uMouseActive: { value: 0 },
     },
     vertexShader: /* glsl */ `
       attribute vec3 aP1;
@@ -170,25 +174,44 @@ export function createParticleFlowSystem(
       uniform float uConverge;
       uniform vec3 uFocusTarget;
       uniform float uStreamBoost[${maxStreams}];
+      uniform vec3 uMouseWorld;
+      uniform float uMouseActive;
 
       varying vec3 vColor;
       varying float vAlpha;
+      varying vec2 vFlowDir;
+      varying float vFlowStretch;
 
       void main() {
         int sIdx = int(aStreamIdx + 0.5);
         float boost = uStreamBoost[sIdx];
+        float rm = 1.0 - uReducedMotion;
 
-        float spd = aSpeed * (1.0 + boost * 1.15) * (1.0 - uReducedMotion);
+        float spd = aSpeed * (1.0 + boost * 1.15) * rm;
         float u = fract(aPhase + uTime * spd);
         float invU = 1.0 - u;
 
-        // Quadratic Bezier point along organic 3D stream
+        // Quadratic Bezier point & analytical tangent along organic 3D stream
         vec3 curvePos = invU * invU * position + 2.0 * invU * u * aP1 + u * u * aP2;
+        vec3 rawTan = 2.0 * invU * (aP1 - position) + 2.0 * u * (aP2 - aP1);
+        vec3 curveTan = normalize(rawTan + vec3(0.0001)) * (aSpeed >= 0.0 ? 1.0 : -1.0);
 
-        // Taper transverse spread near both ends so particles merge cleanly into org halos
+        // Restrained local helical spiral around the Bezier tangent, tapering cleanly at both org endpoints
         float midBell = sin(u * 3.14159265);
-        float wave = sin(uTime * 1.6 + aPhase * 25.0) * 0.035 * midBell * (1.0 - uReducedMotion);
-        vec3 pos = curvePos + aSpread * (0.28 + 0.85 * midBell) + vec3(0.0, wave, wave * 0.6);
+        vec3 upRef = abs(curveTan.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
+        vec3 orthoA = normalize(cross(curveTan, upRef));
+        vec3 orthoB = cross(curveTan, orthoA);
+        float spiralAng = u * 12.56637 + aPhase * 18.85 - uTime * (1.45 + boost * 0.7) * rm;
+        float spiralRad = (0.042 + 0.048 * midBell) * rm;
+        vec3 helixOffset = (orthoA * cos(spiralAng) + orthoB * sin(spiralAng)) * spiralRad;
+
+        vec3 pos = curvePos + aSpread * (0.18 + 0.88 * midBell) + helixOffset;
+
+        // Gentle mouse-proximity bend & local clustering (smoothly returns when mouse leaves)
+        vec3 toMouse = uMouseWorld - pos;
+        float mDist2 = dot(toMouse, toMouse);
+        float mInf = exp(-mDist2 * 0.42) * uMouseActive * rm;
+        pos += toMouse * (mInf * 0.24 * midBell);
 
         // On org focus (or return), burst flow particles outward then rush them directly into the focused org!
         if (uConverge > 0.001 && uReducedMotion < 0.5) {
@@ -198,38 +221,52 @@ export function createParticleFlowSystem(
           pos = mix(pos + burstDir * (burstArc * 1.35), uFocusTarget, pullT);
         }
 
-        // Smooth OKLab-backed 3-stop perceptual color gradient + luminous mid-stream pulse
+        // Smooth OKLab-backed 3-stop perceptual color gradient (minimal white washout for crisp ivory contrast)
         vec3 col = u < 0.5
           ? mix(aColA, aColMid, u * 2.0)
           : mix(aColMid, aColB, (u - 0.5) * 2.0);
         float energyWave = 0.5 + 0.5 * sin(u * 12.566 - uTime * 2.2 + aPhase * 18.0);
-        vColor = mix(col, vec3(0.98, 0.97, 0.94), energyWave * (0.08 + boost * 0.14));
+        vColor = mix(col, col * 1.16, energyWave * (0.24 + boost * 0.22));
 
         // Seamless fade-in / merge-out at both org endpoints
         float endFade = smoothstep(0.01, 0.12, u) * smoothstep(0.99, 0.88, u);
-        float baseOp = mix(0.68, 0.98, boost) * (0.85 + 0.22 * energyWave);
+        float baseOp = mix(0.76, 1.0, clamp(boost + mInf * 0.4, 0.0, 1.0)) * (0.86 + 0.20 * energyWave);
         vAlpha = endFade * baseOp * uGlobalFade;
 
         vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
         gl_Position = projectionMatrix * mvPosition;
 
+        // Project Bezier tangent into screen space for directional fluid streak stretching
+        vec3 viewTan = mat3(modelViewMatrix) * curveTan;
+        float tanLen = length(viewTan.xy);
+        vFlowDir = tanLen > 0.001 ? normalize(vec2(viewTan.x, -viewTan.y)) : vec2(1.0, 0.0);
+        vFlowStretch = mix(1.0, 1.48 + boost * 0.42 + mInf * 0.28, midBell * rm);
+
         float dist = max(0.8, -mvPosition.z);
-        float pxSize = (aSize * (1.0 + boost * 0.32) * (0.75 + 0.35 * midBell) * uScaleFactor) / dist;
-        gl_PointSize = clamp(pxSize, 1.6, 22.0);
+        float sizeComp = mix(1.0, sqrt(vFlowStretch), 0.78);
+        float pxSize = (aSize * sizeComp * (1.0 + boost * 0.28 + mInf * 0.16) * (0.72 + 0.38 * midBell) * uScaleFactor) / dist;
+        gl_PointSize = clamp(pxSize, 1.8, 26.0);
       }
     `,
     fragmentShader: /* glsl */ `
       varying vec3 vColor;
       varying float vAlpha;
+      varying vec2 vFlowDir;
+      varying float vFlowStretch;
 
       void main() {
         vec2 uv = gl_PointCoord * 2.0 - 1.0;
-        float r2 = dot(uv, uv);
+        vec2 dir = vFlowDir;
+        vec2 perp = vec2(-dir.y, dir.x);
+        float stretchNorm = clamp((vFlowStretch - 1.0) / 1.2, 0.0, 1.0);
+        vec2 ellipUv = vec2(dot(uv, dir) / vFlowStretch, dot(uv, perp) * mix(1.0, 1.32, stretchNorm));
+        float r2 = dot(ellipUv, ellipUv);
         if (r2 > 1.0) discard;
 
-        float core = exp(-r2 * 4.0);
-        float soft = smoothstep(1.0, 0.1, r2);
-        vec3 col = mix(vColor * 1.06, vec3(0.96, 0.99, 1.0), core * 0.45);
+        float core = exp(-r2 * 4.2);
+        float soft = smoothstep(1.0, 0.08, r2);
+        // Preserve saturated OKLab brand gradient with only subtle specular highlight (zero milky washout)
+        vec3 col = mix(vColor, vec3(0.98, 0.97, 0.95), core * 0.16);
 
         gl_FragColor = vec4(col, soft * vAlpha);
         #include <tonemapping_fragment>
@@ -266,6 +303,10 @@ export function createParticleFlowSystem(
     mat.uniforms.uTime.value = ctx.elapsed;
     mat.uniforms.uScaleFactor.value = scaleFactor;
     mat.uniforms.uReducedMotion.value = ctx.reducedMotion ? 1.0 : 0.0;
+    if (ctx.mouseWorld) {
+      (mat.uniforms.uMouseWorld.value as THREE.Vector3).copy(ctx.mouseWorld);
+    }
+    mat.uniforms.uMouseActive.value = ctx.mouseActive ?? 0;
     mat.uniforms.uConverge.value = ctx.theaterProgress;
     // Dissolve completely to 0 once converged into the focused org so the backdrop stays 100% spotless!
     const visScale = ctx.visibilityScale ?? 1.0;

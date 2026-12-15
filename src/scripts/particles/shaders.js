@@ -306,6 +306,8 @@ varying float vVelocity;
 uniform vec3 uColor1;
 uniform vec3 uColor2;
 uniform vec3 uColor3;
+uniform vec3 uColor4;
+uniform vec3 uColor5;
 
 uniform vec2 uRingPos;
 uniform vec2 uRez;
@@ -354,37 +356,29 @@ void main() {
   tuv.y *= 1. / ratio;
   tuv += .5;
 
-  float h = 0.8;
-  float progress = smoothstep(0., .75, pow(noiseColor, 2.));
-  vec3 col = mix(
-    mix(uColor1, uColor2, progress / h),
-    mix(uColor2, uColor3, (progress - h) / (1.0 - h)),
-    step(h, progress)
-  );
+  // Balanced 5-stop Gallery Ivory gradient (0% Glacier -> 30% Ultramarine -> 58% Violet -> 83% Vermilion -> 100% Amber Gold)
+  float progress = smoothstep(0.08, 0.92, pow(clamp(noiseColor, 0.0, 1.0), 1.22));
+  vec3 col = uColor1;
+  col = mix(col, uColor2, smoothstep(0.00, 0.30, progress));
+  col = mix(col, uColor3, smoothstep(0.30, 0.58, progress));
+  col = mix(col, uColor4, smoothstep(0.58, 0.83, progress));
+  col = mix(col, uColor5, smoothstep(0.83, 1.00, progress));
   vec3 color = col;
-
-  float dist = sqrt(dot(uv, uv));
-
-  float dr = .5;
-  float t = smoothstep(dr + (uBorderSize + .0001), dr - uBorderSize, dist);
-  t = clamp(t, 0., 1.);
 
   float rounded = sdRoundBox(uv, vec2(0.5, 0.2), vec4(.25));
   rounded = smoothstep(.1, 0., rounded);
 
-  float a = uAlpha * rounded * smoothstep(0.1, 0.2, vScale);
+  float velActivity = smoothstep(0.0, 0.75, vVelocity);
+  float a = uAlpha * rounded * smoothstep(0.1, 0.2, vScale) * mix(0.76, 1.0, velActivity);
 
   if (a < 0.01) {
     discard;
   }
 
-  color = clamp(color, 0., 1.);
-  color = mix(color, color * clamp(vVelocity, 0., 1.), float(uColorScheme));
+  // Soft bounded velocity luminance modulation (0.78..1.0) so slow particles stay vibrant, never crushed near black
+  color = clamp(color * mix(0.78, 1.0, velActivity), 0., 1.);
 
   gl_FragColor = vec4(color, clamp(a, 0., 1.));
-
-  #ifdef SRGB_TRANSFER
-    gl_FragColor = sRGBTransferOETF(gl_FragColor);
-  #endif
+  #include <colorspace_fragment>
 }
 `;

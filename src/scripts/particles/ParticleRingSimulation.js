@@ -168,6 +168,8 @@ export class ParticleRingSimulation {
         uColor1: { value: new THREE.Color(this.controller.colorControls.color1) },
         uColor2: { value: new THREE.Color(this.controller.colorControls.color2) },
         uColor3: { value: new THREE.Color(this.controller.colorControls.color3) },
+        uColor4: { value: new THREE.Color(this.controller.colorControls.color4) },
+        uColor5: { value: new THREE.Color(this.controller.colorControls.color5) },
         uAlpha: { value: 1 },
         uRingPos: { value: new THREE.Vector2(0, 0) },
         uRez: {
