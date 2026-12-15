@@ -493,87 +493,95 @@ export default function ResearchGallery({
                         </span>
                       </div>
 
-                      {/* Real Paper Main Figure Plate (Uncropped, full clarity, natural aspect ratio) */}
-                      {visual.figureUrl && (
-                        <figure className="space-y-2.5">
-                          <div className="bg-white border border-[#19222C]/15 p-3 sm:p-4 overflow-hidden">
-                            <img
-                              src={visual.figureUrl}
-                              alt={visual.figureAlt ? visual.figureAlt[locale] : pub.title}
-                              loading="eager"
-                              className="w-full h-auto block object-contain transition-transform duration-500 ease-out group-hover:scale-[1.015]"
-                            />
-                          </div>
-                          {visual.figureCaption && (
-                            <figcaption
-                              className="font-mono text-[0.68rem] tracking-[0.06em] uppercase"
-                              style={{ color: visual.mutedInkHex }}
-                            >
-                              {visual.figureCaption[locale]}
-                            </figcaption>
+                      {/* Layout Variant 1: Hero Figure Top -> Title Bottom (AMMR-Bench) */}
+                      {isHero && (
+                        <>
+                          {visual.figureUrl && (
+                            <figure className="space-y-2">
+                              <div className="bg-white border border-[#19222C]/15 p-3 sm:p-4 overflow-hidden">
+                                <img
+                                  src={visual.figureUrl}
+                                  alt={visual.figureAlt ? visual.figureAlt[locale] : pub.title}
+                                  loading="eager"
+                                  className="w-full h-auto block object-contain transition-transform duration-500 ease-out group-hover:scale-[1.015]"
+                                />
+                              </div>
+                              {visual.figureCaption && (
+                                <figcaption
+                                  className="font-mono text-[0.68rem] tracking-[0.06em] uppercase"
+                                  style={{ color: visual.mutedInkHex }}
+                                >
+                                  {visual.figureCaption[locale]}
+                                </figcaption>
+                              )}
+                            </figure>
                           )}
-                        </figure>
-                      )}
 
-                      {/* Typographic Content Area — Asymmetric layout per variant */}
-                      {isMonolith ? (
-                        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-end pt-2">
-                          <div className="md:col-span-8 space-y-4">
-                            <div
-                              className="font-mono text-[0.7rem] tracking-[0.14em] uppercase"
-                              style={{ color: RESEARCH_GALLERY_PALETTE.acidLime }}
-                            >
-                              {pub.venue}
-                            </div>
-                            <h2 className="display-serif text-2xl sm:text-3xl md:text-[2.15rem] font-semibold leading-[1.15] tracking-[-0.015em]">
+                          <div className="space-y-4">
+                            <h2 className="display-serif font-semibold leading-[1.14] tracking-[-0.015em] text-2xl sm:text-3xl md:text-[2.15rem]">
                               {pub.title}
                             </h2>
-                          </div>
-                          <div className="md:col-span-4 md:border-l border-[#F5F3EC]/25 md:pl-6 flex flex-col justify-between gap-5">
-                            <div className="space-y-1.5 text-sm">
-                              <div className="font-medium leading-snug">
-                                {authorSummary.lead}
-                                {authorSummary.hasEtAl ? ' et al.' : ''}
+                            <div className="flex flex-wrap items-end justify-between gap-4 pt-1">
+                              <div className="space-y-1">
+                                <div className="text-sm font-medium leading-snug">
+                                  {authorSummary.lead}
+                                  {authorSummary.hasEtAl ? ' et al.' : ''}
+                                  <span
+                                    className="ml-2 font-mono text-xs"
+                                    style={{ color: visual.mutedInkHex }}
+                                  >
+                                    · {pub.authorPosition[locale]}
+                                  </span>
+                                </div>
+                                <div
+                                  className="font-mono text-[0.74rem]"
+                                  style={{ color: visual.mutedInkHex }}
+                                >
+                                  {pub.venue}
+                                </div>
                               </div>
-                              <div
-                                className="font-mono text-xs"
-                                style={{ color: RESEARCH_GALLERY_PALETTE.acidLime }}
-                              >
-                                {pub.authorPosition[locale]}
+                              <div className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.1em] font-semibold shrink-0">
+                                <span>{visual.externalLabel}</span>
+                                <span
+                                  aria-hidden="true"
+                                  className="inline-block transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1"
+                                >
+                                  ↗
+                                </span>
                               </div>
                             </div>
-                            <div className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.1em] font-semibold">
-                              <span>{visual.externalLabel}</span>
-                              <span
-                                aria-hidden="true"
-                                className="inline-block transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1"
-                              >
-                                ↗
-                              </span>
-                            </div>
                           </div>
-                        </div>
-                      ) : (
-                        <div className="space-y-5">
-                          <h2
-                            className={`display-serif font-semibold leading-[1.14] tracking-[-0.015em] ${
-                              isHero
-                                ? 'text-2xl sm:text-3xl md:text-[2.25rem]'
-                                : 'text-2xl sm:text-[1.85rem] md:text-[2rem] pt-4 pb-2'
-                            }`}
-                          >
+                        </>
+                      )}
+
+                      {/* Layout Variant 2: Editorial Poster — Title Top -> Figure Plate Middle -> Meta Bottom (CSC 2026) */}
+                      {!isHero && !isMonolith && (
+                        <>
+                          <h2 className="display-serif font-semibold leading-[1.14] tracking-[-0.015em] text-2xl sm:text-[1.75rem] md:text-[1.95rem]">
                             {pub.title}
                           </h2>
 
-                          {!visual.figureUrl && (
-                            <div
-                              aria-hidden="true"
-                              className="h-px w-full"
-                              style={{ backgroundColor: `${visual.inkHex}26` }}
-                            />
+                          {visual.figureUrl && (
+                            <figure className="space-y-2">
+                              <div className="bg-white border border-[#19222C]/20 p-2.5 sm:p-3 overflow-hidden">
+                                <img
+                                  src={visual.figureUrl}
+                                  alt={visual.figureAlt ? visual.figureAlt[locale] : pub.title}
+                                  loading="eager"
+                                  className="w-full h-auto block object-contain transition-transform duration-500 ease-out group-hover:scale-[1.015]"
+                                />
+                              </div>
+                              {visual.figureCaption && (
+                                <figcaption
+                                  className="font-mono text-[0.68rem] tracking-[0.06em] uppercase"
+                                  style={{ color: visual.mutedInkHex }}
+                                >
+                                  {visual.figureCaption[locale]}
+                                </figcaption>
+                              )}
+                            </figure>
                           )}
 
-                          {/* Minimal Bibliographic Footer Row */}
                           <div className="flex flex-wrap items-end justify-between gap-4 pt-1">
                             <div className="space-y-1">
                               <div className="text-sm font-medium leading-snug">
@@ -593,7 +601,6 @@ export default function ResearchGallery({
                                 {pub.venue}
                               </div>
                             </div>
-
                             <div className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.1em] font-semibold shrink-0">
                               <span>{visual.externalLabel}</span>
                               <span
@@ -602,6 +609,74 @@ export default function ResearchGallery({
                               >
                                 ↗
                               </span>
+                            </div>
+                          </div>
+                        </>
+                      )}
+
+                      {/* Layout Variant 3: Asymmetric Horizontal Spread — Figure Left + Editorial Text Right (IEEE SMC 2026) */}
+                      {isMonolith && (
+                        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-7 items-center">
+                          {visual.figureUrl && (
+                            <figure className="md:col-span-6 space-y-2">
+                              <div className="bg-white border border-[#19222C]/25 p-2.5 sm:p-3 overflow-hidden">
+                                <img
+                                  src={visual.figureUrl}
+                                  alt={visual.figureAlt ? visual.figureAlt[locale] : pub.title}
+                                  loading="eager"
+                                  className="w-full h-auto block object-contain transition-transform duration-500 ease-out group-hover:scale-[1.015]"
+                                />
+                              </div>
+                              {visual.figureCaption && (
+                                <figcaption
+                                  className="font-mono text-[0.68rem] tracking-[0.06em] uppercase"
+                                  style={{ color: visual.mutedInkHex }}
+                                >
+                                  {visual.figureCaption[locale]}
+                                </figcaption>
+                              )}
+                            </figure>
+                          )}
+
+                          <div
+                            className={`${
+                              visual.figureUrl ? 'md:col-span-6' : 'md:col-span-12'
+                            } flex flex-col justify-between gap-5`}
+                          >
+                            <div className="space-y-3">
+                              <div
+                                className="font-mono text-[0.7rem] tracking-[0.12em] uppercase leading-relaxed"
+                                style={{ color: RESEARCH_GALLERY_PALETTE.acidLime }}
+                              >
+                                {pub.venue}
+                              </div>
+                              <h2 className="display-serif text-2xl sm:text-[1.8rem] md:text-[1.95rem] font-semibold leading-[1.15] tracking-[-0.015em]">
+                                {pub.title}
+                              </h2>
+                            </div>
+
+                            <div className="pt-3 border-t border-[#F5F3EC]/25 flex flex-wrap items-end justify-between gap-4">
+                              <div className="space-y-1 text-sm">
+                                <div className="font-medium leading-snug">
+                                  {authorSummary.lead}
+                                  {authorSummary.hasEtAl ? ' et al.' : ''}
+                                </div>
+                                <div
+                                  className="font-mono text-xs"
+                                  style={{ color: RESEARCH_GALLERY_PALETTE.acidLime }}
+                                >
+                                  {pub.authorPosition[locale]}
+                                </div>
+                              </div>
+                              <div className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.1em] font-semibold">
+                                <span>{visual.externalLabel}</span>
+                                <span
+                                  aria-hidden="true"
+                                  className="inline-block transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1"
+                                >
+                                  ↗
+                                </span>
+                              </div>
                             </div>
                           </div>
                         </div>

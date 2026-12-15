@@ -187,10 +187,16 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
     await expect(page.locator('a[href="https://doi.org/10.1007/978-981-92-5712-6_28"]')).toBeVisible();
     await expect(page.locator('a[href="https://doi.org/10.1109/SMC63593.2026.11788984"]')).toBeVisible();
 
-    // Real AMMR-Bench main figure loads cleanly
-    const figImg = page.locator('img[src="/images/research/ammr-bench-execution.png"]');
-    await expect(figImg).toBeVisible();
-    expect(await figImg.evaluate((el) => el.naturalWidth)).toBeGreaterThan(0);
+    // All 3 real paper figures load cleanly
+    for (const figSrc of [
+      '/images/research/ammr-bench-fig2.png',
+      '/images/research/csc-2026-fig1.png',
+      '/images/research/ieee-smc-2026-fig1.png',
+    ]) {
+      const figImg = page.locator(`img[src="${figSrc}"]`);
+      await expect(figImg).toBeVisible();
+      expect(await figImg.evaluate((el) => el.naturalWidth)).toBeGreaterThan(0);
+    }
 
     // Accurate counts: Published (2), Under Review (1); no empty Reading Notes tab
     await expect(page.getByRole('button', { name: /已发表.*\(2\)/ })).toBeVisible();
