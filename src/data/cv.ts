@@ -177,17 +177,6 @@ export const CAMPUS_ACTIVITIES: CampusActivityItem[] = [
     url: 'https://github.com/datawhalechina/start-mllm',
   },
   {
-    id: 'judopro',
-    title: { zh: 'JudoPro · 柔道运动员多模态检索与技战术分析系统', en: 'JudoPro · Multimodal Judo Analytics' },
-    role: { zh: '大创项目负责人', en: 'Project Lead' },
-    period: '2025.03 — 2025.12',
-    detail: {
-      zh: '基于 Spring Boot + Lucene + HanLP 与 YOLO11-pose（1,725 张关键点标注），已在成都市柔道协会完成测试应用。',
-      en: 'Spring Boot + Lucene + HanLP backend with YOLO11-pose (1,725 labeled frames), pilot-tested with Chengdu Judo Association.',
-    },
-    url: 'https://github.com/ZXJC-niusile/JudoPro-Backend',
-  },
-  {
     id: 'oss-ta',
     title: { zh: '《开源软件开发》课程', en: 'Open-Source Software Development Course' },
     role: { zh: '教学助理', en: 'Teaching Assistant' },
@@ -199,26 +188,25 @@ export const CAMPUS_ACTIVITIES: CampusActivityItem[] = [
     url: 'https://github.com/Bistu-OSSDT-2025',
   },
   {
-    id: 'iflab-makerspace',
-    title: { zh: 'ifLab 网络创新实践联盟 & 北信科创客空间', en: 'ifLab Alliance & BISTU Makerspace' },
-    role: { zh: '联合主席 / 联合负责人', en: 'Co-Chair / Co-Lead' },
+    id: 'iflab',
+    title: { zh: 'ifLab 网络创新实践联盟', en: 'ifLab Network Innovation Alliance' },
+    role: { zh: '联合主席', en: 'Co-Chair' },
     period: '2025 学年',
     detail: {
-      zh: '负责技术交流组织、新人培养、创客设备维护与学生创新项目及学科竞赛技术支持。',
-      en: 'Organized technical workshops, newcomer mentorship, makerspace operations, and student competition incubation.',
+      zh: '负责技术交流组织、新人培养与学生创新项目及学科竞赛技术支持。',
+      en: 'Organized technical workshops, newcomer mentorship, and student competition incubation.',
     },
     url: 'https://www.iflab.org/',
   },
   {
     id: 'football-captain',
-    title: { zh: '计算机学院足球队 · VibeFriends 999Club', en: 'CS Football Team · VibeFriends 999Club' },
-    role: { zh: '队长 / 社区成员', en: 'Captain / Member' },
+    title: { zh: '计算机学院足球队', en: 'School of Computer Science Football Team' },
+    role: { zh: '队长', en: 'Captain' },
     period: '2025 学年 — 至今',
     detail: {
-      zh: '带队参加校内三球联赛获足球项目亚军；同时为 VibeFriends · 999Club 社区成员。',
-      en: 'Led the CS football team to Runner-Up in the university league; member of VibeFriends · 999Club.',
+      zh: '带队参加校内三球联赛获足球项目亚军。',
+      en: 'Led the CS football team to Runner-Up in the university league.',
     },
-    url: 'https://vibefriends.com/999',
   },
 ];
 
