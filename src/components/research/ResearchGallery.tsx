@@ -112,10 +112,10 @@ export default function ResearchGallery({
     return items.filter(({ pub }) => pub.publicationState === activeFilter);
   }, [items, activeFilter]);
 
-  // DOM refs for 3 strictly decoupled transform layers per card (no React re-render per frame!)
+  // DOM refs: static slot for layout measurement + single composite-free transform target per card
+  // (Merging parallax + drift into one device-pixel-snapped translateY prevents nested GPU-layer text/image blur on Windows!)
   const slotRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const slotCentersRef = useRef<Map<string, number>>(new Map());
-  const parallaxRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const kineticRefs = useRef<Map<string, HTMLAnchorElement>>(new Map());
   const animStatesRef = useRef<Map<string, CardAnimState>>(new Map());
 
@@ -203,6 +203,7 @@ export default function ResearchGallery({
       const { isCompact: compact, tuning: cfg } = controlsRef.current;
 
       const winH = window.innerHeight;
+      const dpr = window.devicePixelRatio || 1;
       const viewportCenterDocY = window.scrollY + winH * 0.5;
       const damp = 1 - Math.exp(-dt * 16);
       const speedDamp = 1 - Math.exp(-dt * 12);
@@ -222,13 +223,12 @@ export default function ResearchGallery({
           animStatesRef.current.set(id, st);
         }
 
-        const parallaxEl = parallaxRefs.current.get(id);
         const kineticEl = kineticRefs.current.get(id);
-        if (!parallaxEl || !kineticEl) continue;
+        if (!kineticEl) continue;
 
         if (!st.inViewport) continue;
 
-        // 1. Differentiated Scroll Parallax (Layer 2 — reads cached slot center, zero reflow!)
+        // 1. Differentiated Scroll Parallax (reads cached slot center — zero reflow)
         const slotCenterDocY = slotCentersRef.current.get(id) ?? viewportCenterDocY;
         const normDist = Math.max(
           -1.2,
@@ -240,11 +240,8 @@ export default function ResearchGallery({
           Math.min(30, normDist * speedDelta * 190 * cfg.parallaxScale * mobileScale)
         );
         st.parallaxY += (targetParallax - st.parallaxY) * damp;
-        const snappedParallax = Math.round(st.parallaxY * 2) / 2;
-        parallaxEl.style.transform = `translate3d(0, ${snappedParallax}px, 0)`;
 
-        // 2. Autonomous Alternating Breathing & Independent Vertical Drift (Layer 3)
-        // Never applies fractional CSS scale() on the card so diagram images & text stay 100% razor-sharp!
+        // 2. Autonomous Alternating Breathing & Independent Vertical Drift
         const targetClockSpeed = st.pausedByUser ? 0 : 1;
         st.clockSpeed += (targetClockSpeed - st.clockSpeed) * speedDamp;
         st.clockSec += dt * st.clockSpeed * cfg.speedScale;
@@ -255,12 +252,13 @@ export default function ResearchGallery({
           visual.driftAmpPx *
           cfg.driftAmplitudeScale *
           mobileScale;
-        const snappedDrift = Math.round(driftY * 2) / 2;
 
         const breathOmega = (Math.PI * 2) / visual.breathPeriodSec;
         const breathWave = 0.5 + 0.5 * Math.sin(st.clockSec * breathOmega + visual.breathPhaseSec);
 
-        kineticEl.style.transform = `translate3d(0, ${snappedDrift}px, 0)`;
+        // Snap combined Y offset to exact physical device pixels (avoids subpixel blur at 100%/125%/150% Windows DPI)
+        const snappedY = Math.round((st.parallaxY + driftY) * dpr) / dpr;
+        kineticEl.style.transform = `translateY(${snappedY}px)`;
         kineticEl.style.setProperty('--rg-breath', (breathWave * cfg.breathIntensity).toFixed(3));
       }
     };
@@ -399,17 +397,9 @@ export default function ResearchGallery({
                 className={`${gridSpanClass} transition-opacity duration-300`}
                 style={{ marginTop: offsetY ? `${offsetY}px` : undefined }}
               >
-                {/* LAYER 2: Native Scroll Differentiated Parallax */}
-                <div
-                  ref={(el) => {
-                    if (el) parallaxRefs.current.set(pub.id, el);
-                    else parallaxRefs.current.delete(pub.id);
-                  }}
-                  className="will-change-transform"
-                >
-                  {/* LAYER 3: Independent Breathing + Vertical Drift + Clickable Cover Anchor */}
-                  <a
-                    href={destinationUrl}
+                {/* Single pixel-snapped kinetic cover anchor (no nested GPU layer blur) */}
+                <a
+                  href={destinationUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     ref={(el) => {
@@ -494,7 +484,7 @@ export default function ResearchGallery({
                               </div>
                               {visual.figureCaption && (
                                 <figcaption
-                                  className="font-mono text-[0.68rem] tracking-[0.06em] uppercase"
+                                  className="font-mono text-xs tracking-[0.04em] uppercase"
                                   style={{ color: visual.mutedInkHex }}
                                 >
                                   {visual.figureCaption[locale]}
@@ -520,7 +510,7 @@ export default function ResearchGallery({
                                   </span>
                                 </div>
                                 <div
-                                  className="font-mono text-[0.74rem]"
+                                  className="font-mono text-[0.8rem]"
                                   style={{ color: visual.mutedInkHex }}
                                 >
                                   {pub.venue}
@@ -563,7 +553,7 @@ export default function ResearchGallery({
                               </div>
                               {visual.figureCaption && (
                                 <figcaption
-                                  className="font-mono text-[0.68rem] tracking-[0.06em] uppercase"
+                                  className="font-mono text-xs tracking-[0.04em] uppercase"
                                   style={{ color: visual.mutedInkHex }}
                                 >
                                   {visual.figureCaption[locale]}
@@ -623,7 +613,7 @@ export default function ResearchGallery({
                               </div>
                               {visual.figureCaption && (
                                 <figcaption
-                                  className="font-mono text-[0.68rem] tracking-[0.06em] uppercase"
+                                  className="font-mono text-xs tracking-[0.04em] uppercase"
                                   style={{ color: visual.mutedInkHex }}
                                 >
                                   {visual.figureCaption[locale]}
@@ -676,8 +666,7 @@ export default function ResearchGallery({
                         </div>
                       )}
                     </div>
-                  </a>
-                </div>
+                </a>
               </div>
             );
           })}
