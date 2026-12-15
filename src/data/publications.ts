@@ -8,7 +8,6 @@ export interface PublicationAuthor {
 
 export interface PublicationEntry {
   id: string;
-  published: boolean;
   publicationState: 'published' | 'under-review';
   sortDate: string;
   status: BilingualText;
@@ -35,7 +34,6 @@ export interface PublicationEntry {
 export const PUBLICATIONS: PublicationEntry[] = [
   {
     id: 'ammr-bench-2026',
-    published: false,
     publicationState: 'under-review',
     sortDate: '2026-10',
     status: {
@@ -76,7 +74,6 @@ export const PUBLICATIONS: PublicationEntry[] = [
   },
   {
     id: 'wang-2026-reward-driven-biological-simulation',
-    published: true,
     publicationState: 'published',
     sortDate: '2026-10',
     status: {
@@ -115,7 +112,6 @@ export const PUBLICATIONS: PublicationEntry[] = [
   },
   {
     id: 'cui-2026-ieee-smc-llmpafl',
-    published: true,
     publicationState: 'published',
     sortDate: '2026-09',
     status: {

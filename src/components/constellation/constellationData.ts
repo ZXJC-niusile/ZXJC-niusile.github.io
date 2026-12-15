@@ -1,4 +1,4 @@
-import type { GitHubPullRequest, GitHubSnapshot } from '../../data/github';
+import type { GitHubPullRequest, GitHubSnapshot } from '../../data/githubTypes';
 import type { ProjectEntry } from '../../data/projects';
 
 export type ConstellationRole = 'lead' | 'maintainer' | 'co-author' | 'contributor';
@@ -350,4 +350,50 @@ export function buildConstellationData(
   });
 
   return orgs;
+}
+
+/**
+ * Build-time lightweight constellation payload: strips bulky per-PR arrays so
+ * initial `/projects/` HTML only serializes ~6 KB instead of the full 330 KB snapshot.
+ */
+export function buildLightweightConstellationOrgs(
+  snapshot: GitHubSnapshot,
+  projects: ProjectEntry[]
+): ConstellationOrg[] {
+  return buildConstellationData(snapshot, projects).map((org) => ({
+    ...org,
+    projects: org.projects.map((p) => ({
+      ...p,
+      prs: [],
+      categoryGroups: [],
+    })),
+  }));
+}
+
+/**
+ * Hydrates lightweight orgs with full PR arrays & categorized foldout groups
+ * once `/data/github-snapshot.json` is fetched on demand.
+ */
+export function hydrateConstellationOrgs(
+  orgs: ConstellationOrg[],
+  pullRequests: GitHubPullRequest[]
+): ConstellationOrg[] {
+  const prsByRepo = new Map<string, GitHubPullRequest[]>();
+  for (const pr of pullRequests) {
+    const key = pr.repo.toLowerCase();
+    const list = prsByRepo.get(key) ?? [];
+    list.push(pr);
+    prsByRepo.set(key, list);
+  }
+  return orgs.map((org) => ({
+    ...org,
+    projects: org.projects.map((p) => {
+      const prs = prsByRepo.get(p.repoFullName.toLowerCase()) ?? [];
+      return {
+        ...p,
+        prs,
+        categoryGroups: buildCategoryGroups(prs),
+      };
+    }),
+  }));
 }

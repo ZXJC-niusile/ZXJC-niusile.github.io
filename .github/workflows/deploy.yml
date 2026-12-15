@@ -3,6 +3,9 @@ name: Deploy 松鹤猫院 to GitHub Pages
 on:
   push:
     branches: [main]
+  workflow_run:
+    workflows: ['Refresh Public GitHub Snapshot']
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -16,6 +19,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -31,15 +35,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Refresh public GitHub snapshot (fallback to verified snapshot on API limit)
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node scripts/collect-github.mjs --allow-fallback
-
       - name: Type check & Astro diagnostics
         run: npm run check
 
-      - name: Build static site & Pagefind search index
+      - name: Build static site
         run: npm run build
 
       - name: Configure GitHub Pages

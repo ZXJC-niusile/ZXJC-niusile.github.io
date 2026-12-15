@@ -341,7 +341,7 @@ export function createDatawhaleLivingParticles(quality: ParticleQuality): Partic
   const rand = createSeededRandom(20260401);
   const pal = ORG_PARTICLE_PALETTES.datawhalechina;
 
-  const template = createProceduralDatawhale({ quality: 'high', scale: 1.0 });
+  const template = createProceduralDatawhale({ quality, scale: 1.0 });
   const bodyMesh = template.group.getObjectByName('DW_WhaleBody') as THREE.Mesh | undefined;
   const spoutL = template.group.getObjectByName('DW_WaterSpout_L') as THREE.Mesh | undefined;
   const spoutR = template.group.getObjectByName('DW_WaterSpout_R') as THREE.Mesh | undefined;
@@ -527,7 +527,7 @@ export function createStepFunLivingParticles(quality: ParticleQuality): Particle
   const rand = createSeededRandom(20260402);
   const pal = ORG_PARTICLE_PALETTES['stepfun-ai'];
 
-  const template = createProceduralStepFun('high', 1.0);
+  const template = createProceduralStepFun(quality, 1.0);
   const cDeep = new THREE.Color(pal.deep);
   const cMid = new THREE.Color(pal.mid);
   const cLight = new THREE.Color(pal.light);
@@ -859,7 +859,7 @@ export function createTensorLayerLivingParticles(quality: ParticleQuality): Part
   const rand = createSeededRandom(20260404);
   const pal = ORG_PARTICLE_PALETTES.tensorlayer;
 
-  const template = createProceduralTensorLayer('high', 1.0);
+  const template = createProceduralTensorLayer(quality, 1.0);
   const cDeep = new THREE.Color(pal.deep);
   const cMid = new THREE.Color(pal.mid);
   const cLight = new THREE.Color(pal.light);
@@ -947,7 +947,7 @@ export function createBuptGammaLivingParticles(quality: ParticleQuality): Partic
   const rand = createSeededRandom(20260405);
   const pal = ORG_PARTICLE_PALETTES['BUPT-GAMMA'];
 
-  const template = createProceduralBuptGamma('high', 1.0);
+  const template = createProceduralBuptGamma(quality, 1.0);
   const cDeep = new THREE.Color(pal.deep);
   const cMid = new THREE.Color(pal.mid);
   const cLight = new THREE.Color(pal.light);
@@ -1070,7 +1070,7 @@ export function createTsinghuaC3ILivingParticles(quality: ParticleQuality): Part
   const rand = createSeededRandom(20260406);
   const pal = ORG_PARTICLE_PALETTES.TsinghuaC3I;
 
-  const template = createProceduralTsinghuaC3I('high', 1.0);
+  const template = createProceduralTsinghuaC3I(quality, 1.0);
   const cDeep = new THREE.Color(pal.deep);
   const cMid = new THREE.Color(pal.mid);
   const cLight = new THREE.Color(pal.light);

@@ -415,10 +415,14 @@ async function main() {
       pullRequests: normalizedPrs,
     };
 
+    const serialized = JSON.stringify(snapshot, null, 2) + '\n';
     await fs.mkdir(path.dirname(OUTPUT_PATH), { recursive: true });
-    await fs.writeFile(OUTPUT_PATH, JSON.stringify(snapshot, null, 2) + '\n', 'utf8');
+    await fs.writeFile(OUTPUT_PATH, serialized, 'utf8');
+    const publicOutputPath = path.resolve(process.cwd(), 'public/data/github-snapshot.json');
+    await fs.mkdir(path.dirname(publicOutputPath), { recursive: true });
+    await fs.writeFile(publicOutputPath, serialized, 'utf8');
     console.log(
-      `[collect-github] Wrote ${OUTPUT_PATH}: ${summary.upstreamMergedPrs} upstream merged PRs across ${summary.upstreamReposMerged} repos, ${summary.ownMergedPrs} own merged PRs.`
+      `[collect-github] Wrote ${OUTPUT_PATH} & ${publicOutputPath}: ${summary.upstreamMergedPrs} upstream merged PRs across ${summary.upstreamReposMerged} repos, ${summary.ownMergedPrs} own merged PRs.`
     );
   } catch (error) {
     console.error(`[collect-github] Error: ${error.message}`);

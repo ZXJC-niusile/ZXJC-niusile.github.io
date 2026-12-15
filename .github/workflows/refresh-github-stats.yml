@@ -29,12 +29,12 @@ jobs:
 
       - name: Commit updated snapshot if changed
         run: |
-          if git diff --quiet src/data/github-snapshot.json; then
+          if git diff --quiet src/data/github-snapshot.json public/data/github-snapshot.json; then
             echo "No snapshot changes detected."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/data/github-snapshot.json
+          git add src/data/github-snapshot.json public/data/github-snapshot.json
           git commit -m "chore(data): refresh public GitHub telemetry snapshot"
           git push

@@ -183,6 +183,13 @@ export function stepFreeBall(
     }
     ball.vx *= Math.pow(cfg.groundFriction, dt * 60);
     ball.omega = ball.vx / Math.max(12, r);
+    if (Math.abs(ball.vx) < cfg.sleepVelocityPx && Math.abs(ball.vy) < 1) {
+      ball.vx = 0;
+      ball.vy = 0;
+      ball.omega = 0;
+      ball.trail.length = 0;
+      ball.mode = 'sleeping';
+    }
   } else {
     ball.omega *= Math.pow(0.992, dt * 60);
   }

@@ -1,16 +1,7 @@
-window.hiddenProperty =
-  "hidden" in document
-    ? "hidden"
-    : "webkitHidden" in document
-      ? "webkitHidden"
-      : "mozHidden" in document
-        ? "mozHidden"
-        : null;
+window.hiddenProperty = "hidden";
+window.visibilityChangeEvent = "visibilitychange";
 window.DIRECTIONS = { UP: "UP", DOWN: "DOWN", LEFT: "LEFT", RIGHT: "RIGHT", UNDIRECTED: "UNDIRECTED" };
 window.isPhone = /Mobile|Android|iOS|iPhone|iPad|iPod|Windows Phone|KFAPWI/i.test(navigator.userAgent);
-window.visibilityChangeEvent = window.hiddenProperty
-  ? window.hiddenProperty.replace(/hidden/i, "visibilitychange")
-  : "visibilitychange";
 
 function getMoveDirection(startX, startY, endX, endY) {
   if (!window.isPhone) return window.DIRECTIONS.UNDIRECTED;
@@ -26,7 +17,7 @@ function getMoveDirection(startX, startY, endX, endY) {
 }
 
 function loadIntro() {
-  if (document[window.hiddenProperty] || loadIntro.loaded) return;
+  if (document.hidden || loadIntro.loaded) return;
   loadIntro.loaded = true;
   setTimeout(function () {
     $(".wrap").classList.add("in");
@@ -122,7 +113,7 @@ function loadAll() {
   loadMain();
 }
 
-window.addEventListener(window.visibilityChangeEvent, loadIntro);
+document.addEventListener("visibilitychange", loadIntro);
 window.addEventListener("DOMContentLoaded", loadIntro);
 
 var enterEl = $(".enter");
@@ -134,8 +125,7 @@ enterEl.addEventListener(
   { passive: true }
 );
 enterEl.addEventListener("click", loadAll);
-enterEl.addEventListener("touchenter", loadAll);
-document.body.addEventListener("mousewheel", loadAll, { passive: true });
+document.body.addEventListener("wheel", loadAll, { passive: true });
 $(".arrow").addEventListener("mouseenter", loadAll);
 
 if (window.isPhone) {

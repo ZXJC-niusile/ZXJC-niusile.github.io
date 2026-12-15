@@ -1,7 +1,6 @@
-import { YA } from './YA.js';
+import { ParticleRingController } from './ParticleRingController.js';
 
 const CONFIG = {
-  theme: 'light',
   density: 230,
   particlesScale: 0.6,
   ringWidth: 0.15,
@@ -10,84 +9,79 @@ const CONFIG = {
 };
 
 class ParticleSystem {
-  constructor() {
-    this.wrapper = null;
+  constructor(container) {
+    this.container = container;
+    this.controller = null;
     this.rafId = 0;
-    this.paused = false;
+    this.running = false;
     this.init();
   }
 
-  getCurrentTheme() {
-    const surface = document.documentElement.dataset.surface;
-    if (surface === 'observatory' || document.documentElement.classList.contains('dark')) {
-      return 'dark';
-    }
-    return 'light';
-  }
-
-  syncTheme() {
-    if (!this.wrapper) return;
-    const newTheme = this.getCurrentTheme();
-    if (this.wrapper.theme === newTheme) return;
-    if (typeof this.wrapper.setTheme === 'function') {
-      this.wrapper.setTheme(newTheme);
-    }
-  }
-
   init() {
-    const container = document.getElementById('particles-container');
-    if (!container) return;
-
     try {
-      CONFIG.theme = this.getCurrentTheme();
-      this.wrapper = new YA({
-        container,
-        theme: CONFIG.theme,
+      this.controller = new ParticleRingController({
+        container: this.container,
         particlesScale: CONFIG.particlesScale,
         density: CONFIG.density,
         interactive: true,
-        gui: false,
-        verbose: false,
         ringWidth: CONFIG.ringWidth,
         ringWidth2: CONFIG.ringWidth2,
         ringDisplacement: CONFIG.ringDisplacement,
       });
 
-      this.animate();
-      window.particlesWrapper = this;
+      document.addEventListener('visibilitychange', this.#onVisibilityChange);
+      window.addEventListener('pagehide', this.#onPageHide);
 
-      document.addEventListener('visibilitychange', () => {
-        if (!this.wrapper) return;
-        if (document.hidden) {
-          this.paused = true;
-          this.wrapper.stop();
-        } else {
-          this.paused = false;
-          this.wrapper.resume();
-        }
-      });
-
-      this.watchSurface();
+      if (!document.hidden) {
+        this.start();
+      }
     } catch {
-      // Graceful fallback when WebGL float textures or GPU context are unavailable
-      container.style.display = 'none';
+      this.container.style.display = 'none';
     }
   }
 
-  animate = () => {
-    if (!this.paused && this.wrapper && this.wrapper.render) {
-      this.syncTheme();
-      this.wrapper.render();
+  #onVisibilityChange = () => {
+    if (!this.controller) return;
+    if (document.hidden) {
+      this.stop();
+    } else {
+      this.start();
     }
-    this.rafId = requestAnimationFrame(this.animate);
   };
 
-  watchSurface() {
-    const observer = new MutationObserver(() => this.syncTheme());
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['data-surface', 'class'],
-    });
+  #onPageHide = () => {
+    this.destroy();
+  };
+
+  #animate = () => {
+    if (!this.running || !this.controller) return;
+    this.controller.render();
+    this.rafId = requestAnimationFrame(this.#animate);
+  };
+
+  start() {
+    if (this.running || !this.controller) return;
+    this.running = true;
+    this.controller.resume();
+    this.rafId = requestAnimationFrame(this.#animate);
+  }
+
+  stop() {
+    if (!this.running) return;
+    this.running = false;
+    if (this.rafId) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = 0;
+    }
+    this.controller?.stop();
+  }
+
+  destroy() {
+    this.stop();
+    document.removeEventListener('visibilitychange', this.#onVisibilityChange);
+    window.removeEventListener('pagehide', this.#onPageHide);
+    this.controller?.dispose();
+    this.controller = null;
   }
 }
 
@@ -96,19 +90,19 @@ let particleSystem = null;
 export function initParticleEffect() {
   if (particleSystem) return;
 
-  // Respect Academic CV formal print document & reduced-motion accessibility preference
   const surface = document.documentElement.dataset.surface;
   if (surface === 'document') return;
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
     return;
   }
 
   const container = document.getElementById('particles-container');
   if (!container) return;
 
-  particleSystem = new ParticleSystem();
-  window.ParticleDebug = {
-    system: particleSystem,
-    CONFIG,
-  };
+  particleSystem = new ParticleSystem(container);
+}
+
+export function destroyParticleEffect() {
+  particleSystem?.destroy();
+  particleSystem = null;
 }

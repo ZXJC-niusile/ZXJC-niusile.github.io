@@ -1,4 +1,4 @@
-import { GALLERY_IVORY } from './silverTheme';
+import { GALLERY_IVORY } from './theme';
 
 /**
  * Centralized Brand Icon, Global Header, and Generative Footer Visual Config

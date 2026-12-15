@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { CuratedContribution } from '../../data/contributions';
-import type { GitHubPullRequest, GitHubSnapshot } from '../../data/github';
-import { formatSnapshotDate } from '../../data/github';
+import type { GitHubPullRequest, GitHubSnapshot } from '../../data/githubTypes';
+import { formatSnapshotDate } from '../../data/githubTypes';
 
 interface ObservatoryDashboardProps {
   locale: 'zh' | 'en';

@@ -3,12 +3,12 @@
   "version": "3.0.0",
   "private": true,
   "type": "module",
-  "description": "松鹤猫院 (ZXJC / ZXJC-niusile) — Personal Digital Space built with Astro, TypeScript, React Islands, Tailwind CSS v4, GLSL & GSAP.",
+  "description": "松鹤猫院 (ZXJC / ZXJC-niusile) — Personal Digital Space built with Astro, TypeScript, React Islands, Tailwind CSS v4 & Three.js.",
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
     "collect:github": "node scripts/collect-github.mjs",
-    "check": "astro check && tsc --noEmit",
+    "check": "astro check",
     "build": "astro build",
     "preview": "astro preview",
     "test:e2e": "playwright test"

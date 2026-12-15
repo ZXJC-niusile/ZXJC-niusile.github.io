@@ -1,5 +1,5 @@
 import type { BilingualText } from './profile';
-import { GALLERY_IVORY } from './silverTheme';
+import { GALLERY_IVORY } from './theme';
 
 export type ResearchCategory = 'published' | 'under-review' | 'reading-notes';
 

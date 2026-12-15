@@ -34,12 +34,24 @@ export default function LifePhotoCollage({ photos, locale }: LifePhotoCollagePro
   // Responsive track count (5 desktop, 3 tablet, 2 mobile)
   const [trackCount, setTrackCount] = useState<number>(5);
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
+  const [inView, setInView] = useState<boolean>(true);
 
-  // Kinetic Loading... state: visibleCount (0..10) + direction
+  // Kinetic Loading... state: visibleCount (0..10)
   const [visibleCount, setVisibleCount] = useState<number>(LOADING_CHARS.length);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const trackRefs = useRef<Array<HTMLDivElement | null>>([]);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => setInView(Boolean(entries[0]?.isIntersecting)),
+      { threshold: 0.05 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   useEffect(() => {
     const mqReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -61,12 +73,13 @@ export default function LifePhotoCollage({ photos, locale }: LifePhotoCollagePro
 
   const tracks = useMemo(() => distributePhotos(photos, trackCount), [photos, trackCount]);
 
-  // Rhythmic elastic character pop-in -> hold -> reverse delete -> rest loop
+  // Rhythmic elastic character pop-in -> hold -> reverse delete -> rest loop (only while visible & motion allowed)
   useEffect(() => {
     if (reducedMotion) {
       setVisibleCount(LOADING_CHARS.length);
       return;
     }
+    if (!inView) return;
 
     let phase: 'in' | 'hold' | 'out' | 'rest' = 'in';
     let count = 0;
@@ -74,6 +87,10 @@ export default function LifePhotoCollage({ photos, locale }: LifePhotoCollagePro
     setVisibleCount(0);
 
     const step = () => {
+      if (document.hidden) {
+        timerId = window.setTimeout(step, 400);
+        return;
+      }
       if (phase === 'in') {
         count += 1;
         setVisibleCount(count);
@@ -81,7 +98,6 @@ export default function LifePhotoCollage({ photos, locale }: LifePhotoCollagePro
           phase = 'hold';
           timerId = window.setTimeout(step, 1450);
         } else {
-          // Slightly tighter cadence for the trailing dots
           const delay = count >= 7 ? 115 : 88;
           timerId = window.setTimeout(step, delay);
         }
@@ -105,36 +121,66 @@ export default function LifePhotoCollage({ photos, locale }: LifePhotoCollagePro
 
     timerId = window.setTimeout(step, 260);
     return () => window.clearTimeout(timerId);
-  }, [reducedMotion]);
+  }, [reducedMotion, inView]);
 
-  // Subtle differentiated depth scroll parallax across the 5 collage tracks (zero reflow, device-pixel snapped)
+  // Scroll-driven depth parallax across tracks: wakes on scroll, sleeps immediately upon settling (0 idle CPU)
   useEffect(() => {
-    if (reducedMotion) return;
+    if (reducedMotion || !inView) return;
 
     let rafId = 0;
+    let running = false;
     const currentOffsets = new Array<number>(5).fill(0);
+    const lastSnapped = new Array<number>(5).fill(NaN);
 
     const tick = () => {
-      rafId = requestAnimationFrame(tick);
-      if (document.hidden) return;
-
+      if (document.hidden) {
+        running = false;
+        return;
+      }
       const scrollY = window.scrollY;
       const dpr = window.devicePixelRatio || 1;
+      let anyMoving = false;
 
       for (let i = 0; i < trackRefs.current.length; i++) {
         const el = trackRefs.current[i];
         if (!el) continue;
         const speed = TRACK_PARALLAX_SPEEDS[i % TRACK_PARALLAX_SPEEDS.length];
         const target = Math.max(-52, Math.min(52, scrollY * speed));
-        currentOffsets[i] += (target - currentOffsets[i]) * 0.12;
+        const delta = target - currentOffsets[i];
+        if (Math.abs(delta) > 0.15) {
+          currentOffsets[i] += delta * 0.14;
+          anyMoving = true;
+        } else {
+          currentOffsets[i] = target;
+        }
         const snapped = Math.round(currentOffsets[i] * dpr) / dpr;
-        el.style.transform = `translateY(${snapped}px)`;
+        if (snapped !== lastSnapped[i]) {
+          lastSnapped[i] = snapped;
+          el.style.transform = `translateY(${snapped}px)`;
+        }
+      }
+
+      if (anyMoving) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        running = false;
       }
     };
 
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, [reducedMotion, trackCount]);
+    const wake = () => {
+      if (!running && !document.hidden) {
+        running = true;
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    wake();
+    window.addEventListener('scroll', wake, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', wake);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [reducedMotion, trackCount, inView]);
 
   return (
     <section
@@ -169,7 +215,8 @@ export default function LifePhotoCollage({ photos, locale }: LifePhotoCollagePro
                 style={{ marginTop: `${topOffset}px` }}
               >
                 {trackPhotos.map((photo, pIdx) => {
-                  const isHeroPriority = pIdx < 3;
+                  const isFirstFold = pIdx === 0;
+                  const mobileSrc = photo.src.replace('/images/life/', '/images/life/480/');
                   const zClass =
                     photo.depth === 2 ? 'z-20' : photo.depth === 1 ? 'z-10' : 'z-0';
                   const overlapMargin = pIdx === 0 ? 0 : photo.overlapY;
@@ -187,11 +234,13 @@ export default function LifePhotoCollage({ photos, locale }: LifePhotoCollagePro
                       }}
                     >
                       <div
-                        className="relative overflow-hidden bg-[#E3E6EB] shadow-[0_14px_38px_rgba(23,25,31,0.28)] ring-1 ring-[#17191F]/10"
+                        className="relative overflow-hidden bg-[#EFECE4] shadow-[0_14px_38px_rgba(32,33,30,0.28)] ring-1 ring-[#20211E]/10"
                         style={{ aspectRatio: `${photo.width} / ${photo.height}` }}
                       >
                         <img
                           src={photo.src}
+                          srcSet={`${mobileSrc} 480w, ${photo.src} ${photo.width}w`}
+                          sizes="(max-width: 767px) 52vw, (max-width: 1179px) 34vw, 22vw"
                           width={photo.width}
                           height={photo.height}
                           alt={
@@ -199,20 +248,9 @@ export default function LifePhotoCollage({ photos, locale }: LifePhotoCollagePro
                               ? `梅西与阿根廷生活影像 ${photo.id.replace('messi-', '#')}`
                               : `Messi & Argentina archive frame ${photo.id.replace('messi-', '#')}`
                           }
-                          loading={isHeroPriority ? 'eager' : 'lazy'}
+                          loading={isFirstFold ? 'eager' : 'lazy'}
                           decoding="async"
-                          fetchPriority={pIdx < 2 && tIdx < 3 ? 'high' : 'auto'}
-                          onError={(e) => {
-                            const img = e.currentTarget;
-                            const attempt = Number(img.dataset.retry || '0');
-                            if (attempt >= 3) return;
-                            const next = attempt + 1;
-                            img.dataset.retry = String(next);
-                            const delay = next === 1 ? 500 : next === 2 ? 1200 : 2500;
-                            window.setTimeout(() => {
-                              img.src = `${photo.src}?r=${next}`;
-                            }, delay);
-                          }}
+                          fetchPriority={pIdx === 0 && tIdx === 2 ? 'high' : 'auto'}
                           className="w-full h-full block object-cover brightness-[0.88] contrast-[1.04] saturate-[1.06] group-hover:brightness-[1.05] group-hover:saturate-[1.12] transition-[filter] duration-300"
                         />
                       </div>

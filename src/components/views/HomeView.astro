@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import Home3DStage from '../home/Home3DStage';
+// 3D 半身人像舞台源码保留于 ../home/Home3DStage.tsx，待真模型 me.glb 就绪后取消注释即可无缝融入第一屏
+// import Home3DStage from '../home/Home3DStage';
 import HomeKineticHero from '../home/HomeKineticHero';
 import { SITE_PROFILE } from '../../data/profile';
 import { HOME_PROJECTS } from '../../data/projects';
@@ -16,9 +17,6 @@ interface Props {
 
 const { locale } = Astro.props;
 const isZh = locale === 'zh';
-
-// 暂时隐藏 3D 半身人像舞台（保留全部 3D 代码与配置，待真模型 me.glb 就绪后改为 true 即可无缝融入第一屏）
-const ENABLE_HOME_3D_STAGE = false;
 
 const title = isZh ? '松鹤猫院 · ZXJC' : '松鹤猫院 · ZXJC';
 const description = SITE_PROFILE.heroIntro[locale];
@@ -59,21 +57,16 @@ const LIFE_DESKTOP_CLASSES = [
   description={description}
   locale={locale}
   surface="studio"
-  disableParticles={ENABLE_HOME_3D_STAGE}
 >
   {/* =========================================================================
-      SCREEN 1 — KINETIC TYPOGRAPHY OVERTURE (OR FUTURE 3D DOLL STAGE)
+      SCREEN 1 — KINETIC TYPOGRAPHY OVERTURE (3D Doll Stage preserved in ../home/Home3DStage.tsx)
       ========================================================================= */}
-  {ENABLE_HOME_3D_STAGE ? (
-    <Home3DStage client:load locale={locale} />
-  ) : (
-    <HomeKineticHero
-      client:load
-      locale={locale}
-      intro={SITE_PROFILE.heroIntro[locale]}
-      tibetanGreeting={SITE_PROFILE.greetingTibetan}
-    />
-  )}
+  <HomeKineticHero
+    client:load
+    locale={locale}
+    intro={SITE_PROFILE.heroIntro[locale]}
+    tibetanGreeting={SITE_PROFILE.greetingTibetan}
+  />
 
   {/* =========================================================================
       COMPACT ASYMMETRIC SHOWCASE — PROJECTS, RESEARCH, LIFE & CV
@@ -145,9 +138,12 @@ const LIFE_DESKTOP_CLASSES = [
             >
               <img
                 src="/images/projects/constellation-preview.webp"
+                width="1120"
+                height="670"
                 alt={isZh ? '开源粒子雕塑星图预览' : 'Open-source 3D particle sculpture constellation preview'}
                 class="w-full h-auto block transition-transform duration-500 ease-out group-hover:scale-[1.015]"
-                loading="eager"
+                loading="lazy"
+                decoding="async"
               />
             </a>
           </div>
@@ -304,10 +300,13 @@ const LIFE_DESKTOP_CLASSES = [
               >
                 <img
                   src={photo.src}
+                  srcset={`${photo.src.replace('/images/life/', '/images/life/480/')} 480w, ${photo.src} ${photo.width}w`}
+                  sizes="(max-width: 767px) 68vw, 24vw"
                   alt={isZh ? '梅西与阿根廷影像' : 'Messi and Argentina photography'}
                   width={photo.width}
                   height={photo.height}
-                  loading="eager"
+                  loading="lazy"
+                  decoding="async"
                   class="w-full h-[260px] sm:h-[290px] md:h-auto object-cover md:object-contain block shadow-[0_14px_34px_rgba(32,33,30,0.16)] border-[3px] border-[var(--surface)]"
                 />
               </figure>

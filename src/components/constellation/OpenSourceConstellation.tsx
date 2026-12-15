@@ -1,11 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CuratedContribution } from '../../data/contributions';
-import type { GitHubSnapshot } from '../../data/github';
-import { formatSnapshotDate } from '../../data/github';
-import type { ProjectEntry } from '../../data/projects';
-import ObservatoryDashboard from '../oss/ObservatoryDashboard';
+import type { GitHubSnapshot } from '../../data/githubTypes';
+import { formatSnapshotDate } from '../../data/githubTypes';
 import {
-  buildConstellationData,
+  hydrateConstellationOrgs,
   type ConstellationOrg,
   type ConstellationProject,
 } from './constellationData';
@@ -21,25 +19,44 @@ import {
 import PrFlipCards from './PrFlipCards';
 import ThreeConstellationStage, { type ProjectedNode } from './ThreeConstellationStage';
 
+const ObservatoryDashboard = lazy(() => import('../oss/ObservatoryDashboard'));
+
 interface OpenSourceConstellationProps {
   locale: 'zh' | 'en';
-  snapshot: GitHubSnapshot;
-  projects: ProjectEntry[];
+  initialOrgs: ConstellationOrg[];
+  snapshotCollectedAt: string;
   curated: CuratedContribution[];
 }
 
 export default function OpenSourceConstellation({
   locale,
-  snapshot,
-  projects,
+  initialOrgs,
+  snapshotCollectedAt,
   curated,
 }: OpenSourceConstellationProps) {
   const isZh = locale === 'zh';
-  const updatedText = formatSnapshotDate(snapshot.meta.collectedAt, locale);
+  const updatedText = formatSnapshotDate(snapshotCollectedAt, locale);
+
+  const [fullSnapshot, setFullSnapshot] = useState<GitHubSnapshot | null>(null);
+  const snapshotReqRef = useRef<Promise<GitHubSnapshot | null> | null>(null);
+
+  const ensureFullSnapshot = useCallback(() => {
+    if (fullSnapshot) return Promise.resolve(fullSnapshot);
+    if (snapshotReqRef.current) return snapshotReqRef.current;
+    const req = fetch('/data/github-snapshot.json')
+      .then((res) => (res.ok ? (res.json() as Promise<GitHubSnapshot>) : null))
+      .then((data) => {
+        if (data) setFullSnapshot(data);
+        return data;
+      })
+      .catch(() => null);
+    snapshotReqRef.current = req;
+    return req;
+  }, [fullSnapshot]);
 
   const orgs = useMemo(
-    () => buildConstellationData(snapshot, projects),
-    [snapshot, projects]
+    () => (fullSnapshot ? hydrateConstellationOrgs(initialOrgs, fullSnapshot.pullRequests) : initialOrgs),
+    [initialOrgs, fullSnapshot]
   );
 
   const [selectedOrgId, setSelectedOrgId] = useState<string | null>(null);
@@ -50,7 +67,8 @@ export default function OpenSourceConstellation({
   const [showGuide, setShowGuide] = useState<boolean>(false);
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
   const [webglFailed, setWebglFailed] = useState<boolean>(false);
-  const [isMobile, setIsMobile] = useState<boolean>(false);
+  const [viewportMode, setViewportMode] = useState<'pending' | 'desktop' | 'mobile'>('pending');
+  const isMobile = viewportMode === 'mobile';
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
   const [debugMode, setDebugMode] = useState<boolean>(false);
   const [tuning, setTuning] = useState<ParticleTuningConfig>(DEFAULT_PARTICLE_TUNING);
@@ -82,7 +100,7 @@ export default function OpenSourceConstellation({
     const mqMobile = window.matchMedia('(max-width: 767px)');
     const mqMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const sync = () => {
-      setIsMobile(mqMobile.matches);
+      setViewportMode(mqMobile.matches ? 'mobile' : 'desktop');
       setReducedMotion(mqMotion.matches);
     };
     sync();
@@ -90,6 +108,7 @@ export default function OpenSourceConstellation({
     mqMotion.addEventListener('change', sync);
 
     if (window.location.hash === '#open-source') {
+      void ensureFullSnapshot();
       setDrawerOpen(true);
     }
 
@@ -147,6 +166,7 @@ export default function OpenSourceConstellation({
 
       setSelectedOrgId(orgId);
       setSelectedProjectId(null);
+      void ensureFullSnapshot();
 
       // For single-project organizations, let all orgs burst & coalesce into the focused org, then unfold PR links
       const targetOrg = orgs.find((o) => o.id === orgId);
@@ -177,6 +197,7 @@ export default function OpenSourceConstellation({
         return;
       }
       setSelectedProjectId(projectId);
+      void ensureFullSnapshot();
     },
     [selectedProjectId]
   );
@@ -242,8 +263,8 @@ export default function OpenSourceConstellation({
             }}
           />
 
-          {/* True Three.js 3D Stage OR Accessible 2.5D Fallback */}
-          {!webglFailed ? (
+          {/* True Three.js 3D Stage (only mounted once desktop viewport confirmed — zero wasted mobile WebGL init!) */}
+          {viewportMode === 'desktop' && !webglFailed ? (
             <ThreeConstellationStage
               orgs={orgs}
               selectedOrgId={selectedOrgId}
@@ -253,6 +274,7 @@ export default function OpenSourceConstellation({
               reducedMotion={reducedMotion}
               backdropTone={tuning.backdropTone}
               tuning={tuning}
+              paused={drawerOpen}
               onSelectOrg={handleSelectOrg}
               onSelectProject={handleSelectProject}
               onHoverChange={handleHoverChange}
@@ -437,7 +459,10 @@ export default function OpenSourceConstellation({
 
             <button
               type="button"
-              onClick={() => setDrawerOpen(true)}
+              onClick={() => {
+                void ensureFullSnapshot();
+                setDrawerOpen(true);
+              }}
               className={`cursor-pointer inline-flex items-center gap-2 font-mono text-xs transition-colors ${
                 isTheaterDark
                   ? 'text-slate-200 hover:text-sky-300'
@@ -772,7 +797,10 @@ export default function OpenSourceConstellation({
 
             <button
               type="button"
-              onClick={() => setDrawerOpen(true)}
+              onClick={() => {
+                void ensureFullSnapshot();
+                setDrawerOpen(true);
+              }}
               className={`cursor-pointer rounded-full px-3 py-1 font-mono text-[0.7rem] border ${
                 isTheaterDark
                   ? 'bg-white/10 border-white/20 text-white'
@@ -963,11 +991,25 @@ export default function OpenSourceConstellation({
             </div>
 
             <div id="open-source">
-              <ObservatoryDashboard
-                locale={locale}
-                snapshot={snapshot}
-                curated={curated}
-              />
+              {fullSnapshot ? (
+                <Suspense
+                  fallback={
+                    <div className="p-10 font-mono text-xs text-slate-400">
+                      {isZh ? '正在加载开源观测数据…' : 'Loading telemetry data…'}
+                    </div>
+                  }
+                >
+                  <ObservatoryDashboard
+                    locale={locale}
+                    snapshot={fullSnapshot}
+                    curated={curated}
+                  />
+                </Suspense>
+              ) : (
+                <div className="p-10 font-mono text-xs text-slate-400">
+                  {isZh ? '正在加载开源观测数据…' : 'Loading telemetry data…'}
+                </div>
+              )}
             </div>
           </div>
         </div>

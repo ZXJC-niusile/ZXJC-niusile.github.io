@@ -123,6 +123,12 @@ export default function GenerativeFooter({
     return () => mq.removeEventListener('change', sync);
   }, []);
 
+  const tokenCoordsRef = useRef<Map<string, { x: number; y: number }>>(new Map());
+  const sparkAnchorRef = useRef<{ x: number; y: number } | null>(null);
+  const lastHoveredIdRef = useRef<string | null>(null);
+  const tokensFinalizedRef = useRef<boolean>(false);
+  const recoilTimerRef = useRef<number>(0);
+
   const measureStage = useCallback(() => {
     const stageEl = stageRef.current;
     const canvas = canvasRef.current;
@@ -146,6 +152,24 @@ export default function GenerativeFooter({
         y: pRect.top - rect.top + pRect.height * 0.62,
       };
     }
+
+    // Cache token centers & sparkbar anchor once on resize (zero per-frame getBoundingClientRect!)
+    const coords = tokenCoordsRef.current;
+    coords.clear();
+    tokenElRefs.current.forEach((el, id) => {
+      const tRect = el.getBoundingClientRect();
+      coords.set(id, {
+        x: tRect.left - rect.left + tRect.width * 0.5,
+        y: tRect.top - rect.top + tRect.height * 0.16,
+      });
+    });
+    if (sparkWrapRef.current) {
+      const bRect = sparkWrapRef.current.getBoundingClientRect();
+      sparkAnchorRef.current = {
+        x: bRect.left - rect.left + 4,
+        y: bRect.top - rect.top + bRect.height * 0.55,
+      };
+    }
   }, []);
 
   useEffect(() => {
@@ -165,6 +189,11 @@ export default function GenerativeFooter({
       timelineSecRef.current = 0;
       impactFiredRef.current = false;
       settledFiredRef.current = false;
+      tokensFinalizedRef.current = false;
+      if (recoilTimerRef.current) {
+        window.clearTimeout(recoilTimerRef.current);
+        recoilTimerRef.current = 0;
+      }
       particlesRef.current = [];
       ringsRef.current = [];
       ballRef.current = createInitialBall(19);
@@ -270,8 +299,14 @@ export default function GenerativeFooter({
       let focusToken: StreamToken | null = null;
       let focusDist: ReturnType<typeof sampleLiveDistribution> | null = null;
       const hoveredId = hoveredTokenIdRef.current;
+      const hoverChanged = hoveredId !== lastHoveredIdRef.current;
+      lastHoveredIdRef.current = hoveredId;
 
-      if (!reducedMotion) {
+      // Once settled and no token is hovered, skip iterating all 25+ locked tokens every frame!
+      const needTokenPass = !reducedMotion && (!tokensFinalizedRef.current || Boolean(hoveredId) || hoverChanged);
+
+      if (needTokenPass) {
+        let allCommitted = true;
         for (const tk of curPlan.tokens) {
           const el = tokenElRefs.current.get(tk.id);
           if (!el) continue;
@@ -288,15 +323,15 @@ export default function GenerativeFooter({
               focusDist = sampleLiveDistribution(tk, nextT, true);
             }
           } else if (nextT >= tk.startSec) {
+            allCommitted = false;
             state = 'active';
             const dist = sampleLiveDistribution(tk, nextT, false);
-            // Strictly lock displayed character to the live #1 bar candidate!
             displayText = dist[0]?.label ?? tk.text;
             focusToken = tk;
             focusDist = dist;
           } else {
+            allCommitted = false;
             state = 'uncommitted';
-            // Fluid shimmer through rival candidates at ~8.5Hz before focus arrives
             const q = Math.floor(nextT * 8.5);
             const idx = Math.abs(q + tk.id.charCodeAt(0) + tk.id.charCodeAt(tk.id.length - 1)) % tk.pool.length;
             displayText = tk.pool[idx];
@@ -306,7 +341,6 @@ export default function GenerativeFooter({
             el.textContent = displayText;
           }
 
-          // Update visual state via lightweight data-attribute + inline accent styles (zero React diffing!)
           const highlight = state === 'active' || (isHovered && state === 'committed');
           if (el.dataset.tkState !== (highlight ? 'active' : state)) {
             el.dataset.tkState = highlight ? 'active' : state;
@@ -333,19 +367,20 @@ export default function GenerativeFooter({
             }
           }
         }
+        if (allCommitted) tokensFinalizedRef.current = true;
       }
 
-      // Animate the 4 dynamic probability bars with crisp spring physics (stiffness + damping)
+      // Animate the 4 dynamic probability bars via GPU transform (zero height layout reflow!) & sleep when idle
       const sparkWrap = sparkWrapRef.current;
-      if (sparkWrap) {
-        sparkWrap.style.opacity = focusToken && focusDist ? '1' : '0';
+      const targetSparkOp = focusToken && focusDist ? '1' : '0';
+      if (sparkWrap && sparkWrap.style.opacity !== targetSparkOp) {
+        sparkWrap.style.opacity = targetSparkOp;
       }
       if (focusToken && focusDist) {
         const stiffness = 225;
         const damping = 15.5;
         for (let i = 0; i < 4; i++) {
           const bar = focusDist[i];
-          // Nonlinear perceptual scaling so mid/high probabilities fill 60%-95% of the tall 84px bar track!
           const targetH = bar ? Math.min(82, Math.max(8, Math.pow(bar.prob, 0.78) * 96)) : 8;
           const force = (targetH - barHeightsRef.current[i]) * stiffness;
           barVelsRef.current[i] = (barVelsRef.current[i] + force * dt) * Math.exp(-damping * dt);
@@ -354,62 +389,62 @@ export default function GenerativeFooter({
           const fillEl = barFillRefs.current[i];
           const lblEl = barLabelRefs.current[i];
           const probEl = barProbRefs.current[i];
+          const curH = barHeightsRef.current[i];
 
           if (fillEl && bar) {
-            fillEl.style.height = `${barHeightsRef.current[i].toFixed(1)}px`;
-            fillEl.style.backgroundColor =
+            fillEl.style.transform = `scaleY(${(curH / 84).toFixed(4)})`;
+            const bg =
               i === 0
                 ? FOOTER_PALETTE.cobalt
                 : i === 1
                   ? FOOTER_PALETTE.vermilion
-                  : 'rgba(25, 34, 44, 0.22)';
+                  : 'rgba(32, 33, 30, 0.22)';
+            if (fillEl.style.backgroundColor !== bg) fillEl.style.backgroundColor = bg;
           }
           if (lblEl && bar) {
             const shortLbl = bar.label.slice(0, 5);
             if (lblEl.textContent !== shortLbl) lblEl.textContent = shortLbl;
-            lblEl.style.color = i === 0 ? FOOTER_PALETTE.cobalt : FOOTER_PALETTE.inkMuted;
-            lblEl.style.fontWeight = i === 0 ? '700' : '400';
+            const c = i === 0 ? FOOTER_PALETTE.cobalt : FOOTER_PALETTE.inkMuted;
+            if (lblEl.style.color !== c) lblEl.style.color = c;
+            const fw = i === 0 ? '700' : '400';
+            if (lblEl.style.fontWeight !== fw) lblEl.style.fontWeight = fw;
           }
           if (probEl && bar) {
             const pText = `${Math.round(bar.prob * 100)}%`;
             if (probEl.textContent !== pText) probEl.textContent = pText;
+            probEl.style.transform = `translateY(${(84 - curH).toFixed(1)}px)`;
           }
         }
       }
 
-      // Smoothly glide the hairline SVG focus arc from the active token to the sparkbar
+      // Smoothly glide the hairline SVG focus arc using cached stage coordinates (zero per-frame getBoundingClientRect!)
       const arcEl = focusArcRef.current;
-      const stageEl = stageRef.current;
-      if (arcEl && stageEl && sparkWrap) {
-        if (focusToken) {
-          const tkEl = tokenElRefs.current.get(focusToken.id);
-          if (tkEl) {
-            const sRect = stageEl.getBoundingClientRect();
-            const tRect = tkEl.getBoundingClientRect();
-            const bRect = sparkWrap.getBoundingClientRect();
-            const tx1 = tRect.left - sRect.left + tRect.width * 0.5;
-            const ty1 = tRect.top - sRect.top + tRect.height * 0.16;
-            const x2 = bRect.left - sRect.left + 4;
-            const y2 = bRect.top - sRect.top + bRect.height * 0.55;
+      if (arcEl) {
+        const anchor = sparkAnchorRef.current;
+        const tkPos = focusToken ? tokenCoordsRef.current.get(focusToken.id) : null;
+        if (focusToken && anchor && tkPos) {
+          const tx1 = tkPos.x;
+          const ty1 = tkPos.y;
+          const x2 = anchor.x;
+          const y2 = anchor.y;
 
-            if (!arcCoordsRef.current.init) {
-              arcCoordsRef.current = { x1: tx1, y1: ty1, init: true };
-            } else {
-              const glide = 1 - Math.exp(-dt * 15);
-              arcCoordsRef.current.x1 += (tx1 - arcCoordsRef.current.x1) * glide;
-              arcCoordsRef.current.y1 += (ty1 - arcCoordsRef.current.y1) * glide;
-            }
-            const x1 = arcCoordsRef.current.x1;
-            const y1 = arcCoordsRef.current.y1;
-            const cx = (x1 + x2) * 0.5;
-            const cy = Math.min(y1, y2) - 24;
-            arcEl.setAttribute(
-              'd',
-              `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`
-            );
-            arcEl.style.opacity = '0.7';
+          if (!arcCoordsRef.current.init) {
+            arcCoordsRef.current = { x1: tx1, y1: ty1, init: true };
+          } else {
+            const glide = 1 - Math.exp(-dt * 15);
+            arcCoordsRef.current.x1 += (tx1 - arcCoordsRef.current.x1) * glide;
+            arcCoordsRef.current.y1 += (ty1 - arcCoordsRef.current.y1) * glide;
           }
-        } else {
+          const x1 = arcCoordsRef.current.x1;
+          const y1 = arcCoordsRef.current.y1;
+          const cx = (x1 + x2) * 0.5;
+          const cy = Math.min(y1, y2) - 24;
+          arcEl.setAttribute(
+            'd',
+            `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`
+          );
+          if (arcEl.style.opacity !== '0.7') arcEl.style.opacity = '0.7';
+        } else if (arcEl.style.opacity !== '0') {
           arcEl.style.opacity = '0';
         }
       }
@@ -520,7 +555,8 @@ export default function GenerativeFooter({
           impactFiredRef.current = true;
           setPeriodLanded(true);
           setImpactRecoil(true);
-          window.setTimeout(() => setImpactRecoil(false), 360);
+          if (recoilTimerRef.current) window.clearTimeout(recoilTimerRef.current);
+          recoilTimerRef.current = window.setTimeout(() => setImpactRecoil(false), 360);
 
           spawnImpactBurst(target.x, target.y, particlesRef.current, ringsRef.current, 0.95);
 
@@ -877,8 +913,8 @@ export default function GenerativeFooter({
                       ref={(el) => {
                         barFillRefs.current[idx] = el;
                       }}
-                      className="w-[13px] rounded-t-[3px]"
-                      style={{ height: '8px', backgroundColor: 'rgba(32,33,30,0.18)' }}
+                      className="w-[13px] h-[84px] rounded-t-[3px] origin-bottom"
+                      style={{ transform: 'scaleY(0.1)', backgroundColor: 'rgba(32,33,30,0.18)' }}
                     />
                   </div>
                   <span

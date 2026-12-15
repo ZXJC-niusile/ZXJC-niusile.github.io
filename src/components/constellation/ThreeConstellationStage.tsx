@@ -65,6 +65,7 @@ interface ThreeConstellationStageProps {
   reducedMotion: boolean;
   backdropTone?: BackdropTone;
   tuning?: ParticleTuningConfig;
+  paused?: boolean;
   onSelectOrg: (orgId: string) => void;
   onSelectProject: (projectId: string) => void;
   onHoverChange: (id: string | null, kind: 'org' | 'project' | null) => void;
@@ -213,6 +214,7 @@ export default function ThreeConstellationStage({
   reducedMotion,
   backdropTone = DEFAULT_BACKDROP_TONE,
   tuning = DEFAULT_PARTICLE_TUNING,
+  paused = false,
   onSelectOrg,
   onSelectProject,
   onHoverChange,
@@ -230,6 +232,7 @@ export default function ThreeConstellationStage({
     reducedMotion,
     backdropTone,
     tuning,
+    paused,
   });
   stateRef.current = {
     selectedOrgId,
@@ -239,6 +242,7 @@ export default function ThreeConstellationStage({
     reducedMotion,
     backdropTone,
     tuning,
+    paused,
   };
 
   const callbacksRef = useRef({
@@ -808,22 +812,38 @@ export default function ThreeConstellationStage({
     renderer.domElement.addEventListener('pointercancel', onPointerCancel);
     window.addEventListener('blur', onWindowBlur);
 
+    let stageW = Math.max(1, container.clientWidth);
+    let stageH = Math.max(1, container.clientHeight);
     const onResize = () => {
       if (!container) return;
-      const w = Math.max(1, container.clientWidth);
-      const h = Math.max(1, container.clientHeight);
-      camera.aspect = w / h;
+      stageW = Math.max(1, container.clientWidth);
+      stageH = Math.max(1, container.clientHeight);
+      camera.aspect = stageW / stageH;
       camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
+      renderer.setSize(stageW, stageH);
     };
+    const resizeObserver = new ResizeObserver(onResize);
+    resizeObserver.observe(container);
     window.addEventListener('resize', onResize);
 
-    // Animation loop with delta-time frame-rate-independent inertia for Datawhale
+    // Animation loop with visibility gating & zero per-frame scratch allocations
     let rafId = 0;
+    let isRunning = false;
+    let isVisible = true;
     const startTime = performance.now();
     let prevFrameTime = startTime;
     let theaterProgress = 0; // 0 = bright overview, 1 = theater darkened
     let focusAge = 0;
+    let perfPublished = false;
+    const isDebugPerf =
+      typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('debug') === '1';
+    let lastDebugPerfAt = 0;
+
+    // Pre-allocated scratch objects reused every frame (zero GC churn)
+    const scratchFogColor = new THREE.Color();
+    const scratchMouseVel = new THREE.Vector3();
+    const scratchDragAngVel = new THREE.Vector3();
+    const projections = new Map<string, ProjectedNode>();
     let activeSelectedProjectId: string | null = null;
     const projectBurstElapsed = new Map<string, number>();
     let dwProximity = 0;
@@ -845,9 +865,47 @@ export default function ThreeConstellationStage({
     const projVec = new THREE.Vector3();
     syncDatawhaleDomState();
 
+    const stopLoop = () => {
+      if (isRunning) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+        isRunning = false;
+      }
+    };
+
+    const startLoop = () => {
+      if (!isRunning && isVisible && !document.hidden) {
+        isRunning = true;
+        prevFrameTime = performance.now();
+        rafId = requestAnimationFrame(animate);
+      }
+    };
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        isVisible = Boolean(entries[0]?.isIntersecting);
+        if (isVisible) startLoop();
+        else stopLoop();
+      },
+      { threshold: 0.02 }
+    );
+    io.observe(container);
+
+    const onVisibilityChange = () => {
+      if (document.hidden) stopLoop();
+      else startLoop();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
     const animate = (now: number) => {
+      if (!isVisible || document.hidden) {
+        isRunning = false;
+        rafId = 0;
+        return;
+      }
       rafId = requestAnimationFrame(animate);
-      if (document.hidden) {
+
+      if (stateRef.current.paused) {
         prevFrameTime = now;
         return;
       }
@@ -896,9 +954,9 @@ export default function ThreeConstellationStage({
       theaterProgress += (targetTheater - theaterProgress) * (rm ? 0.35 : 0.075);
 
       brightFogColor.set(BACKDROP_PRESETS[curBackdrop].fogHex);
-      const currentFogColor = brightFogColor.clone().lerp(darkFogColor, theaterProgress);
+      scratchFogColor.copy(brightFogColor).lerp(darkFogColor, theaterProgress);
       if (scene.fog instanceof THREE.FogExp2) {
-        scene.fog.color.copy(currentFogColor);
+        scene.fog.color.copy(scratchFogColor);
         scene.fog.density = themeThree.fogDensity + theaterProgress * 0.022;
       }
 
@@ -954,9 +1012,9 @@ export default function ThreeConstellationStage({
       pAttr.needsUpdate = true;
       particleMat.opacity = 0.46 - theaterProgress * 0.16;
 
-      const projections = new Map<string, ProjectedNode>();
-      const w = container.clientWidth;
-      const h = container.clientHeight;
+      projections.clear();
+      const w = stageW;
+      const h = stageH;
 
       // Update OKLab Gradient Inter-Org Particle Flow Network
       particleFlowSystem.update({
@@ -1307,6 +1365,8 @@ export default function ThreeConstellationStage({
           burstFlowDirVec.set(1, 0, 0);
         }
 
+        scratchMouseVel.copy(phys.mouseVelLocal).multiplyScalar(curTuning.mouseAttract);
+        scratchDragAngVel.copy(phys.dragAngVel).multiplyScalar(curTuning.dragLag);
         pHandle.update({
           elapsed,
           dt,
@@ -1318,9 +1378,9 @@ export default function ThreeConstellationStage({
           isFocused: selOrg === id,
           isDragging: activeDragOrgId === id,
           mouseLocal: mouseLocalVec,
-          mouseVelLocal: phys.mouseVelLocal.clone().multiplyScalar(curTuning.mouseAttract),
+          mouseVelLocal: scratchMouseVel,
           mouseActive: phys.active * curTuning.mouseAttract,
-          dragAngularVel: phys.dragAngVel.clone().multiplyScalar(curTuning.dragLag),
+          dragAngularVel: scratchDragAngVel,
           activationTime: activationTime >= 0 ? activationTime * curTuning.burstScale : -1,
           burstFlowDir: burstFlowDirVec,
         });
@@ -1329,28 +1389,36 @@ export default function ThreeConstellationStage({
       callbacksRef.current.onProjectionsUpdate(projections);
       renderer.render(scene, camera);
 
-      const dwStats = orgParticleHandles.get('datawhalechina')?.stats ?? null;
-      window.__CONSTELLATION_PERF__ = {
-        allProcedural: true,
-        dwMode,
-        quality,
-        dpr,
-        totalInitMs,
-        totalSculptureTriangles,
-        totalUniverseParticles,
-        flowParticles: particleFlowSystem.particleCount,
-        dwParticles: dwStats,
-        sceneDrawCalls: renderer.info.render.calls,
-        sceneTriangles: renderer.info.render.triangles,
-        geometries: renderer.info.memory.geometries,
-        textures: renderer.info.memory.textures,
-      };
+      // Publish perf snapshot once after init (and at 1Hz only when ?debug=1)
+      if (!perfPublished || (isDebugPerf && now - lastDebugPerfAt > 1000)) {
+        perfPublished = true;
+        lastDebugPerfAt = now;
+        const dwStats = orgParticleHandles.get('datawhalechina')?.stats ?? null;
+        window.__CONSTELLATION_PERF__ = {
+          allProcedural: true,
+          dwMode,
+          quality,
+          dpr,
+          totalInitMs,
+          totalSculptureTriangles,
+          totalUniverseParticles,
+          flowParticles: particleFlowSystem.particleCount,
+          dwParticles: dwStats,
+          sceneDrawCalls: renderer.info.render.calls,
+          sceneTriangles: renderer.info.render.triangles,
+          geometries: renderer.info.memory.geometries,
+          textures: renderer.info.memory.textures,
+        };
+      }
     };
 
-    rafId = requestAnimationFrame(animate);
+    startLoop();
 
     return () => {
-      cancelAnimationFrame(rafId);
+      stopLoop();
+      io.disconnect();
+      resizeObserver.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       heroRotStates.forEach((st) => {
         if (st.singleClickTimer) clearTimeout(st.singleClickTimer);
       });
@@ -1361,14 +1429,9 @@ export default function ThreeConstellationStage({
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
       renderer.domElement.removeEventListener('pointercancel', onPointerCancel);
 
-      scene.traverse((obj) => {
-        if (obj instanceof THREE.Mesh || obj instanceof THREE.Points) {
-          obj.geometry?.dispose();
-          const mat = obj.material;
-          if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
-          else mat?.dispose();
-        }
-      });
+      // Clear single-ownership disposal (no duplicate dispose across scene.traverse + handles)
+      particleGeo.dispose();
+      particleMat.dispose();
       disposeAllProjectPools();
       proceduralHandles.forEach((h) => h.dispose());
       orgParticleHandles.forEach((h) => h.dispose());

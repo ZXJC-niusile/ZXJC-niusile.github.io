@@ -1,24 +1,14 @@
 /**
- * 工具函数和类 - System B 粒子系统
+ * Shared math, noise, and pointer utilities for the ambient particle ring.
  */
 import * as THREE from 'three';
 
-/**
- * 线性映射函数
- * @param {number} n - 输入值
- * @param {number} e - 输入范围���小值
- * @param {number} t - 输入范围最大值
- * @param {number} i - 输出范围最小值
- * @param {number} r - 输出范围最大值
- */
-export const mapLinear = (n, e, t, i, r) => ((n - e) * (r - i)) / (t - e) + i;
+export const mapLinear = (value, inMin, inMax, outMin, outMax) =>
+  ((value - inMin) * (outMax - outMin)) / (inMax - inMin) + outMin;
 
-/**
- * 1D 值噪声生成器
- */
 export class ValueNoise1D {
   MAX_VERTICES = 256;
-  MAX_VERTICES_MASK = this.MAX_VERTICES - 1;
+  MAX_VERTICES_MASK = 255;
   amplitude = 1;
   scale = 1;
   r = [];
@@ -34,8 +24,8 @@ export class ValueNoise1D {
     const i = Math.floor(t);
     const f = t - i;
     const s = f * f * (3 - 2 * f);
-    const idx = i % this.MAX_VERTICES_MASK;
-    const idx2 = (idx + 1) % this.MAX_VERTICES_MASK;
+    const idx = i & this.MAX_VERTICES_MASK;
+    const idx2 = (idx + 1) & this.MAX_VERTICES_MASK;
     return this.lerp(this.r[idx], this.r[idx2], s) * this.amplitude;
   }
 
@@ -44,32 +34,37 @@ export class ValueNoise1D {
   }
 }
 
-/**
- * 全局鼠标追踪器
- */
-class MouseTracker {
+class PointerTracker {
   cursor = new THREE.Vector2();
   screenWidth = window.innerWidth;
   screenHeight = window.innerHeight;
+  #listening = false;
 
-  constructor() {
-    window.addEventListener("mousemove", (e) => this.onMove(e));
-    window.addEventListener("resize", () => {
-      this.screenWidth = window.innerWidth;
-      this.screenHeight = window.innerHeight;
-    });
-    this.update();
-  }
-
-  onMove(e) {
+  #onMove = (e) => {
     this.cursor.x = e.clientX;
     this.cursor.y = e.clientY;
+  };
+
+  #onResize = () => {
+    this.screenWidth = window.innerWidth;
+    this.screenHeight = window.innerHeight;
+  };
+
+  attach() {
+    if (this.#listening) return;
+    this.#listening = true;
+    this.screenWidth = window.innerWidth;
+    this.screenHeight = window.innerHeight;
+    window.addEventListener('mousemove', this.#onMove, { passive: true });
+    window.addEventListener('resize', this.#onResize, { passive: true });
   }
 
-  update() {
-    requestAnimationFrame(() => this.update());
+  detach() {
+    if (!this.#listening) return;
+    this.#listening = false;
+    window.removeEventListener('mousemove', this.#onMove);
+    window.removeEventListener('resize', this.#onResize);
   }
 }
 
-// 全局单例
-export const Yr = new MouseTracker();
+export const pointerTracker = new PointerTracker();

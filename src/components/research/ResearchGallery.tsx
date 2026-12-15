@@ -69,7 +69,9 @@ export default function ResearchGallery({
 
   const [activeFilter, setActiveFilter] = useState<FilterKey>('all');
   const [isCompact, setIsCompact] = useState<boolean>(false);
+  const [reducedMotion, setReducedMotion] = useState<boolean>(false);
   const [debugMode, setDebugMode] = useState<boolean>(false);
+  const wakeRafRef = useRef<(() => void) | null>(null);
   const [tuning, setTuning] = useState<ResearchGalleryTuning>(DEFAULT_RESEARCH_GALLERY_TUNING);
 
   const publishedCount = useMemo(
@@ -125,14 +127,17 @@ export default function ResearchGallery({
   });
   controlsRef.current = { isCompact, tuning };
 
-  // Sync viewport breakpoint and ?debug=1
+  // Sync viewport breakpoint, prefers-reduced-motion, and ?debug=1
   useEffect(() => {
     const mqCompact = window.matchMedia('(max-width: 1023px)');
+    const mqReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     const sync = () => {
       setIsCompact(mqCompact.matches);
+      setReducedMotion(mqReduced.matches);
     };
     sync();
     mqCompact.addEventListener('change', sync);
+    mqReduced.addEventListener('change', sync);
 
     const params = new URLSearchParams(window.location.search);
     if (params.get('debug') === '1') {
@@ -141,6 +146,7 @@ export default function ResearchGallery({
 
     return () => {
       mqCompact.removeEventListener('change', sync);
+      mqReduced.removeEventListener('change', sync);
     };
   }, []);
 
@@ -164,16 +170,19 @@ export default function ResearchGallery({
     };
   }, [filteredItems, isCompact]);
 
-  // Viewport IntersectionObserver so off-screen covers skip animation updates
+  // Viewport IntersectionObserver: wakes RAF when any cover enters view, stops RAF when all leave view
   useEffect(() => {
     const io = new IntersectionObserver(
       (entries) => {
+        let anyVisible = false;
         for (const entry of entries) {
           const id = (entry.target as HTMLElement).dataset.rgId;
           if (!id) continue;
           const st = animStatesRef.current.get(id);
           if (st) st.inViewport = entry.isIntersecting;
+          if (entry.isIntersecting) anyVisible = true;
         }
+        if (anyVisible) wakeRafRef.current?.();
       },
       { rootMargin: '120px 0px 120px 0px' }
     );
@@ -182,20 +191,32 @@ export default function ResearchGallery({
     return () => io.disconnect();
   }, [filteredItems]);
 
-  // Unified time-based RAF engine (always alive, zero layout reflow, zero scale-induced blur):
-  // - Layer 2 (.rg-parallax-layer): differentiated native-scroll parallax (0.88x / 1.15x / 0.95x)
-  // - Layer 3 (.rg-kinetic-layer): independent alternating breathing + pixel-crisp vertical drift
-  // - Hover / keyboard focus stabilizes Layer 3 in place (zero snap-back) and resumes smoothly on leave
+  // Unified time-based RAF engine (sleeps completely when all covers are off-screen or reduced-motion is set)
   useEffect(() => {
+    if (reducedMotion) return;
+
     let rafId = 0;
+    let running = false;
     let lastTime = performance.now();
 
     const tick = (now: number) => {
-      rafId = requestAnimationFrame(tick);
       if (document.hidden) {
-        lastTime = now;
+        running = false;
+        rafId = 0;
         return;
       }
+
+      const anyVisible = filteredItems.some(({ pub }) => {
+        const st = animStatesRef.current.get(pub.id);
+        return !st || st.inViewport;
+      });
+      if (!anyVisible) {
+        running = false;
+        rafId = 0;
+        return;
+      }
+
+      rafId = requestAnimationFrame(tick);
 
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) * 0.001));
       lastTime = now;
@@ -263,9 +284,36 @@ export default function ResearchGallery({
       }
     };
 
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, [filteredItems]);
+    const wake = () => {
+      if (running || document.hidden) return;
+      running = true;
+      lastTime = performance.now();
+      rafId = requestAnimationFrame(tick);
+    };
+
+    wakeRafRef.current = wake;
+    wake();
+
+    const onVisibility = () => {
+      if (document.hidden) {
+        running = false;
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else {
+        wake();
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      wakeRafRef.current = null;
+      running = false;
+      if (rafId) cancelAnimationFrame(rafId);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [filteredItems, reducedMotion]);
 
   const setCardPaused = (id: string, paused: boolean) => {
     const st = animStatesRef.current.get(id);

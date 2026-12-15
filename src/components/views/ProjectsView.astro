@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import OpenSourceConstellation from '../constellation/OpenSourceConstellation';
+import { buildLightweightConstellationOrgs } from '../constellation/constellationData';
 import { PROJECTS } from '../../data/projects';
 import { CURATED_CONTRIBUTIONS } from '../../data/contributions';
 import { GITHUB_SNAPSHOT } from '../../data/github';
@@ -19,6 +20,9 @@ const title = isZh
 const description = isZh
   ? '松鹤猫院交互式 3D 开源关系星图：按「开源组织 → 项目雕塑 → PR 类别折页 → 具体 PR」探索扎西尖措的真实开源协作网络与个人工程作品。'
   : 'Interactive 3D Open Source Constellation by Jiancuo Zhaxi (ZXJC): explore real organizations, project sculptures, and categorized PR flip-cards.';
+
+const initialOrgs = buildLightweightConstellationOrgs(GITHUB_SNAPSHOT, PROJECTS);
+const snapshotCollectedAt = GITHUB_SNAPSHOT.meta.collectedAt;
 ---
 
 <BaseLayout
@@ -31,8 +35,8 @@ const description = isZh
   <OpenSourceConstellation
     client:load
     locale={locale}
-    snapshot={GITHUB_SNAPSHOT}
-    projects={PROJECTS}
+    initialOrgs={initialOrgs}
+    snapshotCollectedAt={snapshotCollectedAt}
     curated={CURATED_CONTRIBUTIONS}
   />
 </BaseLayout>
