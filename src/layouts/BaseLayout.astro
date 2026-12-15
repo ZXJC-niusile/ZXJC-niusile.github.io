@@ -124,6 +124,11 @@ const jsonLdPayload = structuredData ?? defaultPersonSchema;
 
     <FootballScrollbar />
 
+    <script>
+      import { initFallingChars } from '../scripts/fallingChars';
+      initFallingChars();
+    </script>
+
     <script is:inline>
       (() => {
         const KEY = 'cv-lang-pref';

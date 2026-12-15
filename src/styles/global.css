@@ -215,6 +215,7 @@ html.has-football-scrollbar::-webkit-scrollbar {
   .no-print,
   #particles-container,
   #football-scrollbar,
+  #falling-chars-layer,
   header[data-site-header],
   footer[data-site-footer] {
     display: none !important;

@@ -15,6 +15,29 @@ import {
   type ImpactParticle,
   type ShockwaveRing,
 } from './footballPhysics';
+import TokenGlassBottle from './TokenGlassBottle';
+import {
+  consumeOneChar,
+  ensureMinChars,
+  getReservoirChars,
+  RESERVOIR_ADD_EVENT,
+  type ReservoirChar,
+} from '../../scripts/tokenReservoir';
+
+interface FlyingTokenChar {
+  glyph: string;
+  color: string;
+  size: number;
+  startX: number;
+  startY: number;
+  endX: number;
+  endY: number;
+  ctrlX: number;
+  ctrlY: number;
+  age: number;
+  duration: number;
+  spin: number;
+}
 
 export interface GenerativeFooterProps {
   locale: 'zh' | 'en';
@@ -65,6 +88,8 @@ export default function GenerativeFooter({
   const [inView, setInView] = useState<boolean>(false);
   const [paused, setPaused] = useState<boolean>(false);
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
+  const [bottleChars, setBottleChars] = useState<ReservoirChar[]>([]);
+  const [droppingIds, setDroppingIds] = useState<Set<number>>(() => new Set());
 
   const footerRef = useRef<HTMLElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -125,6 +150,11 @@ export default function GenerativeFooter({
 
   const tokenCoordsRef = useRef<Map<string, { x: number; y: number }>>(new Map());
   const sparkAnchorRef = useRef<{ x: number; y: number } | null>(null);
+  const bottleMouthRef = useRef<HTMLDivElement | null>(null);
+  const bottleMouthPosRef = useRef<{ x: number; y: number } | null>(null);
+  const consumedTokenIdsRef = useRef<Set<string>>(new Set());
+  const flyingCharsRef = useRef<FlyingTokenChar[]>([]);
+  const dropTimersRef = useRef<number[]>([]);
   const lastHoveredIdRef = useRef<string | null>(null);
   const tokensFinalizedRef = useRef<boolean>(false);
   const recoilTimerRef = useRef<number>(0);
@@ -170,6 +200,45 @@ export default function GenerativeFooter({
         y: bRect.top - rect.top + bRect.height * 0.55,
       };
     }
+    if (bottleMouthRef.current) {
+      const mRect = bottleMouthRef.current.getBoundingClientRect();
+      bottleMouthPosRef.current = {
+        x: mRect.left - rect.left + mRect.width * 0.5,
+        y: mRect.top - rect.top + mRect.height * 0.5,
+      };
+    }
+  }, []);
+
+  // Hydrate bottle from shared sessionStorage reservoir & receive live clicks while Footer is visible
+  useEffect(() => {
+    setBottleChars([...getReservoirChars()]);
+
+    const onReservoirAdd = (e: Event) => {
+      const added = (e as CustomEvent<ReservoirChar[]>).detail;
+      if (!Array.isArray(added) || added.length === 0) return;
+      setBottleChars([...getReservoirChars()]);
+      const ids = added.map((c) => c.id);
+      setDroppingIds((prev) => {
+        const next = new Set(prev);
+        for (const id of ids) next.add(id);
+        return next;
+      });
+      const tid = window.setTimeout(() => {
+        setDroppingIds((prev) => {
+          const next = new Set(prev);
+          for (const id of ids) next.delete(id);
+          return next;
+        });
+      }, 520);
+      dropTimersRef.current.push(tid);
+    };
+
+    window.addEventListener(RESERVOIR_ADD_EVENT, onReservoirAdd);
+    return () => {
+      window.removeEventListener(RESERVOIR_ADD_EVENT, onReservoirAdd);
+      for (const tid of dropTimersRef.current) window.clearTimeout(tid);
+      dropTimersRef.current = [];
+    };
   }, []);
 
   useEffect(() => {
@@ -190,6 +259,11 @@ export default function GenerativeFooter({
       impactFiredRef.current = false;
       settledFiredRef.current = false;
       tokensFinalizedRef.current = false;
+      consumedTokenIdsRef.current.clear();
+      flyingCharsRef.current = [];
+      // Only top up exact minimum deficit if reservoir has fewer chars than tokens in this run
+      const readyPool = ensureMinChars(nextPlan.tokens.length);
+      setBottleChars([...readyPool]);
       if (recoilTimerRef.current) {
         window.clearTimeout(recoilTimerRef.current);
         recoilTimerRef.current = 0;
@@ -223,6 +297,11 @@ export default function GenerativeFooter({
           if (!reducedMotion) {
             startStream(planRef.current);
           } else {
+            // Reduced motion: directly complete consumption without flying animation
+            const needed = planRef.current.tokens.length;
+            ensureMinChars(needed);
+            for (let i = 0; i < needed; i++) consumeOneChar();
+            setBottleChars([...getReservoirChars()]);
             measureStage();
             const b = createInitialBall(19);
             b.visible = true;
@@ -307,6 +386,7 @@ export default function GenerativeFooter({
 
       if (needTokenPass) {
         let allCommitted = true;
+        let consumedThisFrame = false;
         for (const tk of curPlan.tokens) {
           const el = tokenElRefs.current.get(tk.id);
           if (!el) continue;
@@ -318,6 +398,34 @@ export default function GenerativeFooter({
           if (nextT >= tk.lockSec) {
             state = 'committed';
             displayText = tk.text;
+            // Consume exactly 1 character from glass bottle when this token formally locks
+            if (!consumedTokenIdsRef.current.has(tk.id)) {
+              consumedTokenIdsRef.current.add(tk.id);
+              const popped = consumeOneChar();
+              if (popped) {
+                consumedThisFrame = true;
+                const mouth = bottleMouthPosRef.current;
+                const spark = sparkAnchorRef.current;
+                if (mouth && spark) {
+                  const targetX = spark.x + 56 + (Math.random() - 0.5) * 44;
+                  const targetY = spark.y + (Math.random() - 0.5) * 26;
+                  flyingCharsRef.current.push({
+                    glyph: popped.glyph,
+                    color: popped.color,
+                    size: Math.min(18, Math.max(12, popped.size * 0.85)),
+                    startX: mouth.x + (Math.random() - 0.5) * 8,
+                    startY: mouth.y,
+                    endX: targetX,
+                    endY: targetY,
+                    ctrlX: (mouth.x + targetX) * 0.5,
+                    ctrlY: Math.min(mouth.y, targetY) - 34 - Math.random() * 18,
+                    age: 0,
+                    duration: 0.34,
+                    spin: (Math.random() - 0.5) * 3.2,
+                  });
+                }
+              }
+            }
             if (isHovered) {
               focusToken = tk;
               focusDist = sampleLiveDistribution(tk, nextT, true);
@@ -366,6 +474,9 @@ export default function GenerativeFooter({
               el.style.opacity = '1';
             }
           }
+        }
+        if (consumedThisFrame) {
+          setBottleChars([...getReservoirChars()]);
         }
         if (allCommitted) tokensFinalizedRef.current = true;
       }
@@ -604,6 +715,13 @@ export default function GenerativeFooter({
         rg.alpha -= dt * 2.0;
         if (rg.alpha <= 0.01) rings.splice(i, 1);
       }
+      const flyers = flyingCharsRef.current;
+      for (let i = flyers.length - 1; i >= 0; i--) {
+        flyers[i].age += dt;
+        if (flyers[i].age >= flyers[i].duration) {
+          flyers.splice(i, 1);
+        }
+      }
 
       // Paint Canvas 2D
       const canvas = canvasRef.current;
@@ -663,6 +781,26 @@ export default function GenerativeFooter({
             ctx.fill();
             ctx.restore();
           }
+        }
+
+        // Draw characters arcing from the open glass bottle mouth into the probability bars
+        for (const fl of flyers) {
+          const u = Math.min(1, fl.age / fl.duration);
+          const ease = 1 - Math.pow(1 - u, 2.2);
+          const inv = 1 - ease;
+          const fx = inv * inv * fl.startX + 2 * inv * ease * fl.ctrlX + ease * ease * fl.endX;
+          const fy = inv * inv * fl.startY + 2 * inv * ease * fl.ctrlY + ease * ease * fl.endY;
+          const alpha = u < 0.72 ? 1 : Math.max(0, 1 - (u - 0.72) / 0.28);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.translate(fx, fy);
+          ctx.rotate(fl.spin * ease);
+          ctx.fillStyle = fl.color;
+          ctx.font = `700 ${fl.size.toFixed(0)}px "Plus Jakarta Sans", system-ui, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(fl.glyph, 0, 0);
+          ctx.restore();
         }
 
         drawEditorialFootball(ctx, ball);
@@ -768,6 +906,7 @@ export default function GenerativeFooter({
       ref={footerRef}
       data-site-footer
       data-footer-settled={settled ? 'true' : 'false'}
+      data-footer-paused={paused ? 'true' : 'false'}
       className="relative w-full border-t border-[#20211E]/18 overflow-hidden"
       style={{
         backgroundColor: 'transparent',
@@ -892,39 +1031,48 @@ export default function GenerativeFooter({
             </div>
           </div>
 
-          {/* 60fps Tall & Slender Spring-Animated Ephemeral Probability Bars (Direct-DOM mutated, zero React lag!) */}
+          {/* 60fps Tall & Slender Spring-Animated Ephemeral Probability Bars + Laboratory Token Glass Bottle */}
           <div className="flex flex-col items-start md:items-end gap-2 pointer-events-auto shrink-0">
-            <div
-              ref={sparkWrapRef}
-              className="h-[114px] flex items-end gap-2 transition-opacity duration-200"
-              style={{ opacity: 0 }}
-              aria-hidden="true"
-            >
-              {[0, 1, 2, 3].map((idx) => (
-                <div key={idx} className="flex flex-col items-center gap-1 w-9">
-                  <div className="h-[98px] w-full flex flex-col items-center justify-end gap-1">
+            <div className="flex items-end gap-4">
+              <div
+                ref={sparkWrapRef}
+                className="h-[114px] flex items-end gap-2 transition-opacity duration-200"
+                style={{ opacity: 0 }}
+                aria-hidden="true"
+              >
+                {[0, 1, 2, 3].map((idx) => (
+                  <div key={idx} className="flex flex-col items-center gap-1 w-9">
+                    <div className="h-[98px] w-full flex flex-col items-center justify-end gap-1">
+                      <span
+                        ref={(el) => {
+                          barProbRefs.current[idx] = el;
+                        }}
+                        className="font-mono text-[0.58rem] tabular-nums text-[#6A6B65] leading-none"
+                      />
+                      <div
+                        ref={(el) => {
+                          barFillRefs.current[idx] = el;
+                        }}
+                        className="w-[13px] h-[84px] rounded-t-[3px] origin-bottom"
+                        style={{ transform: 'scaleY(0.1)', backgroundColor: 'rgba(32,33,30,0.18)' }}
+                      />
+                    </div>
                     <span
                       ref={(el) => {
-                        barProbRefs.current[idx] = el;
+                        barLabelRefs.current[idx] = el;
                       }}
-                      className="font-mono text-[0.58rem] tabular-nums text-[#6A6B65] leading-none"
-                    />
-                    <div
-                      ref={(el) => {
-                        barFillRefs.current[idx] = el;
-                      }}
-                      className="w-[13px] h-[84px] rounded-t-[3px] origin-bottom"
-                      style={{ transform: 'scaleY(0.1)', backgroundColor: 'rgba(32,33,30,0.18)' }}
+                      className="font-mono text-[0.6rem] truncate max-w-full text-[#6A6B65] leading-tight"
                     />
                   </div>
-                  <span
-                    ref={(el) => {
-                      barLabelRefs.current[idx] = el;
-                    }}
-                    className="font-mono text-[0.6rem] truncate max-w-full text-[#6A6B65] leading-tight"
-                  />
-                </div>
-              ))}
+                ))}
+              </div>
+
+              <TokenGlassBottle
+                chars={bottleChars}
+                droppingIds={droppingIds}
+                reducedMotion={reducedMotion}
+                mouthRef={bottleMouthRef}
+              />
             </div>
 
             {/* Whisper-light controls */}
@@ -1130,8 +1278,32 @@ export default function GenerativeFooter({
         .footer-dot-recoil {
           animation: footerDotRecoil 320ms cubic-bezier(0.22, 1, 0.36, 1);
         }
+        @keyframes bottleCharDrop {
+          0% {
+            transform: translateY(-64px) rotate(calc(var(--bc-rot, 0deg) * 1.6));
+            opacity: 0.45;
+          }
+          66% {
+            transform: translateY(2px) rotate(var(--bc-rot, 0deg));
+            opacity: 1;
+          }
+          82% {
+            transform: translateY(-4.5px) rotate(calc(var(--bc-rot, 0deg) * 0.9));
+          }
+          100% {
+            transform: translateY(0) rotate(var(--bc-rot, 0deg));
+            opacity: 1;
+          }
+        }
+        .bottle-char-drop {
+          animation: bottleCharDrop 460ms cubic-bezier(0.28, 0.85, 0.42, 1) both;
+        }
+        [data-footer-paused='true'] .bottle-char-drop {
+          animation-play-state: paused;
+        }
         @media (prefers-reduced-motion: reduce) {
-          .footer-dot-recoil {
+          .footer-dot-recoil,
+          .bottle-char-drop {
             animation: none !important;
           }
         }
