@@ -555,7 +555,8 @@ export function createStepFunLivingParticles(quality: ParticleQuality): Particle
   const isInsideStepTile = (x: number, y: number, z: number): boolean => {
     const zSign = z >= 0 ? 1 : -1;
     for (const [cx, cy] of stepBoxes) {
-      if (Math.abs(x - cx * zSign * 0.365) < 0.162 && Math.abs(y - cy * 0.365) < 0.162) {
+      // Leave crisp jet-black obsidian particles inside the gutters between the 5 white squares
+      if (Math.abs(x - cx * zSign * 0.375) < 0.142 && Math.abs(y - cy * 0.375) < 0.142) {
         return true;
       }
     }
@@ -608,12 +609,12 @@ export function createStepFunLivingParticles(quality: ParticleQuality): Particle
         });
       }
     } else {
-      const samples = sampleMeshSurfaceUniform(mesh, Math.round(340 * qScale), 0.0125, rand);
+      const samples = sampleMeshSurfaceUniform(mesh, Math.round(300 * qScale), 0.013, rand);
       for (const s of samples) {
         const pos: [number, number, number] = [
-          s.position.x + s.normal.x * 0.02,
-          s.position.y + s.normal.y * 0.02,
-          s.position.z + s.normal.z * 0.02,
+          s.position.x + s.normal.x * 0.008,
+          s.position.y + s.normal.y * 0.008,
+          s.position.z + s.normal.z * 0.008,
         ];
         const norm: [number, number, number] = [s.normal.x, s.normal.y, s.normal.z];
         bodyRecords.push({
@@ -622,12 +623,12 @@ export function createStepFunLivingParticles(quality: ParticleQuality): Particle
           normal: norm,
           burst: makeBurstVec(pos, norm, 0.22, rand),
           color: [cWhite.r, cWhite.g, cWhite.b],
-          size: 0.032,
-          gemHighlight: 0.92,
+          size: 0.025,
+          gemHighlight: 0.88,
           seed: rand(),
           layer: 'body',
           region: 'eye',
-          motionAmp: 0.0022,
+          motionAmp: 0.002,
           mobility: 0.07,
           phaseDelay: 0.34,
         });
@@ -642,15 +643,15 @@ export function createStepFunLivingParticles(quality: ParticleQuality): Particle
     sparkleRecords,
     stardustRecords,
     stardustFades,
-    Math.round(420 * qScale),
-    Math.round(160 * qScale),
-    0.012,
-    0.018,
+    Math.round(360 * qScale),
+    Math.round(140 * qScale),
+    0.011,
+    0.017,
     pal.sparkle,
     rand
   );
 
-  return finalizeParticleSculpture(
+  const handle = finalizeParticleSculpture(
     'StepFun',
     0.98,
     bodyRecords,
@@ -659,6 +660,24 @@ export function createStepFunLivingParticles(quality: ParticleQuality): Particle
     stardustFades,
     t0
   );
+
+  // Invisible depth-only inner occluder disc prevents the back-side white blocks from bleeding through the front!
+  const occGeo = new THREE.CylinderGeometry(0.86, 0.86, 0.09, 36);
+  occGeo.rotateX(Math.PI / 2);
+  const occMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true });
+  const occMesh = new THREE.Mesh(occGeo, occMat);
+  occMesh.name = 'StepFunDepthOccluder';
+  occMesh.renderOrder = -1;
+  handle.group.add(occMesh);
+
+  const origDispose = handle.dispose;
+  handle.dispose = () => {
+    origDispose();
+    occGeo.dispose();
+    occMat.dispose();
+  };
+
+  return handle;
 }
 
 // =============================================================================

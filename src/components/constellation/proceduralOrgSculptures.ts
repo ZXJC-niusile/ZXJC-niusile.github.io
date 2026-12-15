@@ -137,10 +137,10 @@ export function createProceduralStepFun(
   geos.push(bandGeo);
   group.add(new THREE.Mesh(bandGeo, matTitanium));
 
-  // 5 Raised 3D porcelain staircase blocks on BOTH front & back faces (shared unit geometry!)
-  const tileSize = 0.315;
-  const pitch = 0.365;
-  const blockGeo = makeBeveledBoxGeometry(tileSize, tileSize, 0.12, 0.022, 3);
+  // 5 Raised 3D porcelain staircase blocks on BOTH front & back faces (crisp black gutters between all 5 squares!)
+  const tileSize = 0.278;
+  const pitch = 0.375;
+  const blockGeo = makeBeveledBoxGeometry(tileSize, tileSize, 0.11, 0.018, 3);
   geos.push(blockGeo);
 
   const stepCoords: Array<[number, number, number]> = [
