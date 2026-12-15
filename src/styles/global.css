@@ -39,27 +39,20 @@
   --nav-bg: rgba(248, 246, 240, 0.88);
 }
 
-/* Particle-coalescence 3D digital flip-card materialization for PR foldouts */
+/* Clean, zero-flash unfold for PR foldout cards */
 @keyframes constellationFlipIn {
   0% {
     opacity: 0;
-    filter: blur(8px) brightness(1.25);
-    transform: perspective(1000px) rotateX(-18deg) translateX(-14px) translateY(8px) scale(0.92);
-  }
-  55% {
-    opacity: 0.92;
-    filter: blur(1.5px) brightness(1.08);
+    transform: translateY(8px);
   }
   100% {
     opacity: 1;
-    filter: blur(0px) brightness(1);
-    transform: perspective(1000px) rotateX(0deg) translateX(0) translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
 .constellation-flip-card {
-  transform-origin: left center;
-  animation: constellationFlipIn 460ms cubic-bezier(0.2, 0.95, 0.28, 1) both;
+  animation: constellationFlipIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

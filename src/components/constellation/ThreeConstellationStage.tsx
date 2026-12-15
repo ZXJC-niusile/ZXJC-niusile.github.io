@@ -942,10 +942,15 @@ export default function ThreeConstellationStage({
       }
       if (selProj !== activeSelectedProjectId) {
         activeSelectedProjectId = selProj;
-        // Same strategy as org level: ALL active project orbs burst simultaneously when entering OR leaving Level 3!
-        activeProjectEntries.forEach((entry) => {
-          projectBurstElapsed.set(entry.id, 0.001);
-        });
+        // When an org has multiple projects, other project orbs burst away cleanly on selection;
+        // for a single-project org, skip re-bursting the sole orb that just finished coalescing.
+        if (activeProjectEntries.length > 1) {
+          activeProjectEntries.forEach((entry) => {
+            if (!selProj || entry.id !== selProj) {
+              projectBurstElapsed.set(entry.id, 0.001);
+            }
+          });
+        }
       }
       if (selOrg) focusAge += dt;
 

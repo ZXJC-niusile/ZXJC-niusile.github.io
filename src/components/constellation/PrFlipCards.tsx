@@ -107,6 +107,18 @@ export default function PrFlipCards({ project, locale, variant }: PrFlipCardsPro
     setPageLimit(8);
   }, [project.id]);
 
+  // Sync first category once lazy PR snapshot hydrates without flashing empty state
+  useEffect(() => {
+    if (!activeCategory && project.categoryGroups.length > 0) {
+      setActiveCategory(project.categoryGroups[0].category);
+    }
+  }, [activeCategory, project.categoryGroups]);
+
+  // While lazy PR snapshot is still loading for a project that has PRs, avoid flashing the empty fallback card
+  if (project.categoryGroups.length === 0 && project.totalPrs > 0) {
+    return null;
+  }
+
   if (project.categoryGroups.length === 0) {
     return (
       <div className="pointer-events-auto absolute right-6 sm:right-12 top-1/2 -translate-y-1/2 z-30 max-w-sm rounded-2xl border border-white/15 bg-[#141c33]/90 backdrop-blur-md p-5 text-white space-y-3 shadow-xl">
@@ -192,7 +204,7 @@ export default function PrFlipCards({ project, locale, variant }: PrFlipCardsPro
               pr={pr}
               locale={locale}
               accent={currentGroup.accent}
-              delayMs={idx * 65}
+              delayMs={Math.min(idx * 24, 96)}
             />
           </div>
         ))}
