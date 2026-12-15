@@ -518,7 +518,7 @@ export function createDatawhaleLivingParticles(quality: ParticleQuality): Partic
 }
 
 // =============================================================================
-// 2. STEPFUN — High-Density Deep-Navy Geometric Digital Emblem + Crisp White Steps
+// 2. STEPFUN — High-Density True Obsidian Black Emblem + Crisp Pure-White Steps
 // =============================================================================
 
 export function createStepFunLivingParticles(quality: ParticleQuality): ParticleSculptureHandle {
@@ -532,7 +532,7 @@ export function createStepFunLivingParticles(quality: ParticleQuality): Particle
   const cMid = new THREE.Color(pal.mid);
   const cLight = new THREE.Color(pal.light);
   const cWhite = new THREE.Color('#FFFFFF');
-  const cRim = new THREE.Color('#B8D2FA');
+  const cRim = new THREE.Color('#303540');
   const tmp = new THREE.Color();
 
   const bodyRecords: ParticleRecord[] = [];
@@ -571,10 +571,10 @@ export function createStepFunLivingParticles(quality: ParticleQuality): Particle
           continue;
         }
         const yN = THREE.MathUtils.clamp((s.position.y + 0.9) / 1.8, 0, 1);
-        tmp.copy(cDeep).lerp(cMid, yN * 0.65).lerp(cLight, Math.max(0, s.normal.y) * 0.2);
+        tmp.copy(cDeep).lerp(cMid, yN * 0.55).lerp(cLight, Math.max(0, s.normal.y) * 0.14);
         const pos: [number, number, number] = [s.position.x, s.position.y, s.position.z];
         const norm: [number, number, number] = [s.normal.x, s.normal.y, s.normal.z];
-        const ts = tieredSize(0.028, rand, Math.abs(s.normal.z) < 0.4 ? 0.45 : 0);
+        const ts = tieredSize(0.03, rand, Math.abs(s.normal.z) < 0.4 ? 0.35 : 0);
         bodyRecords.push({
           origin: pos,
           target: [pos[0], pos[1], pos[2]],
@@ -582,7 +582,7 @@ export function createStepFunLivingParticles(quality: ParticleQuality): Particle
           burst: makeBurstVec(pos, norm, 0.34, rand),
           color: [tmp.r, tmp.g, tmp.b],
           size: ts.size,
-          gemHighlight: ts.gem,
+          gemHighlight: ts.gem * 0.35,
           seed: rand(),
           layer: 'body',
           region: 'body',
@@ -608,12 +608,12 @@ export function createStepFunLivingParticles(quality: ParticleQuality): Particle
         });
       }
     } else {
-      const samples = sampleMeshSurfaceUniform(mesh, Math.round(220 * qScale), 0.0155, rand);
+      const samples = sampleMeshSurfaceUniform(mesh, Math.round(340 * qScale), 0.0125, rand);
       for (const s of samples) {
         const pos: [number, number, number] = [
-          s.position.x + s.normal.x * 0.016,
-          s.position.y + s.normal.y * 0.016,
-          s.position.z + s.normal.z * 0.016,
+          s.position.x + s.normal.x * 0.02,
+          s.position.y + s.normal.y * 0.02,
+          s.position.z + s.normal.z * 0.02,
         ];
         const norm: [number, number, number] = [s.normal.x, s.normal.y, s.normal.z];
         bodyRecords.push({
@@ -622,7 +622,8 @@ export function createStepFunLivingParticles(quality: ParticleQuality): Particle
           normal: norm,
           burst: makeBurstVec(pos, norm, 0.22, rand),
           color: [cWhite.r, cWhite.g, cWhite.b],
-          size: 0.028,
+          size: 0.032,
+          gemHighlight: 0.92,
           seed: rand(),
           layer: 'body',
           region: 'eye',
@@ -641,10 +642,10 @@ export function createStepFunLivingParticles(quality: ParticleQuality): Particle
     sparkleRecords,
     stardustRecords,
     stardustFades,
-    Math.round(900 * qScale),
-    Math.round(210 * qScale),
-    0.0135,
-    0.019,
+    Math.round(420 * qScale),
+    Math.round(160 * qScale),
+    0.012,
+    0.018,
     pal.sparkle,
     rand
   );

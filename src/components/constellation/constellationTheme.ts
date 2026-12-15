@@ -109,9 +109,9 @@ export const CONSTELLATION_THEME = {
       pearl: '#FFFFFF',
     },
     stepfun: {
-      obsidian: '#1C2940',
-      warmTitanium: '#B8C1CE',
-      porcelain: '#F4F6F9',
+      obsidian: '#0B0C0F',
+      warmTitanium: '#303540',
+      porcelain: '#FFFFFF',
     },
     zxjc: {
       jadeResin: '#5B766E',
