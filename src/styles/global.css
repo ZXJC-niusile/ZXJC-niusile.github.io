@@ -156,6 +156,15 @@
   transform-origin: left;
 }
 
+/* Hide root native scrollbar visually ONLY after the custom trophy scrollbar initializes */
+html.has-football-scrollbar {
+  scrollbar-width: none;
+}
+
+html.has-football-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Restored Three.js GPGPU interactive particle ring overlay */
 #particles-container {
   position: fixed;
@@ -212,6 +221,7 @@
 
   .no-print,
   #particles-container,
+  #football-scrollbar,
   header[data-site-header],
   footer[data-site-footer] {
     display: none !important;

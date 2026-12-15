@@ -1,0 +1,511 @@
+---
+/**
+ * Liquid-Metal Football Trophy Artistic Scrollbar
+ *
+ * Monochrome silver liquid-metal charm chain hanging on the right viewport edge:
+ * 1. World Cup -> 2. Champions League -> 3. Ballon d'Or ->
+ * 4. Copa América -> 5. Finalissima -> 6. European Golden Shoe
+ *
+ * Connected by organic liquid-silver axes & static mercury droplets,
+ * with an independent black-and-white football scroll thumb.
+ * Zero labels, zero React/Canvas/Three.js, desktop fine-pointer only.
+ */
+---
+
+<aside
+  id="football-scrollbar"
+  class="fsb-root"
+  hidden
+  aria-label="Page scroll indicator"
+>
+  <!-- Shared monochrome liquid-metal gradients & clipPath (prefixed fsb-* to avoid ID collisions) -->
+  <svg width="0" height="0" class="fsb-defs" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="fsb-metal" x1="0" y1=".15" x2="1" y2=".65">
+        <stop stop-color="#737373" />
+        <stop offset=".14" stop-color="#B1B1B1" />
+        <stop offset=".30" stop-color="#FAFAF8" />
+        <stop offset=".46" stop-color="#E1E1E1" />
+        <stop offset=".63" stop-color="#FAFAF8" />
+        <stop offset=".80" stop-color="#B1B1B1" />
+        <stop offset=".93" stop-color="#737373" />
+        <stop offset="1" stop-color="#E1E1E1" />
+      </linearGradient>
+      <linearGradient id="fsb-rim" x1="0" y1="0" x2=".18" y2="1">
+        <stop stop-color="#FAFAF8" />
+        <stop offset=".24" stop-color="#FAFAF8" />
+        <stop offset=".52" stop-color="#B1B1B1" />
+        <stop offset=".74" stop-color="#737373" />
+        <stop offset="1" stop-color="#E1E1E1" />
+      </linearGradient>
+      <linearGradient id="fsb-dark" x2="1" y2=".3">
+        <stop stop-color="#292929" />
+        <stop offset=".35" stop-color="#737373" />
+        <stop offset=".68" stop-color="#E1E1E1" />
+        <stop offset="1" stop-color="#595959" />
+      </linearGradient>
+      <radialGradient id="fsb-sphere" cx=".33" cy=".22" r=".83">
+        <stop stop-color="#FAFAF8" />
+        <stop offset=".44" stop-color="#E8E8E6" />
+        <stop offset=".72" stop-color="#B1B1B1" />
+        <stop offset=".91" stop-color="#737373" />
+        <stop offset="1" stop-color="#E1E1E1" />
+      </radialGradient>
+      <linearGradient id="fsb-drip" x1="0" x2="1" y2=".25">
+        <stop stop-color="#595959" />
+        <stop offset=".24" stop-color="#B1B1B1" />
+        <stop offset=".46" stop-color="#FAFAF8" />
+        <stop offset=".62" stop-color="#E1E1E1" />
+        <stop offset=".86" stop-color="#737373" />
+        <stop offset="1" stop-color="#292929" />
+      </linearGradient>
+      <clipPath id="fsb-ballclip">
+        <circle cx="60" cy="59" r="41" />
+      </clipPath>
+    </defs>
+  </svg>
+
+  <div class="fsb-rail" data-fsb-rail>
+    <!-- Chain layer: 6 independent trophies + 5 liquid-metal connectors + localized mercury droplets -->
+    <div class="fsb-chain" aria-hidden="true">
+      <!-- 01. World Cup -->
+      <div class="fsb-trophy fsb-offset-r" data-fsb-trophy>
+        <svg viewBox="0 0 120 156" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <g transform="rotate(-12 60 78)">
+            <circle cx="60" cy="34" r="26" fill="url(#fsb-sphere)" stroke="#292929" stroke-width="2" />
+            <path d="M40 17 Q45 14 47 20 L55 21 59 25 55 29 47 30 44 36 37 34 35 27Z" fill="#D1D1D1" stroke="#737373" stroke-width="1" />
+            <path d="M67 11 Q76 14 80 19 L76 24 69 23 65 29 70 34 78 33 80 38 75 45 67 43 63 36 58 32 60 25 65 23Z" fill="#D0D0D0" stroke="#737373" stroke-width="1" />
+            <path d="M43 40 Q50 36 56 43 L58 50 53 56 48 52 46 47Z" fill="#B1B1B1" stroke="#737373" stroke-width="1" />
+            <path d="M41 14 Q58 4 73 13" fill="none" stroke="#FAFAF8" stroke-width="2.8" />
+            <path d="M38 40 C27 45 34 58 43 70 C48 82 45 99 42 117 Q59 124 78 116 C72 100 75 88 80 75 C89 61 92 46 82 37 C78 35 75 39 76 44 C78 53 68 60 65 68 C61 74 59 84 58 92 C56 75 51 67 44 59 C38 52 46 47 43 42 Q41 38 38 40Z" fill="url(#fsb-metal)" stroke="#292929" stroke-width="2" />
+            <path d="M43 61 C49 74 54 80 56 94 L50 115 Q46 114 45 111 C49 88 45 78 40 70Z" fill="#8D8D8D" stroke="#737373" stroke-width="0.9" />
+            <path d="M78 50 C78 64 65 70 64 92 L70 115 76 114 C71 93 82 78 85 61Z" fill="#B1B1B1" stroke="#737373" stroke-width="0.9" />
+            <ellipse cx="44" cy="59" rx="5" ry="7" fill="url(#fsb-sphere)" stroke="#595959" stroke-width="1" />
+            <ellipse cx="75" cy="61" rx="5" ry="7" fill="url(#fsb-sphere)" stroke="#595959" stroke-width="1" />
+            <path d="M38 47 Q37 54 46 65 T58 90 Q60 105 55 115" fill="none" stroke="#FAFAF8" stroke-width="2.6" />
+            <path d="M83 43 Q87 55 77 68 T68 103 L73 114" fill="none" stroke="#FAFAF8" stroke-width="2.2" />
+            <path d="M42 114 Q60 121 78 114 L83 124 Q62 132 37 124Z" fill="url(#fsb-rim)" stroke="#292929" stroke-width="2" />
+            <path d="M37 124 Q60 132 83 124 L86 136 Q61 145 34 136Z" fill="url(#fsb-metal)" stroke="#292929" stroke-width="2" />
+            <path d="M37 130 Q60 138 84 130" fill="none" stroke="#737373" stroke-width="1.2" />
+            <path d="M40 126 Q60 134 81 126" fill="none" stroke="#FAFAF8" stroke-width="1.8" />
+          </g>
+        </svg>
+      </div>
+
+      <!-- Connector 1 + left droplet -->
+      <div class="fsb-connector-wrap">
+        <div class="fsb-connector" data-fsb-connector>
+          <svg viewBox="0 0 40 125" preserveAspectRatio="none" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 2 C30 15 15 27 22 46 C27 61 14 73 20 91 C23 102 28 108 24 115 C19 124 12 117 15 106 C19 93 11 84 15 70 C19 57 13 48 15 34 C19 20 17 12 20 2Z" fill="url(#fsb-drip)" stroke="#292929" stroke-width="1.5" />
+            <path d="M21 10 C23 24 17 35 19 44 S18 71 18 83 Q17 98 20 108" fill="none" stroke="#FAFAF8" stroke-width="1.7" />
+          </svg>
+        </div>
+        <svg class="fsb-droplet fsb-drop-left" viewBox="0 0 38 44" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 3 C20 12 30 22 27 30 C24 40 11 40 9 31 C7 23 17 12 19 3Z" fill="url(#fsb-drip)" stroke="#292929" stroke-width="1.6" />
+          <path d="M16 22 Q11 30 16 33" fill="none" stroke="#FAFAF8" stroke-width="2.2" />
+        </svg>
+      </div>
+
+      <!-- 02. Champions League -->
+      <div class="fsb-trophy fsb-offset-l" data-fsb-trophy>
+        <svg viewBox="0 0 120 156" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <g transform="translate(60 78) scale(.9) translate(-60 -78) rotate(10 60 78)">
+            <g>
+              <path d="M35 44 C20 39 26 23 17 14 C8 5 0 16 4 32 C8 52 19 68 36 79 L40 69 C24 58 17 45 13 29 C10 19 14 16 18 24 C20 36 23 47 34 49Z" fill="url(#fsb-metal)" stroke="#292929" stroke-width="2" />
+              <path d="M11 16 C3 26 14 57 33 72" fill="none" stroke="#FAFAF8" stroke-width="2.2" />
+            </g>
+            <g transform="translate(120 0) scale(-1 1)">
+              <path d="M35 44 C20 39 26 23 17 14 C8 5 0 16 4 32 C8 52 19 68 36 79 L40 69 C24 58 17 45 13 29 C10 19 14 16 18 24 C20 36 23 47 34 49Z" fill="url(#fsb-metal)" stroke="#292929" stroke-width="2" />
+              <path d="M11 16 C3 26 14 57 33 72" fill="none" stroke="#FAFAF8" stroke-width="2.2" />
+            </g>
+            <ellipse cx="60" cy="36" rx="30" ry="8" fill="url(#fsb-dark)" stroke="#292929" stroke-width="1.6" />
+            <path d="M30 36 Q60 46 90 36 C90 70 80 94 66 105 L67 116 79 123 Q60 129 41 123 L53 116 54 105 C40 95 30 70 30 36Z" fill="url(#fsb-metal)" stroke="#292929" stroke-width="2" />
+            <path d="M34 44 C36 74 43 96 55 103 C46 78 46 62 44 46Z" fill="#B1B1B1" />
+            <path d="M73 45 Q85 42 87 41 C85 72 77 91 66 103 Q77 75 73 45Z" fill="#8C8C8C" />
+            <path d="M48 49 Q48 79 58 99" fill="none" stroke="#FAFAF8" stroke-width="3" />
+            <path d="M33 39 Q60 48 87 39" fill="none" stroke="#FAFAF8" stroke-width="2" />
+            <ellipse cx="60" cy="62" rx="9" ry="10" fill="url(#fsb-rim)" stroke="#737373" stroke-width="1" />
+            <ellipse cx="60" cy="62" rx="6" ry="7" fill="url(#fsb-sphere)" stroke="#B1B1B1" stroke-width="0.8" />
+            <path d="M52 114 Q60 118 68 114 L82 126 Q62 137 38 126Z" fill="url(#fsb-rim)" stroke="#292929" stroke-width="2" />
+            <path d="M38 126 Q60 136 82 126 L83 132 Q60 142 37 132Z" fill="url(#fsb-metal)" stroke="#292929" stroke-width="2" />
+          </g>
+        </svg>
+      </div>
+
+      <!-- Connector 2 -->
+      <div class="fsb-connector-wrap">
+        <div class="fsb-connector" data-fsb-connector>
+          <svg viewBox="0 0 40 125" preserveAspectRatio="none" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 2 C30 15 15 27 22 46 C27 61 14 73 20 91 C23 102 28 108 24 115 C19 124 12 117 15 106 C19 93 11 84 15 70 C19 57 13 48 15 34 C19 20 17 12 20 2Z" fill="url(#fsb-drip)" stroke="#292929" stroke-width="1.5" />
+            <path d="M21 10 C23 24 17 35 19 44 S18 71 18 83 Q17 98 20 108" fill="none" stroke="#FAFAF8" stroke-width="1.7" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- 03. Ballon d'Or -->
+      <div class="fsb-trophy fsb-offset-r" data-fsb-trophy>
+        <svg viewBox="0 0 120 156" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <g transform="rotate(-7 60 78)">
+            <path d="M35 105 L50 101 69 102 81 111 90 116 83 126 67 134 49 132 29 124 31 116Z" fill="url(#fsb-metal)" stroke="#292929" stroke-width="2" />
+            <path d="M35 105 42 119 29 124 M50 101 58 116 49 132 M69 102 66 119 83 126 M42 119 58 116 66 119 81 111 M58 116 67 134" fill="none" stroke="#737373" stroke-width="1.1" />
+            <path d="M32 124 L49 133 66 135 84 127 89 130 84 136 66 143 48 140 29 132Z" fill="url(#fsb-rim)" stroke="#292929" stroke-width="2" />
+            <circle cx="60" cy="59" r="42" fill="url(#fsb-sphere)" stroke="#292929" stroke-width="2" />
+            <g clip-path="url(#fsb-ballclip)">
+              <path d="M47 47 65 39 79 51 76 72 57 82 43 66Z" fill="#E1E1E1" stroke="#595959" stroke-width="1.4" />
+              <path d="M25 34 37 25 47 47 43 66 24 61 15 46Z" fill="#ECECEA" stroke="#737373" stroke-width="1.3" />
+              <path d="M65 39 64 18 83 18 94 35 79 51Z" fill="#FAFAF8" stroke="#737373" stroke-width="1.2" />
+              <path d="M76 72 95 69 101 84 82 104 70 95 57 82Z" fill="#B1B1B1" stroke="#595959" stroke-width="1.4" />
+              <path d="M24 61 43 66 57 82 48 100 29 96 17 81Z" fill="#B1B1B1" stroke="#595959" stroke-width="1.4" />
+              <path d="M37 25 44 12 M64 18 55 12 M94 35 103 36 M95 69 103 55 M48 100 47 108 M70 95 70 108" fill="none" stroke="#595959" stroke-width="1.4" />
+              <path d="M26 38 Q30 32 36 30 M51 48 64 43 M69 23 79 24 M47 68 56 77 M80 77 92 74" fill="none" stroke="#FAFAF8" stroke-width="2.5" />
+            </g>
+            <circle cx="60" cy="59" r="42" fill="none" stroke="#292929" stroke-width="1.9" />
+            <path d="M27 38 Q39 15 62 18" fill="none" stroke="#FAFAF8" stroke-width="2.6" />
+          </g>
+        </svg>
+      </div>
+
+      <!-- Connector 3 + right droplet -->
+      <div class="fsb-connector-wrap">
+        <div class="fsb-connector" data-fsb-connector>
+          <svg viewBox="0 0 40 125" preserveAspectRatio="none" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 2 C30 15 15 27 22 46 C27 61 14 73 20 91 C23 102 28 108 24 115 C19 124 12 117 15 106 C19 93 11 84 15 70 C19 57 13 48 15 34 C19 20 17 12 20 2Z" fill="url(#fsb-drip)" stroke="#292929" stroke-width="1.5" />
+            <path d="M21 10 C23 24 17 35 19 44 S18 71 18 83 Q17 98 20 108" fill="none" stroke="#FAFAF8" stroke-width="1.7" />
+          </svg>
+        </div>
+        <svg class="fsb-droplet fsb-drop-right" viewBox="0 0 38 44" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 3 C20 12 30 22 27 30 C24 40 11 40 9 31 C7 23 17 12 19 3Z" fill="url(#fsb-drip)" stroke="#292929" stroke-width="1.6" />
+          <path d="M16 22 Q11 30 16 33" fill="none" stroke="#FAFAF8" stroke-width="2.2" />
+        </svg>
+      </div>
+
+      <!-- 04. Copa América -->
+      <div class="fsb-trophy fsb-offset-l" data-fsb-trophy>
+        <svg viewBox="0 0 120 156" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <g transform="rotate(11 60 78)">
+            <ellipse cx="60" cy="20" rx="23" ry="5" fill="url(#fsb-dark)" stroke="#292929" stroke-width="1.6" />
+            <path d="M38 20 Q60 27 82 20 L80 28 Q60 34 40 28Z" fill="url(#fsb-rim)" stroke="#292929" stroke-width="2" />
+            <path d="M41 29 Q44 43 36 48 C23 57 23 77 30 92 Q40 111 53 116 L52 122 44 128 H76 L68 122 67 116 Q82 110 90 92 C97 77 95 57 84 48 Q76 43 79 29 Q60 34 41 29Z" fill="url(#fsb-metal)" stroke="#292929" stroke-width="2" />
+            <path d="M34 52 Q60 42 86 52 L90 58 Q60 49 30 58Z" fill="url(#fsb-rim)" stroke="#292929" stroke-width="2" />
+            <path d="M27 69 Q60 59 93 69 L94 75 Q60 65 26 75Z" fill="url(#fsb-rim)" stroke="#292929" stroke-width="2" />
+            <path d="M42 36 Q45 43 38 51 M39 79 Q38 102 53 112" fill="none" stroke="#FAFAF8" stroke-width="3" />
+            <path d="M80 78 Q80 99 67 110" fill="none" stroke="#737373" stroke-width="2" />
+            <ellipse cx="60" cy="87" rx="12" ry="13" fill="url(#fsb-sphere)" stroke="#737373" stroke-width="1" />
+            <path d="M54 80 Q45 90 58 96 M66 80 Q75 90 62 96" fill="none" stroke="#737373" stroke-width="1.4" />
+            <path d="M51 115 Q60 119 69 115 L70 122 Q60 126 50 122Z" fill="url(#fsb-rim)" stroke="#292929" stroke-width="2" />
+            <path d="M49 123 Q60 128 71 123 L78 130 Q60 138 42 130Z" fill="url(#fsb-metal)" stroke="#292929" stroke-width="2" />
+            <path d="M42 130 Q60 137 78 130 L82 139 Q60 146 38 139Z" fill="url(#fsb-rim)" stroke="#292929" stroke-width="2" />
+          </g>
+        </svg>
+      </div>
+
+      <!-- Connector 4 -->
+      <div class="fsb-connector-wrap">
+        <div class="fsb-connector" data-fsb-connector>
+          <svg viewBox="0 0 40 125" preserveAspectRatio="none" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 2 C30 15 15 27 22 46 C27 61 14 73 20 91 C23 102 28 108 24 115 C19 124 12 117 15 106 C19 93 11 84 15 70 C19 57 13 48 15 34 C19 20 17 12 20 2Z" fill="url(#fsb-drip)" stroke="#292929" stroke-width="1.5" />
+            <path d="M21 10 C23 24 17 35 19 44 S18 71 18 83 Q17 98 20 108" fill="none" stroke="#FAFAF8" stroke-width="1.7" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- 05. Finalissima -->
+      <div class="fsb-trophy fsb-offset-r" data-fsb-trophy>
+        <svg viewBox="0 0 120 156" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <g transform="rotate(-8 60 78)">
+            <ellipse cx="60" cy="23" rx="33" ry="8" fill="url(#fsb-dark)" stroke="#292929" stroke-width="1.6" />
+            <path d="M27 23 Q60 36 93 23 L88 38 Q78 62 72 78 Q68 93 69 111 L76 120 Q60 127 44 120 L51 111 Q52 94 48 78 Q42 60 32 38Z" fill="url(#fsb-metal)" stroke="#292929" stroke-width="2" />
+            <path d="M28 26 Q43 35 58 36 C46 61 48 86 56 110 L50 112 C50 86 42 59 32 38Z" fill="#A3A3A3" stroke="#737373" stroke-width="0.9" />
+            <path d="M89 29 Q77 35 65 36 C81 64 73 91 64 112 L70 111 Q69 87 84 49Z" fill="#B1B1B1" stroke="#737373" stroke-width="0.9" />
+            <path d="M40 34 Q49 51 54 66 Q61 90 57 111" fill="none" stroke="#FAFAF8" stroke-width="2.8" />
+            <path d="M78 35 Q70 59 66 75 L62 110" fill="none" stroke="#FAFAF8" stroke-width="2" />
+            <path d="M44 118 Q60 124 76 118 L80 127 Q60 135 40 127Z" fill="url(#fsb-rim)" stroke="#292929" stroke-width="2" />
+            <path d="M39 126 Q60 132 81 126 L85 138 Q60 145 35 138Z" fill="url(#fsb-dark)" stroke="#292929" stroke-width="2" />
+            <path d="M39 130 Q60 136 82 130" fill="none" stroke="#E1E1E1" stroke-width="1.6" />
+          </g>
+        </svg>
+      </div>
+
+      <!-- Connector 5 + left droplet -->
+      <div class="fsb-connector-wrap">
+        <div class="fsb-connector" data-fsb-connector>
+          <svg viewBox="0 0 40 125" preserveAspectRatio="none" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 2 C30 15 15 27 22 46 C27 61 14 73 20 91 C23 102 28 108 24 115 C19 124 12 117 15 106 C19 93 11 84 15 70 C19 57 13 48 15 34 C19 20 17 12 20 2Z" fill="url(#fsb-drip)" stroke="#292929" stroke-width="1.5" />
+            <path d="M21 10 C23 24 17 35 19 44 S18 71 18 83 Q17 98 20 108" fill="none" stroke="#FAFAF8" stroke-width="1.7" />
+          </svg>
+        </div>
+        <svg class="fsb-droplet fsb-drop-left" viewBox="0 0 38 44" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 3 C20 12 30 22 27 30 C24 40 11 40 9 31 C7 23 17 12 19 3Z" fill="url(#fsb-drip)" stroke="#292929" stroke-width="1.6" />
+          <path d="M16 22 Q11 30 16 33" fill="none" stroke="#FAFAF8" stroke-width="2.2" />
+        </svg>
+      </div>
+
+      <!-- 06. European Golden Shoe -->
+      <div class="fsb-trophy fsb-offset-l" data-fsb-trophy>
+        <svg viewBox="0 0 120 156" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <g transform="rotate(-13 60 78)">
+            <path d="M17 112 Q60 106 102 112 L105 123 Q61 133 14 123Z" fill="url(#fsb-dark)" stroke="#292929" stroke-width="2" />
+            <path d="M14 123 Q60 132 105 123 L105 132 Q60 141 14 132Z" fill="url(#fsb-metal)" stroke="#292929" stroke-width="2" />
+            <path d="M19 109 Q60 117 100 108 L101 113 Q58 123 18 114Z" fill="url(#fsb-rim)" stroke="#292929" stroke-width="2" />
+            <path d="M21 44 Q28 35 40 39 L54 49 Q54 63 69 68 L97 81 Q108 86 107 95 Q104 105 89 107 L26 108 Q15 105 16 95 L18 65Z" fill="url(#fsb-metal)" stroke="#292929" stroke-width="2" />
+            <path d="M21 44 Q31 39 40 43 L51 51 Q40 59 23 54Z" fill="url(#fsb-dark)" stroke="#292929" stroke-width="2" />
+            <path d="M17 92 Q43 99 67 91 Q87 86 105 93 L107 99 Q92 111 26 109 Q16 108 15 99Z" fill="url(#fsb-rim)" stroke="#292929" stroke-width="2" />
+            <path d="M23 57 Q38 60 50 53 Q53 69 70 75 L58 87 24 92Z" fill="#B1B1B1" stroke="#737373" stroke-width="1.1" />
+            <path d="M28 63 Q30 82 26 90 M63 75 Q82 81 97 86 M20 99 Q52 105 83 97" fill="none" stroke="#737373" stroke-width="1.2" />
+            <path d="M26 59 Q39 62 47 57 M60 73 Q78 83 97 85" fill="none" stroke="#FAFAF8" stroke-width="2.5" />
+            <path d="M40 59 l10 -3 M45 63 l10 -3 M50 67 l10 -3 M55 71 l10 -3 M60 75 l10 -3" fill="none" stroke="#595959" stroke-width="2" />
+            <path d="M41 58 l8 -2 M46 62 l8 -2 M51 66 l8 -2 M56 70 l8 -2 M61 74 l8 -2" fill="none" stroke="#FAFAF8" stroke-width="0.9" />
+            <path d="M23 106 l6 0 -1 6 -4 0Z M37 106 l6 0 -1 6 -4 0Z M73 106 l6 0 -1 6 -4 0Z M89 106 l6 0 -1 6 -4 0Z M99 106 l6 0 -1 6 -4 0Z" fill="url(#fsb-metal)" stroke="#292929" stroke-width="1" />
+          </g>
+        </svg>
+      </div>
+
+      <!-- Terminal liquid-silver droplet at tail -->
+      <svg class="fsb-tail-droplet" viewBox="0 0 38 44" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19 3 C20 12 30 22 27 30 C24 40 11 40 9 31 C7 23 17 12 19 3Z" fill="url(#fsb-drip)" stroke="#292929" stroke-width="1.5" />
+        <path d="M16 22 Q11 30 16 33" fill="none" stroke="#FAFAF8" stroke-width="2.2" />
+      </svg>
+    </div>
+
+    <!-- Independent Black & White Football Scroll Thumb -->
+    <div
+      class="fsb-thumb"
+      data-fsb-thumb
+      role="scrollbar"
+      tabindex="0"
+      aria-controls="main-content"
+      aria-orientation="vertical"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      aria-valuenow="0"
+      aria-label="Scroll position"
+    >
+      <div class="fsb-ball" data-fsb-ball>
+        <svg viewBox="0 0 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="32" cy="32" r="27" fill="url(#fsb-sphere)" stroke="#292929" stroke-width="2.4" />
+          <!-- Center black pentagon -->
+          <path d="M23 23 L35 20 L44 31 L37 44 L23 40 L17 30Z" fill="#292929" stroke="#292929" stroke-width="1.4" />
+          <!-- Outer partial pentagons for unmistakable monochrome football silhouette -->
+          <path d="M14 11 Q21 7 25 9 L20 15 L12 17Z" fill="#292929" />
+          <path d="M41 7 Q50 10 53 17 L45 19 L40 12Z" fill="#292929" />
+          <path d="M56 28 Q59 35 55 43 L49 38 L51 30Z" fill="#292929" />
+          <path d="M44 54 Q37 59 29 57 L32 51 L41 50Z" fill="#292929" />
+          <path d="M12 48 Q7 41 8 32 L14 35 L16 44Z" fill="#292929" />
+          <!-- Seams -->
+          <path d="M23 23 18 14 M35 20 41 11 M44 31 52 31 M37 44 41 51 M23 40 15 46 M17 30 12 34" stroke="#292929" stroke-width="1.7" />
+          <!-- Crisp specular arc -->
+          <path d="M14 22 Q19 11 32 9" fill="none" stroke="#FAFAF8" stroke-width="2.4" />
+        </svg>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<script>
+  import { initFootballScrollbar } from '../scripts/football-scrollbar';
+  initFootballScrollbar();
+</script>
+
+<style>
+  .fsb-defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .fsb-root {
+    position: fixed;
+    top: 74px;
+    right: 4px;
+    bottom: 14px;
+    width: 36px;
+    z-index: 45;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .fsb-root[hidden] {
+    display: none !important;
+  }
+
+  .fsb-rail {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    pointer-events: auto;
+    cursor: pointer;
+    touch-action: none;
+  }
+
+  .fsb-chain {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 0 6px;
+    pointer-events: none;
+  }
+
+  .fsb-trophy {
+    position: relative;
+    flex: 0 0 auto;
+    width: clamp(22px, 3.6vh, 32px);
+    aspect-ratio: 120 / 156;
+    transform-origin: 50% 14%;
+    transform: translate3d(var(--fsb-x, 0px), 0, 0) rotate(var(--fsb-sway, 0deg));
+    filter: brightness(calc(1 + var(--fsb-glow, 0) * 0.12))
+      contrast(calc(1 + var(--fsb-glow, 0) * 0.05))
+      drop-shadow(0 1px 1.5px rgba(41, 41, 41, 0.14));
+    will-change: transform;
+  }
+
+  .fsb-trophy svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+  }
+
+  .fsb-offset-r {
+    --fsb-x: 2px;
+  }
+
+  .fsb-offset-l {
+    --fsb-x: -2px;
+  }
+
+  .fsb-connector-wrap {
+    position: relative;
+    flex: 1 1 20px;
+    min-height: 10px;
+    max-height: 68px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: -5px 0;
+  }
+
+  .fsb-connector {
+    width: 15px;
+    height: 100%;
+    transform-origin: 50% 50%;
+    transform: scaleX(var(--fsb-flex-x, 1)) skewX(var(--fsb-skew, 0deg));
+    will-change: transform;
+  }
+
+  .fsb-connector svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .fsb-droplet {
+    position: absolute;
+    width: 8px;
+    height: 10px;
+    pointer-events: none;
+  }
+
+  .fsb-drop-left {
+    left: 2px;
+    top: 22%;
+    transform: rotate(-22deg);
+  }
+
+  .fsb-drop-right {
+    right: 2px;
+    top: 30%;
+    transform: rotate(18deg);
+  }
+
+  .fsb-tail-droplet {
+    flex: 0 0 auto;
+    width: 9px;
+    height: 11px;
+    margin-top: -2px;
+  }
+
+  .fsb-thumb {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 26px;
+    height: 26px;
+    margin-left: -13px;
+    cursor: grab;
+    outline: none;
+    will-change: transform;
+    z-index: 2;
+  }
+
+  .fsb-thumb:focus-visible .fsb-ball {
+    outline: 2px solid #292929;
+    outline-offset: 2px;
+    border-radius: 9999px;
+  }
+
+  .fsb-root[data-fsb-dragging='true'] .fsb-thumb {
+    cursor: grabbing;
+  }
+
+  .fsb-ball {
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 1.5px 2.5px rgba(41, 41, 41, 0.28));
+    transition: scale 140ms ease;
+    will-change: transform;
+  }
+
+  .fsb-thumb:hover .fsb-ball,
+  .fsb-root[data-fsb-dragging='true'] .fsb-ball {
+    scale: 1.1;
+  }
+
+  .fsb-ball svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Compact short desktop screens: shrink decorative droplets first while preserving all 6 trophies */
+  @media (max-height: 700px) {
+    .fsb-droplet,
+    .fsb-tail-droplet {
+      display: none;
+    }
+
+    .fsb-connector-wrap {
+      min-height: 6px;
+      margin: -6px 0;
+    }
+
+    .fsb-trophy {
+      width: clamp(20px, 3.2vh, 26px);
+    }
+  }
+
+  /* Desktop fine-pointer only; mobile keeps native scrolling */
+  @media (max-width: 1023px), (pointer: coarse) {
+    .fsb-root {
+      display: none !important;
+    }
+  }
+
+  @media print {
+    .fsb-root {
+      display: none !important;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fsb-ball {
+      transition: none;
+    }
+  }
+</style>

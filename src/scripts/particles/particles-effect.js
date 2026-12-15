@@ -90,8 +90,6 @@ let particleSystem = null;
 export function initParticleEffect() {
   if (particleSystem) return;
 
-  const surface = document.documentElement.dataset.surface;
-  if (surface === 'document') return;
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
     return;
   }

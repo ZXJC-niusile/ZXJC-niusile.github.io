@@ -3,6 +3,7 @@ import '../styles/fonts.css';
 import '../styles/global.css';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
+import FootballScrollbar from '../components/FootballScrollbar.astro';
 import {
   UI_STRINGS,
   getAlternateUrl,
@@ -121,6 +122,8 @@ const jsonLdPayload = structuredData ?? defaultPersonSchema;
 
     <SiteFooter locale={locale} surface={surface} />
 
+    <FootballScrollbar />
+
     <script is:inline>
       (() => {
         const KEY = 'cv-lang-pref';
@@ -152,7 +155,7 @@ const jsonLdPayload = structuredData ?? defaultPersonSchema;
     </script>
 
     {
-      surface !== 'document' && !disableParticles && (
+      !disableParticles && (
         <>
           <div id="particles-container" aria-hidden="true" />
           <script>
