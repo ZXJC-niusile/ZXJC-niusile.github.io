@@ -7,51 +7,8 @@ export interface NowItem {
   href?: string;
 }
 
-export interface FootballEntry {
-  id: string;
-  date: string;
-  title: BilingualText;
-  matchOrSubject: string;
-  summary: BilingualText;
-  tags: string[];
-  image?: string;
-  imageAlt?: BilingualText;
-}
-
-export interface CyclingEntry {
-  id: string;
-  date: string;
-  title: BilingualText;
-  route: BilingualText;
-  distanceKm?: number;
-  elevationM?: number;
-  duration?: string;
-  summary: BilingualText;
-  gpxFile?: string;
-  image?: string;
-  imageAlt?: BilingualText;
-}
-
-export interface FieldNote {
-  id: string;
-  date: string;
-  topic: 'football' | 'cycling' | 'reading' | 'life';
-  title: BilingualText;
-  body: BilingualText;
-}
-
-/**
- * LIFE & NOW DATA — STRICT ANTI-FABRICATION POLICY
- * Only record authentic personal focus areas, matches, rides, and photos supplied by ZXJC.
- * Empty arrays (`footballEntries`, `cyclingEntries`) render thoughtfully crafted empty/living
- * journal states rather than fake rides, fake distances, or invented match diaries.
- */
 export const LIFE_DATA = {
   nowLastUpdated: '2026-12',
-  nowIntro: {
-    zh: '记录最近在做的事、看过的球和骑过的路。',
-    en: 'What I am building lately, matches watched, and roads ridden.',
-  },
   nowItems: [
     {
       category: { zh: '正在构建', en: 'Building' },
@@ -80,13 +37,4 @@ export const LIFE_DATA = {
       },
     },
   ] as NowItem[],
-
-  // Add real match notes here when ready — NEVER fabricate match dates or experiences.
-  footballEntries: [] as FootballEntry[],
-
-  // Add real cycling logs / GPX tracks here when ready — NEVER fabricate distances or rides.
-  cyclingEntries: [] as CyclingEntry[],
-
-  // Personal field notes / short essays
-  fieldNotes: [] as FieldNote[],
 };

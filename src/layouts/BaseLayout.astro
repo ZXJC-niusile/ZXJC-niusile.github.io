@@ -19,7 +19,6 @@ interface Props {
   surface?: SurfaceTheme;
   ogType?: 'website' | 'article';
   publishedTime?: string;
-  includeKatex?: boolean;
   disableParticles?: boolean;
   structuredData?: Record<string, unknown> | Array<Record<string, unknown>>;
   noindex?: boolean;
@@ -32,7 +31,6 @@ const {
   surface = 'studio',
   ogType = 'website',
   publishedTime,
-  includeKatex = false,
   disableParticles = false,
   structuredData,
   noindex = false,
@@ -110,16 +108,6 @@ const jsonLdPayload = structuredData ?? defaultPersonSchema;
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
     />
-
-    {
-      includeKatex && (
-        <link
-          rel="stylesheet"
-          href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css"
-          crossorigin="anonymous"
-        />
-      )
-    }
 
     <script type="application/ld+json" set:html={JSON.stringify(jsonLdPayload)} />
     <slot name="head" />

@@ -117,14 +117,14 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    for (const route of ['/home/', '/life/']) {
+    for (const route of ['/home/']) {
       await page.goto(route, { waitUntil: 'networkidle' });
       const particleCanvas = page.locator('#particles-container canvas');
       await expect(particleCanvas, `Particles canvas on ${route}`).toHaveCount(1);
     }
 
-    // Formal Academic CV (/cv/), Research Gallery (/research/), and Projects Studio (/projects/) stay clean without WebGL particle overlay
-    for (const cleanRoute of ['/cv/', '/research/', '/projects/']) {
+    // Formal Academic CV (/cv/), Research Gallery (/research/), Life Collage (/life/), and Projects Studio (/projects/) stay clean without WebGL particle overlay
+    for (const cleanRoute of ['/cv/', '/research/', '/life/', '/projects/']) {
       await page.goto(cleanRoute, { waitUntil: 'networkidle' });
       await expect(page.locator('#particles-container')).toHaveCount(0);
     }
