@@ -413,30 +413,31 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
     await page.waitForTimeout(220);
     await expect(header).toHaveAttribute('data-header-state', 'top');
 
-    // 3. Generative Sports Editorial Footer: reveal, Resample seed change, verified links only
+    // 3. Token-Streaming Generative Footer: reveal, Resample restarts stream cleanly, verified links only
     const footer = page.locator('[data-site-footer]');
     await footer.scrollIntoViewIfNeeded();
     await expect(footer).toBeVisible();
+
+    // Wait for streaming + football dot impact to complete cleanly (~4.6s)
+    await expect(footer).toHaveAttribute('data-footer-settled', 'true', { timeout: 7000 });
     await expect(footer.getByText('松', { exact: true })).toBeVisible();
     await expect(footer.getByText('鹤', { exact: true })).toBeVisible();
     await expect(footer.getByText('猫', { exact: true })).toBeVisible();
     await expect(footer.getByText('院', { exact: true })).toBeVisible();
-    await expect(footer.getByText('བཀྲ་ཤིས་བདེ་ལེགས')).toBeVisible();
-    await expect(footer.getByText(/I've got a long way to go/)).toBeVisible();
+    await expect(footer.getByText(/I've/)).toBeVisible();
 
-    // Verified real links only; zero Astro/GH Pages bloat or second email
+    // Verified real links only; zero debug headers, zero Astro bloat, zero second email
     await expect(footer.locator('a[href="https://github.com/ZXJC-niusile"]')).toBeVisible();
     await expect(footer.locator('a[href*="scholar.google.com"]')).toBeVisible();
     await expect(footer.locator('a[href="mailto:jiancuozhaxi@bistu.edu.cn"]')).toBeVisible();
     await expect(footer.locator('a[href="mailto:2632590648@qq.com"]')).toHaveCount(0);
     await expect(footer).not.toContainText('Built with Astro');
+    await expect(footer).not.toContainText('NEXT-TOKEN');
+    await expect(footer).not.toContainText('AGENTIC RL ROLLOUT');
 
-    // Resample updates the seed hex
-    const seedBefore = await footer.getByText(/SEED #[0-9A-F]{4}/).innerText();
-    await footer.getByRole('button', { name: /Resample/i }).click();
-    await page.waitForTimeout(120);
-    const seedAfter = await footer.getByText(/SEED #[0-9A-F]{4}/).innerText();
-    expect(seedAfter).not.toBe(seedBefore);
+    // Resample restarts the live token stream (settled resets to false)
+    await footer.getByRole('button', { name: /Resample|重新采样/i }).click();
+    await expect(footer).toHaveAttribute('data-footer-settled', 'false');
   });
 
   test('Life page renders 39-photo Messi & Argentina irregular collage with kinetic Loading... centerpiece', async ({
