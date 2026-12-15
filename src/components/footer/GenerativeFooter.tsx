@@ -342,13 +342,13 @@ export default function GenerativeFooter({
       }
       if (focusToken && focusDist) {
         const stiffness = 260;
-        const damping = 18;
+        const damping = 17;
         for (let i = 0; i < 4; i++) {
           const bar = focusDist[i];
-          const targetH = bar ? Math.max(4, bar.prob * 36) : 4;
+          const targetH = bar ? Math.max(6, bar.prob * 78) : 6;
           const force = (targetH - barHeightsRef.current[i]) * stiffness;
           barVelsRef.current[i] = (barVelsRef.current[i] + force * dt) * Math.exp(-damping * dt);
-          barHeightsRef.current[i] = Math.max(3, Math.min(40, barHeightsRef.current[i] + barVelsRef.current[i] * dt));
+          barHeightsRef.current[i] = Math.max(4, Math.min(82, barHeightsRef.current[i] + barVelsRef.current[i] * dt));
 
           const fillEl = barFillRefs.current[i];
           const lblEl = barLabelRefs.current[i];
@@ -444,7 +444,7 @@ export default function GenerativeFooter({
           progressLineRef.current.setAttribute('d', pd);
         }
 
-        // Subtle scrolling road ticks so endless forward cycling motion is unmistakably visible!
+        // Strictly clip scrolling road ticks inside [8, ROAD_W - 8] so no orphan tick leaks past road ends
         if (roadTicksRef.current) {
           const spacing = 160;
           const firstIdx = Math.floor(cy.roadScroll / spacing);
@@ -452,11 +452,17 @@ export default function GenerativeFooter({
           for (let i = 0; i < children.length; i++) {
             const worldX = (firstIdx + i) * spacing;
             const sx = worldX - cy.roadScroll;
+            const lineEl = children[i] as SVGLineElement;
+            if (sx < 8 || sx > ROAD_W - 8) {
+              lineEl.setAttribute('opacity', '0');
+              continue;
+            }
             const sy = roadY(worldX);
-            (children[i] as SVGLineElement).setAttribute('x1', sx.toFixed(1));
-            (children[i] as SVGLineElement).setAttribute('y1', (sy + 2).toFixed(1));
-            (children[i] as SVGLineElement).setAttribute('x2', sx.toFixed(1));
-            (children[i] as SVGLineElement).setAttribute('y2', (sy + 7).toFixed(1));
+            lineEl.setAttribute('opacity', '1');
+            lineEl.setAttribute('x1', sx.toFixed(1));
+            lineEl.setAttribute('y1', (sy + 2).toFixed(1));
+            lineEl.setAttribute('x2', sx.toFixed(1));
+            lineEl.setAttribute('y2', (sy + 7).toFixed(1));
           }
         }
 
@@ -849,36 +855,36 @@ export default function GenerativeFooter({
             </div>
           </div>
 
-          {/* 60fps Spring-Animated Ephemeral Probability Bars (Direct-DOM mutated, zero React lag!) */}
-          <div className="flex flex-col items-start md:items-end gap-2.5 pointer-events-auto shrink-0">
+          {/* 60fps Tall & Slender Spring-Animated Ephemeral Probability Bars (Direct-DOM mutated, zero React lag!) */}
+          <div className="flex flex-col items-start md:items-end gap-2 pointer-events-auto shrink-0">
             <div
               ref={sparkWrapRef}
-              className="h-[58px] flex items-end gap-2.5 transition-opacity duration-200"
+              className="h-[104px] flex items-end gap-3 transition-opacity duration-200"
               style={{ opacity: 0 }}
               aria-hidden="true"
             >
               {[0, 1, 2, 3].map((idx) => (
-                <div key={idx} className="flex flex-col items-center gap-0.5 w-11">
+                <div key={idx} className="flex flex-col items-center gap-1 w-10">
                   <span
                     ref={(el) => {
                       barProbRefs.current[idx] = el;
                     }}
-                    className="font-mono text-[0.55rem] tabular-nums text-[#4A5563] leading-none"
+                    className="font-mono text-[0.56rem] tabular-nums text-[#656B78] leading-none"
                   />
-                  <div className="h-[38px] w-full flex items-end">
+                  <div className="h-[82px] w-full flex items-end justify-center">
                     <div
                       ref={(el) => {
                         barFillRefs.current[idx] = el;
                       }}
-                      className="w-full"
-                      style={{ height: '4px', backgroundColor: 'rgba(25,34,44,0.2)' }}
+                      className="w-[12px] rounded-t-[2px]"
+                      style={{ height: '6px', backgroundColor: 'rgba(23,25,31,0.18)' }}
                     />
                   </div>
                   <span
                     ref={(el) => {
                       barLabelRefs.current[idx] = el;
                     }}
-                    className="font-mono text-[0.6rem] truncate max-w-full text-[#4A5563] leading-tight"
+                    className="font-mono text-[0.6rem] truncate max-w-full text-[#656B78] leading-tight"
                   />
                 </div>
               ))}
@@ -945,9 +951,57 @@ export default function GenerativeFooter({
         </div>
 
         {/* ====================================================================
-            ROW 3: MINIMALIST CYCLIST = LIVE STREAMING PROGRESS & ENDLESS ROAD
+            ROW 3: STREAMED UTILITY LINKS (Information converges cleanly above the endless road)
             ==================================================================== */}
-        <div className="relative z-30 mt-5 sm:mt-6">
+        <div className="relative z-30 mt-5 sm:mt-6 pt-3.5 border-t border-[#17191F]/12 flex flex-col sm:flex-row sm:items-center justify-between gap-3 font-mono text-xs pointer-events-auto">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
+            <a
+              href={githubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#17191F] hover:text-[#4055D8] transition-colors"
+            >
+              {renderUtilitySpan('u-github')}
+            </a>
+            <a
+              href={scholarUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#17191F] hover:text-[#4055D8] transition-colors"
+            >
+              {renderUtilitySpan('u-scholar')}
+            </a>
+            <a
+              href={`mailto:${academicEmail}`}
+              className="text-[#656B78] hover:text-[#4055D8] transition-colors"
+            >
+              {renderUtilitySpan('u-email')}
+            </a>
+            <a
+              href={`mailto:${personalEmail}`}
+              className="text-[#656B78] hover:text-[#4055D8] transition-colors"
+            >
+              {renderUtilitySpan('u-qq')}
+            </a>
+          </div>
+
+          <div className="flex items-center justify-between sm:justify-end gap-5 text-[#656B78]">
+            <span>{renderUtilitySpan('u-copy')}</span>
+            <button
+              type="button"
+              onClick={() => window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' })}
+              className="cursor-pointer text-[#17191F] hover:text-[#4055D8] transition-colors"
+            >
+              {renderUtilitySpan('u-top')}
+            </button>
+          </div>
+        </div>
+
+        {/* ====================================================================
+            ROW 4 (VERY BOTTOM): MINIMALIST CYCLIST & ENDLESS ROAD
+            "Generation has finished, yet exploration continues forever."
+            ==================================================================== */}
+        <div className="relative z-30 mt-3.5 sm:mt-4">
           <button
             type="button"
             onClick={triggerCycleSprint}
@@ -958,12 +1012,12 @@ export default function GenerativeFooter({
               cycleRef.current.hovering = false;
             }}
             aria-label={isZh ? '点击加速骑行' : 'Click to sprint cyclist'}
-            className="block w-full cursor-pointer focus-visible:outline-2 focus-visible:outline-[#2848D7]"
+            className="block w-full overflow-hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-[#4055D8]"
           >
             <svg
               viewBox={`0 0 ${ROAD_W} ${ROAD_H}`}
               preserveAspectRatio="xMaxYMid slice"
-              className="w-full h-[38px] sm:h-[44px] block overflow-visible select-none"
+              className="w-full h-[40px] sm:h-[46px] block select-none"
               role="img"
               aria-hidden="true"
             >
@@ -971,7 +1025,7 @@ export default function GenerativeFooter({
                 ref={roadLineRef}
                 d={buildRoadPath(0)}
                 fill="none"
-                stroke="rgba(25, 34, 44, 0.18)"
+                stroke="rgba(23, 25, 31, 0.16)"
                 strokeWidth="1.5"
               />
               <path
@@ -981,10 +1035,10 @@ export default function GenerativeFooter({
                 stroke={FOOTER_PALETTE.cobalt}
                 strokeWidth="2.4"
               />
-              {/* Scrolling subtle road mileage ticks for unmistakable endless forward motion */}
-              <g ref={roadTicksRef} stroke="rgba(25, 34, 44, 0.28)" strokeWidth="1.2">
+              {/* Strictly clipped scrolling road mileage ticks */}
+              <g ref={roadTicksRef} stroke="rgba(23, 25, 31, 0.28)" strokeWidth="1.2">
                 {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-                  <line key={i} x1={i * 160} y1="33" x2={i * 160} y2="38" />
+                  <line key={i} x1={i * 160} y1="33" x2={i * 160} y2="38" opacity={i === 0 ? 0 : 1} />
                 ))}
               </g>
               {/* Minimalist Geometric Cyclist Silhouette */}
@@ -1027,53 +1081,6 @@ export default function GenerativeFooter({
               </g>
             </svg>
           </button>
-        </div>
-
-        {/* ====================================================================
-            ROW 4: STREAMED UTILITY LINKS
-            ==================================================================== */}
-        <div className="relative z-30 mt-4 pt-3 border-t border-[#19222C]/14 flex flex-col sm:flex-row sm:items-center justify-between gap-3 font-mono text-xs pointer-events-auto">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
-            <a
-              href={githubUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[#19222C] hover:text-[#2848D7] transition-colors"
-            >
-              {renderUtilitySpan('u-github')}
-            </a>
-            <a
-              href={scholarUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[#19222C] hover:text-[#2848D7] transition-colors"
-            >
-              {renderUtilitySpan('u-scholar')}
-            </a>
-            <a
-              href={`mailto:${academicEmail}`}
-              className="text-[#4A5563] hover:text-[#2848D7] transition-colors"
-            >
-              {renderUtilitySpan('u-email')}
-            </a>
-            <a
-              href={`mailto:${personalEmail}`}
-              className="text-[#4A5563] hover:text-[#2848D7] transition-colors"
-            >
-              {renderUtilitySpan('u-qq')}
-            </a>
-          </div>
-
-          <div className="flex items-center justify-between sm:justify-end gap-5 text-[#4A5563]">
-            <span>{renderUtilitySpan('u-copy')}</span>
-            <button
-              type="button"
-              onClick={() => window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' })}
-              className="cursor-pointer text-[#19222C] hover:text-[#2848D7] transition-colors"
-            >
-              {renderUtilitySpan('u-top')}
-            </button>
-          </div>
         </div>
       </div>
 

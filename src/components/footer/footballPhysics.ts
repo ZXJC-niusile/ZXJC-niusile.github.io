@@ -168,7 +168,7 @@ export function stepFreeBall(
     ball.scaleY = 0.82;
   }
 
-  const floorY = bounds.height - 82;
+  const floorY = bounds.height - 16;
   const onGround = ball.y + r >= floorY;
   if (onGround) {
     ball.y = floorY - r;
