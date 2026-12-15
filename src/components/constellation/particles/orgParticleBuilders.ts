@@ -353,9 +353,9 @@ export function createDatawhaleLivingParticles(quality: ParticleQuality): Partic
   const cDeep = new THREE.Color(pal.deep);
   const cMid = new THREE.Color(pal.mid);
   const cLight = new THREE.Color(pal.light);
-  const cSpoutA = new THREE.Color('#25A8D8');
-  const cSpoutB = new THREE.Color('#7AE4FF');
-  const cPearl = new THREE.Color('#FFFFFF');
+  const cSpoutA = new THREE.Color('#2786DE');
+  const cSpoutB = new THREE.Color('#70BCEB');
+  const cPearl = new THREE.Color('#F7F7F2');
   const tmp = new THREE.Color();
 
   const bodyRecords: ParticleRecord[] = [];
@@ -373,17 +373,17 @@ export function createDatawhaleLivingParticles(quality: ParticleQuality): Partic
       const isTail = s.position.x < -0.45;
       const isFeatureHalo = isNearDatawhaleFeatureRim(s.position.x, s.position.y);
 
-      // Deepen slightly right around white eye & smile so they read with ultra-crisp contrast on light bg
+      // Rich crystal-glass blue concentration: deep underside (#1756B5) -> mid body (#2786DE), light (#70BCEB) only on upper crown
       const lightBias = isFeatureHalo
-        ? 0.14
-        : THREE.MathUtils.clamp(yNorm * 0.62 + s.normal.y * 0.24 + xNorm * 0.14 + (rand() - 0.5) * 0.08, 0, 1);
-      if (lightBias < 0.45) tmp.copy(cDeep).lerp(cMid, lightBias / 0.45);
-      else tmp.copy(cMid).lerp(cLight, (lightBias - 0.45) / 0.55);
+        ? 0.08
+        : THREE.MathUtils.clamp(yNorm * 0.58 + s.normal.y * 0.28 + xNorm * 0.10 + (rand() - 0.5) * 0.06, 0, 1);
+      if (lightBias < 0.68) tmp.copy(cDeep).lerp(cMid, lightBias / 0.68);
+      else tmp.copy(cMid).lerp(cLight, (lightBias - 0.68) / 0.32);
 
       const isRim = Math.abs(s.normal.z) < 0.45 || yNorm > 0.72;
-      const ts = tieredSize(quality === 'high' ? 0.0245 : 0.03, rand, isRim ? 0.65 : 0.0);
-      if (ts.gem > 0.65 && !isFeatureHalo) {
-        tmp.lerp(new THREE.Color(pal.gem), 0.38);
+      const ts = tieredSize(quality === 'high' ? 0.0255 : 0.031, rand, isRim ? 0.55 : 0.0);
+      if (ts.gem > 0.72 && !isFeatureHalo && yNorm > 0.55) {
+        tmp.lerp(new THREE.Color(pal.gem), 0.18);
       }
 
       const pos: [number, number, number] = [s.position.x, s.position.y, s.position.z];
@@ -771,11 +771,11 @@ export function createZXJCLivingParticles(quality: ParticleQuality): ParticleScu
     const pos: [number, number, number] = [x, y, z];
     const norm: [number, number, number] = [nx, ny, nz];
 
-    const isGoldTrim = i % 5 === 0;
+    const isGoldTrim = i % 7 === 0;
     if (isGoldTrim) tmp.copy(cGold);
     else tmp.copy(cTealA).lerp(cTealB, 0.5 + 0.5 * Math.sin(ang));
 
-    const ts = tieredSize(0.0235, rand, isGoldTrim ? 0.7 : 0.25);
+    const ts = tieredSize(0.0235, rand, isGoldTrim ? 0.65 : 0.2);
     bodyRecords.push({
       origin: pos,
       target: [pos[0], pos[1], pos[2]],
@@ -787,7 +787,7 @@ export function createZXJCLivingParticles(quality: ParticleQuality): ParticleScu
       seed: rand(),
       layer: 'body',
       region: 'spout',
-      motionAmp: 0.006,
+      motionAmp: 0.005,
     });
   }
 
@@ -796,10 +796,10 @@ export function createZXJCLivingParticles(quality: ParticleQuality): ParticleScu
     sparkleRecords,
     stardustRecords,
     stardustFades,
-    Math.round(850 * qScale),
-    Math.round(230 * qScale),
-    0.0135,
-    0.0195,
+    Math.round(420 * qScale),
+    Math.round(95 * qScale),
+    0.012,
+    0.017,
     pal.sparkle,
     rand
   );
@@ -888,7 +888,7 @@ export function createTensorLayerLivingParticles(quality: ParticleQuality): Part
         tmp.copy(cSilver);
       } else {
         const yN = THREE.MathUtils.clamp((s.position.y + 0.75) / 1.5, 0, 1);
-        tmp.copy(idx === 1 ? cDeep : cMid).lerp(cLight, yN * 0.65);
+        tmp.copy(idx === 1 ? cDeep : cMid).lerp(cLight, yN * 0.24 + Math.max(0, s.normal.y) * 0.14);
       }
       const pos: [number, number, number] = [s.position.x, s.position.y, s.position.z];
       const norm: [number, number, number] = [s.normal.x, s.normal.y, s.normal.z];
@@ -918,8 +918,8 @@ export function createTensorLayerLivingParticles(quality: ParticleQuality): Part
     sparkleRecords,
     stardustRecords,
     stardustFades,
-    Math.round(950 * qScale),
-    Math.round(210 * qScale),
+    Math.round(520 * qScale),
+    Math.round(140 * qScale),
     0.0135,
     0.019,
     pal.sparkle,
@@ -952,7 +952,7 @@ export function createBuptGammaLivingParticles(quality: ParticleQuality): Partic
   const cMid = new THREE.Color(pal.mid);
   const cLight = new THREE.Color(pal.light);
   const cCore = new THREE.Color(pal.accent);
-  const cEdge = new THREE.Color('#D5E4FA');
+  const cEdge = new THREE.Color('#648EE0');
   const tmp = new THREE.Color();
 
   const bodyRecords: ParticleRecord[] = [];
@@ -971,7 +971,7 @@ export function createBuptGammaLivingParticles(quality: ParticleQuality): Partic
       // High-density luminous core sphere
       const samples = sampleMeshSurfaceUniform(mesh, Math.round(1150 * qScale), quality === 'high' ? 0.025 : 0.032, rand);
       for (const s of samples) {
-        tmp.copy(cCore).lerp(cLight, Math.max(0, s.normal.y) * 0.45);
+        tmp.copy(cCore).lerp(cLight, Math.max(0, s.normal.y) * 0.18);
         const pos: [number, number, number] = [s.position.x, s.position.y, s.position.z];
         const norm: [number, number, number] = [s.normal.x, s.normal.y, s.normal.z];
         const ts = tieredSize(0.024, rand, 0.35);
@@ -1099,7 +1099,7 @@ export function createTsinghuaC3ILivingParticles(quality: ParticleQuality): Part
         tmp.copy(cGold);
       } else {
         const yN = THREE.MathUtils.clamp((s.position.y + 0.9) / 1.8, 0, 1);
-        tmp.copy(idx === 0 ? cDeep : cMid).lerp(cLight, yN * 0.58 + Math.max(0, s.normal.y) * 0.22);
+        tmp.copy(idx === 0 ? cDeep : cMid).lerp(cLight, yN * 0.22 + Math.max(0, s.normal.y) * 0.12);
       }
       const pos: [number, number, number] = [s.position.x, s.position.y, s.position.z];
       const norm: [number, number, number] = [s.normal.x, s.normal.y, s.normal.z];

@@ -1,5 +1,5 @@
 import type { BilingualText } from './profile';
-import { SILVER_EDITORIAL } from './silverTheme';
+import { GALLERY_IVORY } from './silverTheme';
 
 export type ResearchCategory = 'published' | 'under-review' | 'reading-notes';
 
@@ -14,12 +14,12 @@ export type GalleryLayoutVariant =
  */
 export const RESEARCH_GALLERY_PALETTE = {
   paper: 'transparent',
-  paperCard: SILVER_EDITORIAL.surfaceCrisp,
-  ink: SILVER_EDITORIAL.ink,
-  cobalt: SILVER_EDITORIAL.ultramarine,
-  vermilion: SILVER_EDITORIAL.coral,
-  acidLime: SILVER_EDITORIAL.champagne,
-  icePoster: SILVER_EDITORIAL.iceBlueTint,
+  paperCard: GALLERY_IVORY.surfaceCrisp,
+  ink: GALLERY_IVORY.ink,
+  cobalt: GALLERY_IVORY.researchPublished,
+  vermilion: GALLERY_IVORY.researchUnderReview,
+  violet: GALLERY_IVORY.researchReadingNotes,
+  warmPoster: GALLERY_IVORY.canvasSubtle,
 } as const;
 
 export const CATEGORY_META: Record<
@@ -32,20 +32,20 @@ export const CATEGORY_META: Record<
   }
 > = {
   published: {
-    colorHex: RESEARCH_GALLERY_PALETTE.cobalt,
-    onColorHex: '#F7F9FF',
+    colorHex: GALLERY_IVORY.researchPublished,
+    onColorHex: '#FCFBF7',
     label: { zh: '已发表 · Published', en: 'Published' },
     shortTag: 'PUBLISHED',
   },
   'under-review': {
-    colorHex: RESEARCH_GALLERY_PALETTE.vermilion,
-    onColorHex: '#FFFDFB',
+    colorHex: GALLERY_IVORY.researchUnderReview,
+    onColorHex: '#FCFBF7',
     label: { zh: '在投 · Under Review', en: 'Under Review' },
     shortTag: 'UNDER REVIEW',
   },
   'reading-notes': {
-    colorHex: RESEARCH_GALLERY_PALETTE.acidLime,
-    onColorHex: RESEARCH_GALLERY_PALETTE.ink,
+    colorHex: GALLERY_IVORY.researchReadingNotes,
+    onColorHex: '#FCFBF7',
     label: { zh: '阅读笔记 · Reading Notes', en: 'Reading Notes' },
     shortTag: 'READING NOTES',
   },
@@ -119,8 +119,8 @@ export const RESEARCH_GALLERY_VISUALS: Record<string, ResearchGalleryVisualConfi
     },
     surfaceHex: RESEARCH_GALLERY_PALETTE.paperCard,
     inkHex: RESEARCH_GALLERY_PALETTE.ink,
-    mutedInkHex: '#656B78',
-    borderHex: '#17191F',
+    mutedInkHex: '#6A6B65',
+    borderHex: '#20211E',
     layoutVariant: 'hero-figure-top',
     desktopGridClass: 'lg:col-span-7',
     offsetYDesktopPx: 0,
@@ -146,10 +146,10 @@ export const RESEARCH_GALLERY_VISUALS: Record<string, ResearchGalleryVisualConfi
       zh: 'FIG. 01 · 奖励驱动决策优化框架',
       en: 'FIG. 01 · Reward-Driven Decision Optimization Framework',
     },
-    surfaceHex: RESEARCH_GALLERY_PALETTE.icePoster,
+    surfaceHex: RESEARCH_GALLERY_PALETTE.warmPoster,
     inkHex: RESEARCH_GALLERY_PALETTE.ink,
-    mutedInkHex: '#3B4559',
-    borderHex: '#17191F',
+    mutedInkHex: '#41433F',
+    borderHex: '#20211E',
     layoutVariant: 'editorial-poster',
     desktopGridClass: 'lg:col-span-5',
     offsetYDesktopPx: 54,
@@ -176,9 +176,9 @@ export const RESEARCH_GALLERY_VISUALS: Record<string, ResearchGalleryVisualConfi
       en: 'FIG. 01 · The Framework of LLMPAFL',
     },
     surfaceHex: RESEARCH_GALLERY_PALETTE.cobalt,
-    inkHex: '#F2F3F5',
-    mutedInkHex: '#CFD9FA',
-    borderHex: '#17191F',
+    inkHex: '#F8F6F0',
+    mutedInkHex: '#DCE5F8',
+    borderHex: '#20211E',
     layoutVariant: 'editorial-monolith',
     desktopGridClass: 'lg:col-span-9 lg:col-start-3',
     offsetYDesktopPx: 14,

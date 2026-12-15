@@ -220,10 +220,10 @@ export default function OpenSourceConstellation({
       style={{
         backgroundColor: isTheaterDark
           ? CONSTELLATION_THEME.palette.darkTheaterBase
-          : BACKDROP_PRESETS[tuning.backdropTone].baseHex,
+          : 'transparent',
       }}
       className={`relative w-full transition-colors duration-700 ${
-        isTheaterDark ? 'text-white' : 'text-[#1F2C3D]'
+        isTheaterDark ? 'text-white' : 'text-[#20211E]'
       }`}
     >
       {/* ====================================================================
@@ -316,7 +316,7 @@ export default function OpenSourceConstellation({
                       ? selectedOrgId === org.id
                         ? 'bg-white/16 border-white/35 text-white shadow-lg'
                         : 'bg-slate-900/40 border-white/10 text-slate-300'
-                      : 'bg-[#F2F3F5]/80 border-[#17191F]/14 text-[#17191F] shadow-[0_2px_10px_rgba(23,25,31,0.06)] hover:bg-[#FAFBFD]/95 hover:border-[#4055D8]/45 hover:text-[#4055D8]'
+                      : 'bg-[#FCFBF7]/84 border-[#20211E]/14 text-[#20211E] shadow-[0_2px_10px_rgba(32,33,30,0.06)] hover:bg-[#FCFBF7] hover:border-[#2549BD]/45 hover:text-[#2549BD]'
                   }`}
                 >
                   {org.displayName}
@@ -429,7 +429,7 @@ export default function OpenSourceConstellation({
               className={`cursor-pointer font-mono text-xs font-semibold transition-colors ${
                 isTheaterDark
                   ? 'text-slate-300 hover:text-white'
-                  : 'text-[#656B78] hover:text-[#17191F]'
+                  : 'text-[#6A6B65] hover:text-[#20211E]'
               }`}
             >
               ?
@@ -441,7 +441,7 @@ export default function OpenSourceConstellation({
               className={`cursor-pointer inline-flex items-center gap-2 font-mono text-xs transition-colors ${
                 isTheaterDark
                   ? 'text-slate-200 hover:text-sky-300'
-                  : 'text-[#2E323D] hover:text-[#4055D8]'
+                  : 'text-[#41433F] hover:text-[#2549BD]'
               }`}
             >
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
@@ -579,7 +579,7 @@ export default function OpenSourceConstellation({
           {!selectedProject && (
             <div
               className={`pointer-events-none absolute bottom-5 left-5 sm:left-7 z-20 font-mono text-[0.66rem] transition-colors ${
-                isTheaterDark ? 'text-slate-300' : 'text-[#2E323D]'
+                isTheaterDark ? 'text-slate-300' : 'text-[#41433F]'
               }`}
             >
               <div className="flex items-center gap-3 mb-2 opacity-80">

@@ -17,26 +17,26 @@ export const BACKDROP_PRESETS: Record<
     backgroundCss: string;
   }
 > = {
-  // Preset 1: Pure Transparent Silver Editorial Canvas (inherits global #F2F3F5)
+  // Preset 1: Pure Transparent Gallery Ivory Canvas (inherits global #F8F6F0)
   light: {
-    label: 'Silver Editorial Transparent',
-    baseHex: '#F2F3F5',
-    fogHex: '#F2F3F5',
+    label: 'Gallery Ivory Transparent',
+    baseHex: '#F8F6F0',
+    fogHex: '#F8F6F0',
     backgroundCss: 'transparent',
   },
-  // Preset 2: Default Transparent Silver Canvas (particles float directly on #F2F3F5)
+  // Preset 2: Default Transparent Gallery Ivory Canvas (particles float directly on #F8F6F0)
   mid: {
-    label: 'Silver Editorial Canvas',
-    baseHex: '#F2F3F5',
-    fogHex: '#F2F3F5',
+    label: 'Gallery Ivory Canvas',
+    baseHex: '#F8F6F0',
+    fogHex: '#F8F6F0',
     backgroundCss: 'transparent',
   },
-  // Preset 3: Subtle Cool Silver-Grey Architectural Mist (optional ?bg=deep)
+  // Preset 3: Subtle Warm Ivory Auxiliary Surface (optional ?bg=deep)
   deep: {
-    label: 'Silver Slate Mist',
-    baseHex: '#E3E6EB',
-    fogHex: '#E3E6EB',
-    backgroundCss: 'linear-gradient(168deg, rgba(242,243,245,0.4) 0%, rgba(227,230,235,0.72) 100%)',
+    label: 'Gallery Ivory Subtle',
+    baseHex: '#EFECE4',
+    fogHex: '#EFECE4',
+    backgroundCss: 'transparent',
   },
 };
 
@@ -44,79 +44,79 @@ export const DEFAULT_BACKDROP_TONE: BackdropTone = 'mid';
 
 export const CONSTELLATION_THEME = {
   palette: {
-    stageBase: '#F2F3F5',
-    spatialCool: '#E3E6EB',
-    deepInk: '#17191F',
-    darkTheaterBase: '#17191F',
-    darkTheaterDeep: '#1E222D',
+    stageBase: '#F8F6F0',
+    spatialCool: '#EFECE4',
+    deepInk: '#20211E',
+    darkTheaterBase: '#18191B',
+    darkTheaterDeep: '#20211E',
   },
 
   stageCss: {
     lightBackground: 'transparent',
     darkBackground: [
-      'radial-gradient(56% 50% at 50% 48%, rgba(64, 85, 216, 0.22) 0%, rgba(23, 25, 31, 0.78) 56%, rgba(23, 25, 31, 0.94) 100%)',
+      'radial-gradient(56% 50% at 50% 48%, rgba(37, 73, 189, 0.20) 0%, rgba(24, 25, 27, 0.84) 56%, rgba(24, 25, 27, 0.96) 100%)',
     ].join(', '),
   },
 
   three: {
-    toneMappingExposure: 0.96,
-    brightFogColor: '#F2F3F5',
-    darkFogColor: '#17191F',
-    fogDensity: 0.0055,
+    toneMappingExposure: 0.94,
+    brightFogColor: '#F8F6F0',
+    darkFogColor: '#18191B',
+    fogDensity: 0.0022,
     env: {
-      domeBackground: '#BCC5D2',
-      topSoftbox: '#F8F9FB',
-      warmKeyRibbon: '#F7F3EA',
-      coolFillRibbon: '#DDE7F2',
-      backRimRibbon: '#E8EEF5',
-      floorBounce: '#828E9E',
+      domeBackground: '#C8C5BC',
+      topSoftbox: '#FCFBF7',
+      warmKeyRibbon: '#F8F6F0',
+      coolFillRibbon: '#E4E8EE',
+      backRimRibbon: '#EFECE4',
+      floorBounce: '#8A8880',
     },
     lights: {
-      hemiSky: '#FAF9F6',
-      hemiGround: '#758294',
-      hemiIntensity: 1.05,
+      hemiSky: '#FCFBF7',
+      hemiGround: '#6A6B65',
+      hemiIntensity: 0.72,
       keyColor: '#FFFDF8',
-      keyIntensity: 1.38,
-      fillColor: '#C8DDF2',
-      fillIntensity: 0.58,
-      rimColor: '#DCE8F5',
-      rimIntensity: 1.15,
-      datawhaleRimColor: '#C5DCF5',
-      datawhaleRimIntensity: 0.5,
+      keyIntensity: 1.52,
+      fillColor: '#D6E2EE',
+      fillIntensity: 0.36,
+      rimColor: '#E8EEF5',
+      rimIntensity: 1.25,
+      datawhaleRimColor: '#9ABFDB',
+      datawhaleRimIntensity: 0.65,
     },
     filaments: {
-      datawhaleCore: '#7EA2CC',
-      datawhaleGlow: '#A5C4E8',
-      defaultCore: '#95A5BA',
-      datawhaleBead: '#E6EFFA',
-      defaultBead: '#F3F6FA',
+      datawhaleCore: '#2786DE',
+      datawhaleGlow: '#70BCEB',
+      defaultCore: '#6A6B65',
+      datawhaleBead: '#D4EDFA',
+      defaultBead: '#F8F6F0',
     },
-    particles: ['#4055D8', '#656B78', '#A7BAF2', '#E65B46', '#D6B77A'],
+    particles: ['#2549BD', '#6A6B65', '#9ABFDB', '#DF5035', '#C99D46'],
   },
 
   sculptures: {
     datawhale: {
-      bodyColor: '#2569B4',
-      spoutColor: '#4A8FD6',
-      pearlColor: '#F8FAFC',
+      bodyColor: '#1756B5',
+      spoutColor: '#2786DE',
+      pearlColor: '#F7F7F2',
     },
     datawhaleParticles: {
-      bodyDeep: '#1C62C9',
-      bodyMid: '#358CF5',
-      bodyLight: '#7FD0FF',
-      spoutBase: '#2BA2CC',
-      spoutTip: '#64D4F2',
-      pearl: '#FFFFFF',
+      bodyDeep: '#1756B5',
+      bodyMid: '#2786DE',
+      bodyLight: '#70BCEB',
+      spoutBase: '#2786DE',
+      spoutTip: '#70BCEB',
+      pearl: '#F7F7F2',
     },
     stepfun: {
-      obsidian: '#0B0C0F',
-      warmTitanium: '#303540',
-      porcelain: '#FFFFFF',
+      obsidian: '#0B0D12',
+      warmTitanium: '#292D36',
+      porcelain: '#F7F7F2',
     },
     zxjc: {
-      jadeResin: '#5B766E',
-      champagneGold: '#C7B89C',
-      avatarEnamel: '#FFFFFF',
+      jadeResin: '#2549BD',
+      champagneGold: '#C99D46',
+      avatarEnamel: '#FCFBF7',
     },
     tensorlayer: {
       tealResin: '#238F8C',

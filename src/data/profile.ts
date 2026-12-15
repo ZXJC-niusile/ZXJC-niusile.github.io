@@ -40,8 +40,8 @@ export const SITE_PROFILE = {
   },
   avatar: '/img/avatar.jpg',
   heroIntro: {
-    zh: '你好，我是扎西尖措（松鹤猫院 / ZXJC），北京信息科技大学计算机学院在读。目前聚焦多模态大模型与记忆机制、图生成模型、智能仿真决策优化，以及开源工具链开发。屏幕之外，喜欢足球与骑行。',
-    en: 'Hi, I am Jiancuo Zhaxi (松鹤猫院 / ZXJC), an undergraduate at BISTU School of Computer Science. I work on Multimodal LLMs & memory revision, discrete flow matching for graph generation, multi-agent decision optimization, and open-source developer tools. Off-screen: football and cycling.',
+    zh: '你好，我是扎西尖措，北京信息科技大学计算机学院本科生。我对多模态人工智能与智能体系统的研究感兴趣，同时也在学习高效人工智能（Efficient AI）。',
+    en: "Hi, I'm Jiancuo Zhaxi, a computer science undergraduate at Beijing Information Science & Technology University (BISTU). I am interested in research on Multimodal AI and Agentic Systems, and I am also exploring Efficient AI.",
   },
   cvResearchStatement: {
     zh: '我对多模态人工智能与智能体系统的研究感兴趣，同时也在学习高效人工智能（Efficient AI）。',

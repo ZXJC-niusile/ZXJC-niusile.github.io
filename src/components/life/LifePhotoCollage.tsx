@@ -230,7 +230,7 @@ export default function LifePhotoCollage({ photos, locale }: LifePhotoCollagePro
           className="pointer-events-none absolute inset-0 z-30"
           style={{
             background:
-              'radial-gradient(ellipse 68% 48% at 50% 48%, rgba(23, 25, 31, 0.22) 0%, rgba(23, 25, 31, 0.08) 72%, rgba(242, 243, 245, 0.14) 100%), linear-gradient(to bottom, rgba(242, 243, 245, 0.92) 0%, rgba(242, 243, 245, 0.55) 4.5%, rgba(242, 243, 245, 0) 11%, rgba(242, 243, 245, 0) 89%, rgba(242, 243, 245, 0.92) 100%)',
+              'radial-gradient(ellipse 68% 48% at 50% 48%, rgba(32, 33, 30, 0.22) 0%, rgba(32, 33, 30, 0.08) 72%, rgba(248, 246, 240, 0.14) 100%), linear-gradient(to bottom, rgba(248, 246, 240, 0.92) 0%, rgba(248, 246, 240, 0.55) 4.5%, rgba(248, 246, 240, 0) 11%, rgba(248, 246, 240, 0) 89%, rgba(248, 246, 240, 0.92) 100%)',
           }}
         />
       </div>

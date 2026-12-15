@@ -1,4 +1,4 @@
-import { SILVER_EDITORIAL } from './silverTheme';
+import { GALLERY_IVORY } from './silverTheme';
 
 /**
  * Centralized Brand Icon, Global Header, and Generative Footer Visual Config
@@ -85,16 +85,17 @@ export const HEADER_CONFIG = {
 } as const;
 
 export const FOOTER_PALETTE = {
-  paper: SILVER_EDITORIAL.canvas,
-  paperSoft: SILVER_EDITORIAL.surfaceCrisp,
-  ink: SILVER_EDITORIAL.ink,
-  inkMuted: SILVER_EDITORIAL.muted,
-  cobalt: SILVER_EDITORIAL.ultramarine,
-  vermilion: SILVER_EDITORIAL.coral,
-  acidLime: SILVER_EDITORIAL.iceBlue,
-  champagne: SILVER_EDITORIAL.champagne,
-  hairline: SILVER_EDITORIAL.hairline,
-  hairlineStrong: SILVER_EDITORIAL.hairlineStrong,
+  paper: GALLERY_IVORY.canvas,
+  paperSoft: GALLERY_IVORY.surfaceCrisp,
+  ink: GALLERY_IVORY.ink,
+  inkMuted: GALLERY_IVORY.muted,
+  cobalt: GALLERY_IVORY.ultramarine,
+  vermilion: GALLERY_IVORY.vermilion,
+  acidLime: GALLERY_IVORY.glacierBlue,
+  champagne: GALLERY_IVORY.amberGold,
+  violet: GALLERY_IVORY.violet,
+  hairline: GALLERY_IVORY.hairline,
+  hairlineStrong: GALLERY_IVORY.hairlineStrong,
 } as const;
 
 export const FOOTER_MOTION_CONFIG = {

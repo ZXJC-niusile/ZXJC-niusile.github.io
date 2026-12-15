@@ -3,10 +3,9 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import Home3DStage from '../home/Home3DStage';
 import HomeKineticHero from '../home/HomeKineticHero';
 import { SITE_PROFILE } from '../../data/profile';
-import { HOME_PROJECTS, PROJECTS } from '../../data/projects';
+import { HOME_PROJECTS } from '../../data/projects';
 import { PUBLICATIONS } from '../../data/publications';
 import { GITHUB_SNAPSHOT, getRepoMeta } from '../../data/github';
-import { CURATED_CONTRIBUTIONS } from '../../data/contributions';
 import { RESEARCH_EXPERIENCES } from '../../data/cv';
 import { LIFE_COLLAGE_PHOTOS } from '../../data/lifeArchive';
 import { localizePath, type Locale } from '../../i18n/ui';
@@ -21,9 +20,7 @@ const isZh = locale === 'zh';
 // 暂时隐藏 3D 半身人像舞台（保留全部 3D 代码与配置，待真模型 me.glb 就绪后改为 true 即可无缝融入第一屏）
 const ENABLE_HOME_3D_STAGE = false;
 
-const title = isZh
-  ? '松鹤猫院 · ZXJC — 个人数字空间'
-  : '松鹤猫院 · ZXJC — Personal Digital Space';
+const title = isZh ? '松鹤猫院 · ZXJC' : '松鹤猫院 · ZXJC';
 const description = SITE_PROFILE.heroIntro[locale];
 
 const pStartMllm = HOME_PROJECTS[0];
@@ -32,39 +29,17 @@ const mllmMeta = getRepoMeta(pStartMllm.repoFullName);
 const mllmMergedPrs = GITHUB_SNAPSHOT.pullRequests.filter(
   (pr) => pr.repo === pStartMllm.repoFullName && pr.status === 'merged',
 ).length;
-const summary = GITHUB_SNAPSHOT.summary;
 
-const PAPER_FIGURES: Record<string, { src: string; labelZh: string; labelEn: string }> = {
-  'ammr-bench-2026': {
-    src: '/images/research/ammr-bench-fig2.webp',
-    labelZh: '在投 · 共同第一作者',
-    labelEn: 'Under Review · Co-First Author',
-  },
-  'wang-2026-reward-driven-biological-simulation': {
-    src: '/images/research/csc-2026-fig1.webp',
-    labelZh: '已发表 · 第三作者',
-    labelEn: 'Published · 3rd Author',
-  },
-  'cui-2026-ieee-smc-llmpafl': {
-    src: '/images/research/ieee-smc-2026-fig1.webp',
-    labelZh: '已发表 · 第四作者',
-    labelEn: 'Published · 4th Author',
-  },
+const PAPER_FIGURES: Record<string, string> = {
+  'ammr-bench-2026': '/images/research/ammr-bench-fig2.webp',
+  'wang-2026-reward-driven-biological-simulation': '/images/research/csc-2026-fig1.webp',
+  'cui-2026-ieee-smc-llmpafl': '/images/research/ieee-smc-2026-fig1.webp',
 };
 
 const leadPaper = PUBLICATIONS[0];
 const secondaryPapers = PUBLICATIONS.slice(1);
 
-// Authentic upstream open-source org emblems positioned in an artistic orbital layout
-const OSS_ORGS = [
-  { name: 'Datawhale', logo: '/images/orgs/datawhalechina.png', blend: false, pos: 'top-4 left-6' },
-  { name: 'StepFun', logo: '/images/orgs/stepfun-ai.png', blend: false, pos: 'top-3 right-8' },
-  { name: 'TensorLayer', logo: '/images/orgs/tensorlayer.png', blend: false, pos: 'bottom-6 left-10' },
-  { name: 'BUPT-GAMMA', logo: '/images/orgs/BUPT-GAMMA.png', blend: true, pos: 'bottom-4 right-12' },
-  { name: 'TsinghuaC3I', logo: '/images/orgs/TsinghuaC3I.png', blend: true, pos: 'top-1/2 -translate-y-1/2 right-3' },
-];
-
-// Curated 5 watermark-free Messi & Argentina photographs for the Life editorial preview
+// 5 watermark-free Messi & Argentina photographs for the pure Life visual preview
 const LIFE_STRIP_IDS = ['messi-01', 'messi-04', 'messi-12', 'messi-07', 'messi-10'] as const;
 const lifeStripPhotos = LIFE_STRIP_IDS.map((id) =>
   LIFE_COLLAGE_PHOTOS.find((p) => p.id === id),
@@ -72,7 +47,7 @@ const lifeStripPhotos = LIFE_STRIP_IDS.map((id) =>
 
 const LIFE_DESKTOP_CLASSES = [
   'md:w-[21%] md:-rotate-2 md:translate-y-3',
-  'md:w-[19%] md:rotate-2 md:-translate-y-4',
+  'md:w-[19%] md:rotate-2 md:-translate-y-3',
   'md:w-[26%] md:-rotate-1 md:translate-y-1 z-10',
   'md:w-[18%] md:rotate-2 md:-translate-y-3',
   'md:w-[20%] md:-rotate-2 md:translate-y-3',
@@ -87,7 +62,7 @@ const LIFE_DESKTOP_CLASSES = [
   disableParticles={ENABLE_HOME_3D_STAGE}
 >
   {/* =========================================================================
-      ACT I — MONUMENTAL SWISS KINETIC TYPOGRAPHY OVERTURE (OR FUTURE 3D DOLL)
+      SCREEN 1 — KINETIC TYPOGRAPHY OVERTURE (OR FUTURE 3D DOLL STAGE)
       ========================================================================= */}
   {ENABLE_HOME_3D_STAGE ? (
     <Home3DStage client:load locale={locale} />
@@ -95,93 +70,65 @@ const LIFE_DESKTOP_CLASSES = [
     <HomeKineticHero
       client:load
       locale={locale}
-      institution={SITE_PROFILE.affiliation.institution[locale]}
-      location={SITE_PROFILE.location[locale]}
       intro={SITE_PROFILE.heroIntro[locale]}
       tibetanGreeting={SITE_PROFILE.greetingTibetan}
     />
   )}
 
   {/* =========================================================================
-      ACT II — INTERWOVEN LIVING DIGITAL MAGAZINE
+      COMPACT ASYMMETRIC SHOWCASE — PROJECTS, RESEARCH, LIFE & CV
       ========================================================================= */}
   <section
     id="site-panorama"
-    aria-labelledby="panorama-title"
-    class="relative z-20 pt-2 pb-16 sm:pb-20 md:pb-24"
+    aria-label={isZh ? '精选内容' : 'Selected Works'}
+    class="relative z-20 pt-2 pb-14 sm:pb-16 md:pb-20"
   >
-    <h2 id="panorama-title" class="sr-only">
-      {isZh ? '全站精选代表作' : 'Selected Works & Editorial Panorama'}
-    </h2>
-
-    <div class="studio-shell space-y-20 sm:space-y-24 md:space-y-28">
+    <div class="studio-shell space-y-14 sm:space-y-16 md:space-y-[4.5rem]">
       {/* =====================================================================
-          SPREAD A — ENGINEERING WORKS × 3D OPEN-SOURCE CONSTELLATION
+          01. PROJECTS — 项目与开源
           ===================================================================== */}
       <article>
-        <div class="flex flex-wrap items-baseline justify-between gap-4 pb-6 sm:pb-8">
-          <h3 class="display-serif text-4xl sm:text-5xl md:text-[3.4rem] leading-[0.98] tracking-[-0.02em] text-[var(--ink)] m-0">
-            {isZh ? '工程作品与开源星图' : 'Engineering & Open Source'}
-          </h3>
+        <div class="flex flex-wrap items-baseline justify-between gap-4 pb-5 sm:pb-6">
+          <h2 class="display-serif text-[2.4rem] sm:text-5xl md:text-[3.5rem] leading-[0.98] tracking-[-0.02em] text-[var(--ink)] m-0">
+            {isZh ? '项目与开源' : 'Projects'}
+          </h2>
           <a
             href={localizePath('/projects/', locale)}
-            class="text-base sm:text-lg font-semibold text-[var(--accent)] hover:underline underline-offset-4 transition-colors"
+            class="text-[15px] sm:text-base font-semibold text-[var(--accent)] hover:underline underline-offset-4 transition-colors"
           >
-            {isZh ? `进入 3D 开源星图 (${PROJECTS.length}) →` : `Enter 3D Constellation (${PROJECTS.length}) →`}
+            {isZh ? '查看全部项目 →' : 'View Projects →'}
           </a>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
-          {/* LEFT 7 COLS: Flagship Start-MLLM + OfferGet & DobStudio Engineering Diptych */}
-          <div class="lg:col-span-7 flex flex-col justify-between gap-8">
-            {/* Start-MLLM Hero Feature */}
-            <div class="space-y-4">
-              <div class="flex flex-wrap items-baseline justify-between gap-3">
-                <a
-                  href={localizePath(`/projects/${pStartMllm.slug}/`, locale)}
-                  class="display-serif text-3xl sm:text-4xl md:text-[2.6rem] leading-none text-[var(--ink)] hover:text-[var(--accent)] transition-colors"
-                >
-                  {pStartMllm.name}
-                </a>
-                <span class="text-sm sm:text-[15px] font-semibold text-[var(--accent)]">
-                  {pStartMllm.role[locale]}
-                  {mllmMeta ? ` · ★ ${mllmMeta.stars} · ${mllmMergedPrs} PRs` : ''}
-                </span>
-              </div>
-
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-start">
+          {/* LEFT 6 COLS: Start-MLLM + OfferGet & DobStudio */}
+          <div class="lg:col-span-6 space-y-7">
+            <div class="space-y-2.5">
+              <a
+                href={localizePath(`/projects/${pStartMllm.slug}/`, locale)}
+                class="display-serif text-3xl sm:text-4xl md:text-[2.6rem] leading-none text-[var(--ink)] hover:text-[var(--accent)] transition-colors inline-block"
+              >
+                {pStartMllm.name}
+              </a>
+              <p class="text-[15px] sm:text-base font-medium text-[var(--accent)] m-0">
+                {pStartMllm.role[locale]}
+                {mllmMeta ? ` · ★ ${mllmMeta.stars} · ${mllmMergedPrs} PRs` : ''}
+              </p>
               <p class="text-base sm:text-[17px] text-[var(--ink-secondary)] leading-[1.65] m-0">
                 {pStartMllm.tagline[locale]}
               </p>
-
-              <a
-                href={localizePath(`/projects/${pStartMllm.slug}/`, locale)}
-                class="group block bg-[#FAFBFD] border border-[var(--hairline)] p-3 sm:p-4 hover:border-[var(--accent)]/50 transition-colors"
-              >
-                <img
-                  src="/projects/start-mllm/ch3-vlm-architectures.svg"
-                  alt={isZh ? 'Start-MLLM 视觉语言模型架构演化图' : 'Start-MLLM VLM Architecture Diagram'}
-                  class="w-full h-auto max-h-[260px] object-contain"
-                  loading="eager"
-                />
-              </a>
             </div>
 
-            {/* OfferGet & DobStudio Bold Engineering Diptych */}
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-5 border-t border-[var(--hairline-strong)]">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-5 border-t border-[var(--hairline)]">
               {companionProjects.map((proj) => (
                 <a
                   href={localizePath(`/projects/${proj.slug}/`, locale)}
-                  class="group block space-y-2"
+                  class="group block space-y-1.5"
                 >
-                  <div class="flex items-baseline justify-between gap-2">
-                    <span class="display-serif text-2xl sm:text-[1.75rem] leading-tight text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors">
-                      {proj.name}
-                    </span>
-                    <span class="text-sm font-semibold text-[var(--muted)] group-hover:text-[var(--accent)] group-hover:translate-x-0.5 transition-all">
-                      →
-                    </span>
+                  <div class="display-serif text-2xl sm:text-[1.75rem] leading-tight text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors">
+                    {proj.name}
                   </div>
-                  <p class="text-[15px] text-[var(--ink-secondary)] leading-relaxed m-0">
+                  <p class="text-base text-[var(--ink-secondary)] leading-[1.6] m-0">
                     {proj.tagline[locale]}
                   </p>
                 </a>
@@ -189,241 +136,165 @@ const LIFE_DESKTOP_CLASSES = [
             </div>
           </div>
 
-          {/* RIGHT 5 COLS: Artistic Open-Source Constellation Sculpture Showcase */}
-          <div class="lg:col-span-5 flex flex-col justify-between gap-6">
-            {/* Orbital Particle Sculpture Teaser */}
+          {/* RIGHT 6 COLS: Real Pre-Rendered 3D Open-Source Particle Constellation Preview */}
+          <div class="lg:col-span-6">
             <a
               href={`${localizePath('/projects/', locale)}#open-source`}
-              class="group relative block min-h-[250px] sm:min-h-[275px] overflow-hidden border border-[var(--hairline)] p-6 flex flex-col items-center justify-center text-center transition-colors hover:border-[var(--accent)]/50"
-              style="background: radial-gradient(68% 68% at 50% 48%, rgba(167, 186, 242, 0.24) 0%, rgba(227, 230, 235, 0.35) 65%, rgba(242, 243, 245, 0.15) 100%);"
+              aria-label={isZh ? '打开开源星图' : 'Open 3D Open-Source Constellation'}
+              class="group block overflow-hidden border border-[var(--hairline)] bg-[var(--surface)] transition-colors hover:border-[var(--accent)]/50"
             >
-              {/* Subtle orbital constellation lines */}
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 360 240"
-                class="pointer-events-none absolute inset-0 w-full h-full opacity-55"
-              >
-                <g stroke="#4055D8" stroke-opacity="0.28" stroke-width="1" stroke-dasharray="3 4" fill="none">
-                  <line x1="180" y1="120" x2="54" y2="42" />
-                  <line x1="180" y1="120" x2="300" y2="38" />
-                  <line x1="180" y1="120" x2="72" y2="196" />
-                  <line x1="180" y1="120" x2="288" y2="202" />
-                  <line x1="180" y1="120" x2="328" y2="120" />
-                  <line x1="72" y1="196" x2="288" y2="202" />
-                </g>
-              </svg>
-
-              {/* Floating Real Upstream Organization Emblems */}
-              {OSS_ORGS.map((org) => (
-                <div
-                  title={org.name}
-                  class:list={[
-                    'absolute w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center transition-transform duration-500 group-hover:scale-110',
-                    org.pos,
-                  ]}
-                >
-                  <img
-                    src={org.logo}
-                    alt={org.name}
-                    width="42"
-                    height="42"
-                    loading="lazy"
-                    class:list={['max-w-full max-h-full object-contain', org.blend && 'mix-blend-multiply']}
-                  />
-                </div>
-              ))}
-
-              {/* Center Typographic Focal Point */}
-              <div class="relative z-10 space-y-1">
-                <div class="display-serif text-6xl sm:text-7xl leading-none text-[var(--ink)] tracking-[-0.03em]">
-                  {summary.upstreamMergedPrs}
-                </div>
-                <div class="text-sm sm:text-[15px] font-semibold text-[var(--accent)]">
-                  {isZh
-                    ? `次上游合并 PR · ${summary.upstreamOrgsMerged} 个开源组织`
-                    : `Merged Upstream PRs · ${summary.upstreamOrgsMerged} Orgs`}
-                </div>
-                <div class="pt-1 text-sm text-[var(--muted)] group-hover:text-[var(--ink)] transition-colors">
-                  {isZh ? '探索 3D 粒子关系宇宙 →' : 'Explore 3D Particle Universe →'}
-                </div>
-              </div>
+              <img
+                src="/images/projects/constellation-preview.webp"
+                alt={isZh ? '开源粒子雕塑星图预览' : 'Open-source 3D particle sculpture constellation preview'}
+                class="w-full h-auto block transition-transform duration-500 ease-out group-hover:scale-[1.015]"
+                loading="eager"
+              />
             </a>
-
-            {/* 3 Bold Curated Upstream PR Highlights */}
-            <div class="space-y-4">
-              {CURATED_CONTRIBUTIONS.slice(0, 3).map((c) => (
-                <a
-                  href={c.prUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="group block border-l-2 border-[var(--hairline-strong)] hover:border-[var(--accent)] pl-4 transition-colors"
-                >
-                  <div class="flex items-baseline justify-between gap-2">
-                    <span class="text-base font-bold text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors">
-                      {c.repo}
-                      {c.prNumber ? ` #${c.prNumber}` : ''}
-                    </span>
-                    <span class="text-xs font-semibold text-[var(--accent-2)] shrink-0">
-                      {c.authorRole === 'co-author' ? 'Co-Author' : c.authorRole === 'lead' ? 'Lead' : 'Merged'} ↗
-                    </span>
-                  </div>
-                  <p class="text-sm sm:text-[15px] text-[var(--ink-secondary)] leading-snug mt-1 m-0 line-clamp-2">
-                    {c.summary[locale]}
-                  </p>
-                </a>
-              ))}
-            </div>
           </div>
         </div>
       </article>
 
       {/* =====================================================================
-          SPREAD B — CONTEMPORARY SCIENCE MAGAZINE (BALANCED 2-TIER RESEARCH)
+          02. RESEARCH — 科研 (Compact 1-Large + 2-Small Balanced Magazine)
           ===================================================================== */}
       <article>
-        <div class="flex flex-wrap items-baseline justify-between gap-4 pb-6 sm:pb-8">
-          <h3 class="display-serif text-4xl sm:text-5xl md:text-[3.4rem] leading-[0.98] tracking-[-0.02em] text-[var(--ink)] m-0">
-            {isZh ? '科研画廊' : 'Research Gallery'}
-          </h3>
+        <div class="flex flex-wrap items-baseline justify-between gap-4 pb-5 sm:pb-6">
+          <h2 class="display-serif text-[2.4rem] sm:text-5xl md:text-[3.5rem] leading-[0.98] tracking-[-0.02em] text-[var(--ink)] m-0">
+            {isZh ? '科研' : 'Research'}
+          </h2>
           <a
             href={localizePath('/research/', locale)}
-            class="text-base sm:text-lg font-semibold text-[var(--accent)] hover:underline underline-offset-4 transition-colors"
+            class="text-[15px] sm:text-base font-semibold text-[var(--accent)] hover:underline underline-offset-4 transition-colors"
           >
-            {isZh ? '翻阅全部论文与解读 →' : 'Open Research Gallery →'}
+            {isZh ? '查看科研 →' : 'View Research →'}
           </a>
         </div>
 
-        {/* TIER 1: Balanced Full-Width Feature Spread — AMMR-Bench (Zero Dead Whitespace!) */}
-        {leadPaper && (
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-9 items-center pb-10 sm:pb-12 border-b border-[var(--hairline-strong)]">
-            <a
-              href={localizePath('/research/', locale)}
-              class="lg:col-span-7 block bg-white border border-[var(--hairline)] p-3 sm:p-4 hover:border-[var(--accent-2)]/60 transition-colors"
-            >
-              <img
-                src={PAPER_FIGURES[leadPaper.id].src}
-                alt={leadPaper.title}
-                class="w-full h-auto object-contain"
-                loading="lazy"
-              />
-            </a>
-
-            <div class="lg:col-span-5 space-y-4">
-              <div class="flex flex-wrap items-center gap-3 text-sm sm:text-[15px] font-semibold">
-                <span class="text-[var(--accent-2)]">
-                  {isZh ? PAPER_FIGURES[leadPaper.id].labelZh : PAPER_FIGURES[leadPaper.id].labelEn}
-                </span>
-                <span class="text-[var(--muted)] font-normal">{leadPaper.venueShort}</span>
+        {/* 1 Large Feature + 2 Compact Stacked Right (Balanced Height, Zero Summaries/Captions) */}
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-9 items-start">
+          {/* Lead Paper (7 cols) — AMMR-Bench (Under Review · Co-First Author) */}
+          {leadPaper && (
+            <div class="lg:col-span-7 space-y-4">
+              <div class="bg-[var(--surface)] border border-[var(--hairline)] p-3 sm:p-4">
+                <img
+                  src={PAPER_FIGURES[leadPaper.id]}
+                  alt={leadPaper.title}
+                  class="w-full h-auto object-contain"
+                  loading="lazy"
+                />
               </div>
 
-              <h4 class="display-serif text-3xl sm:text-[2.15rem] leading-[1.12] text-[var(--ink)] m-0">
-                <a href={localizePath('/research/', locale)} class="hover:text-[var(--accent)] transition-colors">
-                  {leadPaper.title}
-                </a>
-              </h4>
+              <div class="space-y-2.5">
+                <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[15px]">
+                  <span class="font-semibold text-[#B63C27]">
+                    {isZh ? '在投' : 'Under Review'}
+                  </span>
+                  <span class="text-[var(--muted)]">{leadPaper.venueShort}</span>
+                  <span class="text-[var(--ink-secondary)]">{leadPaper.authorPosition[locale]}</span>
+                </div>
 
-              <p class="text-[15px] sm:text-base text-[var(--ink-secondary)] leading-[1.68] m-0">
-                {leadPaper.summary[locale]}
-              </p>
+                <h3 class="display-serif text-2xl sm:text-3xl md:text-[2.1rem] leading-[1.14] text-[var(--ink)] m-0">
+                  {leadPaper.openReviewUrl ? (
+                    <a
+                      href={leadPaper.openReviewUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="hover:text-[var(--accent)] transition-colors"
+                    >
+                      {leadPaper.title}
+                    </a>
+                  ) : (
+                    leadPaper.title
+                  )}
+                </h3>
 
-              <div class="pt-1 flex flex-wrap items-center gap-6 text-[15px] font-semibold">
                 {leadPaper.openReviewUrl && (
                   <a
                     href={leadPaper.openReviewUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="text-[var(--accent-2)] hover:underline underline-offset-4"
+                    class="inline-block text-[15px] font-semibold text-[var(--accent)] hover:underline underline-offset-4"
                   >
                     OpenReview ↗
                   </a>
                 )}
-                <a
-                  href={localizePath('/research/', locale)}
-                  class="text-[var(--ink)] hover:text-[var(--accent)] transition-colors"
-                >
-                  {isZh ? '阅读论文详情 →' : 'Read in Gallery →'}
-                </a>
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* TIER 2: Balanced Side-by-Side Diptych — CSC 2026 & IEEE SMC 2026 */}
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-10 pt-8 sm:pt-10">
-          {secondaryPapers.map((paper) => {
-            const fig = PAPER_FIGURES[paper.id];
-            return (
-              <div class="flex flex-col justify-between gap-4 border-t-[3px] border-[var(--accent)] pt-4">
-                <div class="space-y-3.5">
-                  <div class="flex flex-wrap items-baseline justify-between gap-2 text-sm sm:text-[15px]">
-                    <span class="font-semibold text-[var(--accent)]">
-                      {isZh ? fig.labelZh : fig.labelEn}
-                    </span>
-                    <span class="text-[var(--muted)]">{paper.venueShort}</span>
-                  </div>
-
-                  <a
-                    href={localizePath('/research/', locale)}
-                    class="block bg-white border border-[var(--hairline)] p-3 hover:border-[var(--accent)]/50 transition-colors"
-                  >
-                    <img
-                      src={fig.src}
-                      alt={paper.title}
-                      class="w-full h-[210px] sm:h-[235px] object-contain"
-                      loading="lazy"
-                    />
-                  </a>
-
-                  <h4 class="display-serif text-2xl sm:text-[1.72rem] leading-[1.18] text-[var(--ink)] m-0">
-                    <a href={localizePath('/research/', locale)} class="hover:text-[var(--accent)] transition-colors">
-                      {paper.title}
-                    </a>
-                  </h4>
+          {/* 2 Published Papers (5 cols, stacked compactly to align with left column) */}
+          <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-6">
+            {secondaryPapers.map((paper) => (
+              <div class="space-y-2.5 border-t-2 border-[var(--accent)] pt-3.5">
+                <div class="flex flex-wrap items-baseline justify-between gap-2 text-sm sm:text-[15px]">
+                  <span class="font-semibold text-[var(--accent)]">
+                    {isZh ? '已发表' : 'Published'} · {paper.authorPosition[locale]}
+                  </span>
+                  <span class="text-[var(--muted)]">{paper.venueShort}</span>
                 </div>
 
-                <div class="flex items-center justify-between pt-1 text-[15px]">
-                  {paper.doiUrl && (
+                <div class="bg-[var(--surface)] border border-[var(--hairline)] p-2">
+                  <img
+                    src={PAPER_FIGURES[paper.id]}
+                    alt={paper.title}
+                    class="w-full h-[148px] sm:h-[160px] object-contain"
+                    loading="lazy"
+                  />
+                </div>
+
+                <h3 class="display-serif text-xl sm:text-[1.4rem] leading-[1.2] text-[var(--ink)] m-0">
+                  {paper.doiUrl ? (
                     <a
                       href={paper.doiUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      class="font-semibold text-[var(--accent)] hover:underline underline-offset-4"
+                      class="hover:text-[var(--accent)] transition-colors"
                     >
-                      DOI ↗
+                      {paper.title}
                     </a>
+                  ) : (
+                    paper.title
                   )}
-                  <span class="text-sm text-[var(--muted)]">{paper.publisher}</span>
-                </div>
+                </h3>
+
+                {paper.doiUrl && (
+                  <a
+                    href={paper.doiUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-block text-sm sm:text-[15px] font-semibold text-[var(--accent)] hover:underline underline-offset-4"
+                  >
+                    DOI ↗
+                  </a>
+                )}
               </div>
-            );
-          })}
+            ))}
+          </div>
         </div>
       </article>
 
       {/* =====================================================================
-          SPREAD C — INTERWOVEN LIFE PHOTOGRAPHY PREVIEW (NO LOADING... CLONE)
-          Dedicated Mobile Horizontal Snap Reel + Desktop Overlapping Collage
+          03. LIFE — 生活 (Pure Photographic Collage, Zero Extra Copy)
           ===================================================================== */}
       <article>
-        <div class="flex flex-wrap items-baseline justify-between gap-4 pb-6">
-          <h3 class="display-serif italic text-4xl sm:text-5xl md:text-[3.4rem] leading-[1.02] text-[var(--ink)] m-0">
-            {isZh ? '球场、车轮与屏幕之外' : 'Pitch, Cadence & Off-Screen'}
-          </h3>
+        <div class="flex flex-wrap items-baseline justify-between gap-4 pb-5">
+          <h2 class="display-serif text-[2.4rem] sm:text-5xl md:text-[3.5rem] leading-[0.98] tracking-[-0.02em] text-[var(--ink)] m-0">
+            {isZh ? '生活' : 'Life'}
+          </h2>
           <a
             href={localizePath('/life/', locale)}
-            class="text-base sm:text-lg font-semibold text-[var(--accent)] hover:underline underline-offset-4 transition-colors"
+            class="text-[15px] sm:text-base font-semibold text-[var(--accent)] hover:underline underline-offset-4 transition-colors"
           >
-            {isZh ? '进入 39 张影像拼贴 →' : 'Open 39-Photo Collage →'}
+            {isZh ? '查看生活 →' : 'View Life →'}
           </a>
         </div>
 
         <a
           href={localizePath('/life/', locale)}
-          aria-label={isZh ? '进入个人生活摄影拼贴页' : 'Open Life photographic collage page'}
+          aria-label={isZh ? '进入生活页面' : 'Open Life page'}
           class="group block"
         >
-          {/* Mobile: purposeful horizontal swipe filmstrip; Desktop: overlapping organic collage */}
-          <div class="flex md:items-center md:justify-center gap-3.5 md:gap-0 md:-space-x-4 overflow-x-auto md:overflow-visible snap-x snap-mandatory pb-3 md:py-6 -mx-5 px-5 md:mx-0 md:px-0">
+          <div class="flex md:items-center md:justify-center gap-3.5 md:gap-0 md:-space-x-4 overflow-x-auto md:overflow-visible snap-x snap-mandatory pb-2 md:py-5 -mx-5 px-5 md:mx-0 md:px-0">
             {lifeStripPhotos.map((photo, idx) => (
               <figure
                 class:list={[
@@ -437,7 +308,7 @@ const LIFE_DESKTOP_CLASSES = [
                   width={photo.width}
                   height={photo.height}
                   loading="eager"
-                  class="w-full h-[270px] sm:h-[300px] md:h-auto object-cover md:object-contain block shadow-[0_14px_34px_rgba(23,25,31,0.16)] border-[3px] border-[#FAFBFD]"
+                  class="w-full h-[260px] sm:h-[290px] md:h-auto object-cover md:object-contain block shadow-[0_14px_34px_rgba(32,33,30,0.16)] border-[3px] border-[var(--surface)]"
                 />
               </figure>
             ))}
@@ -446,50 +317,25 @@ const LIFE_DESKTOP_CLASSES = [
       </article>
 
       {/* =====================================================================
-          SPREAD D — WEIGHTY ACADEMIC EDITORIAL CV MONOGRAPH
+          04. CV — 简历 (Pure 3 Research Experiences + Single CV Link)
           ===================================================================== */}
-      <article class="border-t-2 border-[var(--ink)] pt-8 sm:pt-10">
-        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 sm:pb-10">
-          <div class="space-y-3 max-w-2xl">
-            <h3 class="display-serif text-4xl sm:text-5xl md:text-[3.4rem] leading-[0.98] text-[var(--ink)] m-0">
-              {isZh ? '学术履历' : 'Curriculum Vitae'}
-            </h3>
-            <p class="text-base sm:text-lg text-[var(--ink-secondary)] leading-[1.65] m-0">
-              {SITE_PROFILE.cvResearchStatement[locale]}
-            </p>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-5 text-base sm:text-lg font-semibold shrink-0">
-            <a
-              href="/en/cv/"
-              data-cv-link="true"
-              class="text-[var(--accent)] hover:underline underline-offset-4"
-            >
-              {isZh ? '打开完整双语简历 (CV) →' : 'Open Full CV →'}
-            </a>
-            <a
-              href={SITE_PROFILE.contact.scholarUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="text-[var(--ink)] hover:text-[var(--accent)] transition-colors"
-            >
-              Google Scholar ↗
-            </a>
-            <a
-              href={SITE_PROFILE.contact.githubUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="text-[var(--ink)] hover:text-[var(--accent)] transition-colors"
-            >
-              GitHub ↗
-            </a>
-          </div>
+      <article class="border-t border-[var(--hairline-strong)] pt-8 sm:pt-10">
+        <div class="flex flex-wrap items-baseline justify-between gap-4 pb-6 sm:pb-7">
+          <h2 class="display-serif text-[2.4rem] sm:text-5xl md:text-[3.5rem] leading-[0.98] tracking-[-0.02em] text-[var(--ink)] m-0">
+            {isZh ? '简历' : 'CV'}
+          </h2>
+          <a
+            href="/en/cv/"
+            data-cv-link="true"
+            class="text-[15px] sm:text-base font-semibold text-[var(--accent)] hover:underline underline-offset-4 transition-colors"
+          >
+            {isZh ? '查看简历 →' : 'View CV →'}
+          </a>
         </div>
 
-        {/* Weighty 3-Column Institutional Grid with Large Vector Crests (60px–68px) */}
         <div class="grid grid-cols-1 md:grid-cols-3 gap-7 lg:gap-9">
           {RESEARCH_EXPERIENCES.map((exp) => (
-            <div class="flex items-start gap-4 sm:gap-5 border-t border-[var(--hairline-strong)] pt-5">
+            <div class="flex items-start gap-4 sm:gap-5">
               {exp.logo && (
                 <div class="w-14 h-14 sm:w-16 sm:h-16 shrink-0 flex items-center justify-center">
                   <img
@@ -503,34 +349,20 @@ const LIFE_DESKTOP_CLASSES = [
                 </div>
               )}
 
-              <div class="min-w-0 space-y-1.5">
+              <div class="min-w-0 space-y-1">
                 <div class="text-lg sm:text-xl font-bold text-[var(--ink)] leading-snug">
                   {exp.institution[locale]}
                 </div>
                 {exp.unit && (
-                  <div class="text-sm sm:text-[15px] text-[var(--ink-secondary)] leading-snug">
+                  <div class="text-[15px] sm:text-base text-[var(--ink-secondary)] leading-snug">
                     {exp.unit[locale]}
                   </div>
                 )}
-                <div class="text-sm sm:text-[15px] font-semibold text-[var(--accent)] pt-0.5">
+                <div class="text-[15px] font-medium text-[var(--accent)] pt-0.5">
                   {exp.role[locale]}
                 </div>
-                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[var(--muted)]">
-                  <span>{exp.period[locale]}</span>
-                  {exp.advisor && (
-                    exp.advisorUrl ? (
-                      <a
-                        href={exp.advisorUrl[locale]}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="underline decoration-[var(--accent)]/45 underline-offset-4 hover:text-[var(--accent)] transition-colors"
-                      >
-                        {exp.advisor[locale]} ↗
-                      </a>
-                    ) : (
-                      <span>{exp.advisor[locale]}</span>
-                    )
-                  )}
+                <div class="text-sm text-[var(--muted)]">
+                  {exp.period[locale]}
                 </div>
               </div>
             </div>

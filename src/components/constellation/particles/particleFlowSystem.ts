@@ -203,11 +203,11 @@ export function createParticleFlowSystem(
           ? mix(aColA, aColMid, u * 2.0)
           : mix(aColMid, aColB, (u - 0.5) * 2.0);
         float energyWave = 0.5 + 0.5 * sin(u * 12.566 - uTime * 2.2 + aPhase * 18.0);
-        vColor = mix(col, vec3(0.95, 0.99, 1.0), energyWave * (0.16 + boost * 0.22));
+        vColor = mix(col, vec3(0.98, 0.97, 0.94), energyWave * (0.08 + boost * 0.14));
 
         // Seamless fade-in / merge-out at both org endpoints
-        float endFade = smoothstep(0.01, 0.13, u) * smoothstep(0.99, 0.87, u);
-        float baseOp = mix(0.54, 0.96, boost) * (0.82 + 0.24 * energyWave);
+        float endFade = smoothstep(0.01, 0.12, u) * smoothstep(0.99, 0.88, u);
+        float baseOp = mix(0.68, 0.98, boost) * (0.85 + 0.22 * energyWave);
         vAlpha = endFade * baseOp * uGlobalFade;
 
         vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);

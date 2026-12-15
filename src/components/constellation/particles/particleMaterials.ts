@@ -174,32 +174,32 @@ export function createBodyBeadMaterial(): THREE.ShaderMaterial {
         vec3 nCombined = normalize(mix(nBead, nMacro, isFeature ? 0.14 : 0.34));
 
         float ndl = dot(nCombined, uLightDir);
-        float diff = clamp(ndl * 0.50 + 0.58, 0.35, 1.0);
-        float microDiff = clamp(dot(nBead, uLightDir) * 0.46 + 0.60, 0.42, 1.0);
+        float diff = clamp(ndl * 0.60 + 0.44, 0.18, 1.0);
+        float microDiff = clamp(dot(nBead, uLightDir) * 0.52 + 0.50, 0.24, 1.0);
 
-        float fresnel = pow(1.0 - nz, 2.1);
-        float rimTerm = fresnel * (isFeature ? 0.12 : (0.30 + uRimBoost * 0.22 + vEnergy * 0.18));
+        float fresnel = pow(1.0 - nz, 2.4);
+        float rimTerm = fresnel * (isFeature ? 0.10 : (0.24 + uRimBoost * 0.20 + vEnergy * 0.16));
 
         vec3 halfVec = normalize(uLightDir + vec3(0.0, 0.0, 1.0));
-        float specPow = mix(28.0, 48.0, fract(vSeed * 7.13));
+        float specPow = mix(46.0, 84.0, fract(vSeed * 7.13));
         float spec = pow(max(dot(nBead, halfVec), 0.0), specPow);
 
-        float gemPulse = 0.72 + 0.28 * sin(uTime * (1.8 + fract(vSeed * 6.3) * 1.4) + vSeed * 6.2831);
-        float specStrength = (isFeature ? 0.14 : 0.32) + vGem * 0.42 * gemPulse;
+        float gemPulse = 0.76 + 0.24 * sin(uTime * (1.8 + fract(vSeed * 6.3) * 1.4) + vSeed * 6.2831);
+        float specStrength = (isFeature ? 0.12 : 0.28) + vGem * 0.36 * gemPulse;
 
-        float beadEdge = smoothstep(0.96, 0.70, r2);
-        float shade = mix(0.85, 1.08, diff * 0.62 + microDiff * 0.38);
+        float beadEdge = smoothstep(0.96, 0.72, r2);
+        float shade = mix(0.64, 1.06, diff * 0.68 + microDiff * 0.32);
 
-        vec3 deepTint = isFeature ? vColor * 0.92 : vColor * vec3(0.80, 0.88, 1.06);
-        vec3 litBase = mix(deepTint, vColor * (isFeature ? 1.06 : 1.16), clamp(diff, 0.0, 1.0));
-        vec3 rimColor = isFeature ? vec3(1.0) : mix(vColor, vec3(0.78, 0.94, 1.0), 0.58);
+        vec3 deepTint = isFeature ? vColor * 0.88 : vColor * vec3(0.66, 0.70, 0.80);
+        vec3 litBase = mix(deepTint, vColor * (isFeature ? 1.02 : 1.06), clamp(diff, 0.0, 1.0));
+        vec3 rimColor = isFeature ? vec3(0.98) : mix(vColor, vec3(0.86, 0.93, 0.99), 0.42);
 
-        vec3 col = litBase * shade + rimColor * rimTerm + vec3(1.0, 0.99, 0.98) * spec * specStrength;
-        col += vColor * (vGem * 0.18 * gemPulse) + mix(vColor, vec3(0.92, 0.98, 1.0), 0.5) * (vBurstGlow * 0.22);
-        col *= (1.0 + uFocusLift * 0.12 + vEnergy * 0.08);
-        // Subtle cool-graphite contour on bright/white beads so they stay crisp on Silver White (#F2F3F5)
+        vec3 col = litBase * shade + rimColor * rimTerm + vec3(1.0, 0.99, 0.96) * spec * specStrength;
+        col += vColor * (vGem * 0.10 * gemPulse) + mix(vColor, vec3(0.95, 0.98, 1.0), 0.45) * (vBurstGlow * 0.18);
+        col *= (1.0 + uFocusLift * 0.10 + vEnergy * 0.06);
+        // Crisp ink contour on bright/white beads so they stand out cleanly on Gallery Ivory (#F8F6F0)
         float luma = dot(vColor, vec3(0.299, 0.587, 0.114));
-        float lightEdgeContrast = mix(0.90, 0.58, smoothstep(0.62, 0.95, luma));
+        float lightEdgeContrast = mix(0.88, 0.56, smoothstep(0.62, 0.95, luma));
         col *= mix(lightEdgeContrast, 1.0, beadEdge);
 
         gl_FragColor = vec4(col, 1.0);

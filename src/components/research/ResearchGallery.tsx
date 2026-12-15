@@ -629,7 +629,7 @@ export default function ResearchGallery({
                             <div className="space-y-3">
                               <div
                                 className="font-mono text-[0.7rem] tracking-[0.12em] uppercase leading-relaxed"
-                                style={{ color: RESEARCH_GALLERY_PALETTE.acidLime }}
+                                style={{ color: RESEARCH_GALLERY_PALETTE.violet }}
                               >
                                 {pub.venue}
                               </div>
@@ -646,7 +646,7 @@ export default function ResearchGallery({
                                 </div>
                                 <div
                                   className="font-mono text-xs"
-                                  style={{ color: RESEARCH_GALLERY_PALETTE.acidLime }}
+                                  style={{ color: RESEARCH_GALLERY_PALETTE.violet }}
                                 >
                                   {pub.authorPosition[locale]}
                                 </div>

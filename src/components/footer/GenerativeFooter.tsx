@@ -732,7 +732,7 @@ export default function GenerativeFooter({
       ref={footerRef}
       data-site-footer
       data-footer-settled={settled ? 'true' : 'false'}
-      className="relative w-full border-t border-[#17191F]/18 overflow-hidden"
+      className="relative w-full border-t border-[#20211E]/18 overflow-hidden"
       style={{
         backgroundColor: 'transparent',
         color: FOOTER_PALETTE.ink,
@@ -836,7 +836,7 @@ export default function GenerativeFooter({
                 ))}
               </div>
 
-              <div className="inline-flex items-center gap-0.5 text-sm tracking-[0.04em] text-[#4A5563]" lang="bo">
+              <div className="inline-flex items-center gap-0.5 text-sm tracking-[0.04em] text-[#6A6B65]" lang="bo">
                 {tibetanTokens.map((tk) => (
                   <span
                     key={tk.id}
@@ -871,33 +871,33 @@ export default function GenerativeFooter({
                       ref={(el) => {
                         barProbRefs.current[idx] = el;
                       }}
-                      className="font-mono text-[0.58rem] tabular-nums text-[#656B78] leading-none"
+                      className="font-mono text-[0.58rem] tabular-nums text-[#6A6B65] leading-none"
                     />
                     <div
                       ref={(el) => {
                         barFillRefs.current[idx] = el;
                       }}
                       className="w-[13px] rounded-t-[3px]"
-                      style={{ height: '8px', backgroundColor: 'rgba(23,25,31,0.18)' }}
+                      style={{ height: '8px', backgroundColor: 'rgba(32,33,30,0.18)' }}
                     />
                   </div>
                   <span
                     ref={(el) => {
                       barLabelRefs.current[idx] = el;
                     }}
-                    className="font-mono text-[0.6rem] truncate max-w-full text-[#656B78] leading-tight"
+                    className="font-mono text-[0.6rem] truncate max-w-full text-[#6A6B65] leading-tight"
                   />
                 </div>
               ))}
             </div>
 
             {/* Whisper-light controls */}
-            <div className="inline-flex items-center gap-2 font-mono text-[0.68rem] text-[#4A5563]">
+            <div className="inline-flex items-center gap-2 font-mono text-[0.68rem] text-[#41433F]">
               <button
                 type="button"
                 onClick={handleReplay}
                 aria-label={isZh ? '重播流式生成' : 'Replay token stream'}
-                className="cursor-pointer px-1.5 py-0.5 hover:text-[#2848D7] transition-colors"
+                className="cursor-pointer px-1.5 py-0.5 hover:text-[#2549BD] transition-colors"
               >
                 ↻ Replay
               </button>
@@ -954,13 +954,13 @@ export default function GenerativeFooter({
         {/* ====================================================================
             ROW 3: STREAMED UTILITY LINKS (Information converges cleanly above the endless road)
             ==================================================================== */}
-        <div className="relative z-30 mt-5 sm:mt-6 pt-3.5 border-t border-[#17191F]/12 flex flex-col sm:flex-row sm:items-center justify-between gap-3 font-mono text-xs pointer-events-auto">
+        <div className="relative z-30 mt-5 sm:mt-6 pt-3.5 border-t border-[#20211E]/12 flex flex-col sm:flex-row sm:items-center justify-between gap-3 font-mono text-xs pointer-events-auto">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
             <a
               href={githubUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[#17191F] hover:text-[#4055D8] transition-colors"
+              className="text-[#20211E] hover:text-[#2549BD] transition-colors"
             >
               {renderUtilitySpan('u-github')}
             </a>
@@ -968,30 +968,30 @@ export default function GenerativeFooter({
               href={scholarUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[#17191F] hover:text-[#4055D8] transition-colors"
+              className="text-[#20211E] hover:text-[#2549BD] transition-colors"
             >
               {renderUtilitySpan('u-scholar')}
             </a>
             <a
               href={`mailto:${academicEmail}`}
-              className="text-[#656B78] hover:text-[#4055D8] transition-colors"
+              className="text-[#6A6B65] hover:text-[#2549BD] transition-colors"
             >
               {renderUtilitySpan('u-email')}
             </a>
             <a
               href={`mailto:${personalEmail}`}
-              className="text-[#656B78] hover:text-[#4055D8] transition-colors"
+              className="text-[#6A6B65] hover:text-[#2549BD] transition-colors"
             >
               {renderUtilitySpan('u-qq')}
             </a>
           </div>
 
-          <div className="flex items-center justify-between sm:justify-end gap-5 text-[#656B78]">
+          <div className="flex items-center justify-between sm:justify-end gap-5 text-[#6A6B65]">
             <span>{renderUtilitySpan('u-copy')}</span>
             <button
               type="button"
               onClick={() => window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' })}
-              className="cursor-pointer text-[#17191F] hover:text-[#4055D8] transition-colors"
+              className="cursor-pointer text-[#20211E] hover:text-[#2549BD] transition-colors"
             >
               {renderUtilitySpan('u-top')}
             </button>
@@ -1013,7 +1013,7 @@ export default function GenerativeFooter({
               cycleRef.current.hovering = false;
             }}
             aria-label={isZh ? '点击加速骑行' : 'Click to sprint cyclist'}
-            className="block w-full overflow-visible cursor-pointer focus-visible:outline-2 focus-visible:outline-[#4055D8]"
+            className="block w-full overflow-visible cursor-pointer focus-visible:outline-2 focus-visible:outline-[#2549BD]"
           >
             <svg
               viewBox={`0 0 ${ROAD_W} ${ROAD_H}`}
@@ -1026,7 +1026,7 @@ export default function GenerativeFooter({
                 ref={roadLineRef}
                 d={buildRoadPath(0)}
                 fill="none"
-                stroke="rgba(23, 25, 31, 0.16)"
+                stroke="rgba(32, 33, 30, 0.16)"
                 strokeWidth="1.5"
               />
               <path
@@ -1037,7 +1037,7 @@ export default function GenerativeFooter({
                 strokeWidth="2.4"
               />
               {/* Strictly clipped scrolling road mileage ticks */}
-              <g ref={roadTicksRef} stroke="rgba(23, 25, 31, 0.28)" strokeWidth="1.2">
+              <g ref={roadTicksRef} stroke="rgba(32, 33, 30, 0.28)" strokeWidth="1.2">
                 {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
                   <line key={i} x1={i * 160} y1="33" x2={i * 160} y2="38" opacity={i === 0 ? 0 : 1} />
                 ))}
