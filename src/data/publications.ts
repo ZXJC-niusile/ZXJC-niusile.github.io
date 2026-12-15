@@ -20,11 +20,13 @@ export interface PublicationEntry {
   publisher: string;
   year: number;
   publishedOnlineDate?: string;
+  submittedDate?: string;
   volume?: string;
   pages?: string;
   doi?: string;
   doiUrl?: string;
   openReviewUrl?: string;
+  projectPageUrl?: string;
   pdfUrl?: string;
   codeUrl?: string;
   isbn?: string[];
@@ -38,12 +40,12 @@ export interface PublicationEntry {
 export const PUBLICATIONS: PublicationEntry[] = [
   {
     id: 'ammr-bench-2026',
-    published: true,
+    published: false,
     publicationState: 'under-review',
     sortDate: '2026-10',
     status: {
-      zh: 'ACL ARR 2026 Oct 投稿 · 目标 COLING 2027 (CCF-B)',
-      en: 'ACL ARR 2026 Oct Submission · Target COLING 2027 (CCF-B)',
+      zh: '在投 · ACL Rolling Review (October 2026)',
+      en: 'Under Review · ACL Rolling Review (October 2026)',
     },
     title: 'AMMR-Bench: Beyond Correct Answers to Evidence-Grounded Multimodal Memory Revision',
     authors: [
@@ -58,16 +60,15 @@ export const PUBLICATIONS: PublicationEntry[] = [
       { name: 'Meng Han' },
     ],
     authorPosition: {
-      zh: '共同第一作者 (†)',
-      en: 'Co-First Author (†)',
+      zh: '共同第一作者',
+      en: 'Co-First Author',
     },
-    venue: 'ACL Rolling Review (ARR 2026 Oct) · Target: COLING 2027 (CCF-B)',
-    venueShort: 'ACL ARR 2026 · Co-First',
+    venue: 'ACL Rolling Review, October 2026',
+    venueShort: 'ACL ARR · Oct 2026',
     publisher: 'OpenReview',
     year: 2026,
-    publishedOnlineDate: '2026-10',
+    submittedDate: '2026-10',
     openReviewUrl: 'https://openreview.net/forum?id=rEcjpz94qa',
-    doiUrl: 'https://openreview.net/forum?id=rEcjpz94qa',
     contribution: {
       zh: '共同第一作者，负责基准构建、评测系统研发、跨框架实验设计与论文初稿撰写。',
       en: 'Co-first author: benchmark construction, evaluation harness engineering, cross-framework experiments, and manuscript drafting.',
@@ -185,4 +186,14 @@ export const PUBLICATIONS: PublicationEntry[] = [
   },
 ];
 
-export const PUBLISHED_PUBLICATIONS = PUBLICATIONS.filter((p) => p.published);
+export const ALL_PUBLICATIONS = PUBLICATIONS;
+export const PUBLISHED_PUBLICATIONS = PUBLICATIONS.filter(
+  (p) => p.publicationState === 'published'
+);
+export const UNDER_REVIEW_PUBLICATIONS = PUBLICATIONS.filter(
+  (p) => p.publicationState === 'under-review'
+);
+
+export function getOfficialPaperUrl(pub: PublicationEntry): string | undefined {
+  return pub.doiUrl ?? pub.openReviewUrl;
+}

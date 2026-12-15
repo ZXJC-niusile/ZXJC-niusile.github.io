@@ -1,9 +1,9 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import BibtexCopy from '../research/BibtexCopy';
-import { PUBLISHED_PUBLICATIONS } from '../../data/publications';
-import { SITE_PROFILE } from '../../data/profile';
-import { localizePath, type Locale } from '../../i18n/ui';
+import ResearchGallery from '../research/ResearchGallery';
+import { ALL_PUBLICATIONS, getOfficialPaperUrl } from '../../data/publications';
+import { READING_NOTES } from '../../data/researchGallery';
+import { type Locale } from '../../i18n/ui';
 
 interface Props {
   locale: Locale;
@@ -12,21 +12,28 @@ interface Props {
 const { locale } = Astro.props;
 const isZh = locale === 'zh';
 
-const title = isZh ? '科研与论文 · Research' : 'Research — Academic Publications';
+const title = isZh ? 'Research Gallery · 科研画廊' : 'Research Gallery — Publications';
 const description = isZh
-  ? '扎西尖措 (Jiancuo Zhaxi / 松鹤猫院) 的学术发表、研究方向与论文引用。'
-  : 'Academic publications, research interests, and citations by Jiancuo Zhaxi (松鹤猫院 / ZXJC).';
+  ? '扎西尖措 (Jiancuo Zhaxi) 的当代科学杂志式动态科研画廊：已发表论文与在投论文档案。'
+  : 'Contemporary science-magazine Research Gallery of Jiancuo Zhaxi: published papers and under-review manuscripts.';
 
-const scholarlySchemas = PUBLISHED_PUBLICATIONS.map((pub) => ({
+// Accurate ScholarlyArticle JSON-LD: only set datePublished on formally published papers
+const scholarlySchemas = ALL_PUBLICATIONS.map((pub) => ({
   '@context': 'https://schema.org',
   '@type': 'ScholarlyArticle',
   headline: pub.title,
   author: pub.authors.map((a) => ({ '@type': 'Person', name: a.name })),
-  datePublished: pub.publishedOnlineDate || String(pub.year),
+  ...(pub.publicationState === 'published'
+    ? { datePublished: pub.publishedOnlineDate || String(pub.year) }
+    : {}),
   publisher: { '@type': 'Organization', name: pub.publisher },
-  isPartOf: { '@type': 'PublicationVolume', name: pub.venue, volumeNumber: pub.volume },
-  sameAs: pub.doiUrl,
-  identifier: pub.doi ? `https://doi.org/${pub.doi}` : undefined,
+  isPartOf: {
+    '@type': 'PublicationVolume',
+    name: pub.venue,
+    ...(pub.volume ? { volumeNumber: pub.volume } : {}),
+  },
+  sameAs: getOfficialPaperUrl(pub),
+  ...(pub.doi ? { identifier: `https://doi.org/${pub.doi}` } : {}),
 }));
 ---
 
@@ -35,234 +42,13 @@ const scholarlySchemas = PUBLISHED_PUBLICATIONS.map((pub) => ({
   description={description}
   locale={locale}
   surface="academic"
+  disableParticles={true}
   structuredData={scholarlySchemas}
 >
-  <!-- Academic Editorial Masthead (Restrained, zero distracting animations) -->
-  <section class="border-b border-[var(--hairline)] py-14 md:py-20">
-    <div class="studio-shell grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-      <div class="lg:col-span-8 space-y-4">
-        <p class="eyebrow text-[var(--accent)]">02 // ACADEMIC EDITORIAL · PUBLICATIONS</p>
-        <h1 class="display-serif text-5xl md:text-6xl text-[var(--ink)] leading-[1.08]">
-          {isZh ? '科研方向与正式发表成果' : 'Research & Published Works'}
-        </h1>
-        <p class="text-base text-[var(--muted)] max-w-2xl leading-relaxed">
-          {isZh
-            ? '聚焦多模态大模型、智能体协作与决策优化，这里整理了已公开发表的论文成果与研究方向。'
-            : 'Exploring multimodal large language models, agent workflows, and decision optimization. Selected publications and research notes below.'}
-        </p>
-      </div>
-      <div class="lg:col-span-4 flex lg:justify-end">
-        <a
-          href={localizePath('/cv/', locale)}
-          class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-[var(--hairline-strong)] bg-[var(--surface)] font-mono text-xs text-[var(--ink)] hover:border-[var(--accent)] transition-colors"
-        >
-          <span>{isZh ? '查看完整学术简历 (CV)' : 'Open Formal Academic CV'}</span>
-          <span aria-hidden="true">→</span>
-        </a>
-      </div>
-    </div>
-  </section>
-
-  <!-- Main 2-Column Academic Grid -->
-  <section class="py-14 md:py-20">
-    <div class="studio-shell grid grid-cols-1 lg:grid-cols-12 gap-12">
-      <!-- Left: Formally Published Papers -->
-      <div class="lg:col-span-8 space-y-8">
-        <div class="flex items-center justify-between border-b border-[var(--hairline)] pb-3">
-          <h2 class="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ink)]">
-            {isZh
-              ? `正式发表论文 (${PUBLISHED_PUBLICATIONS.length})`
-              : `Formally Published Papers (${PUBLISHED_PUBLICATIONS.length})`}
-          </h2>
-          <span class="font-mono text-[0.7rem] text-[var(--muted)]">
-            {isZh ? '附 DOI 与 BibTeX 引用' : 'DOI & BibTeX included'}
-          </span>
-        </div>
-
-        {
-          PUBLISHED_PUBLICATIONS.map((pub, idx) => (
-            <article class="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--surface)] p-7 md:p-9 space-y-6">
-              <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
-                <span class="px-2.5 py-1 rounded bg-[var(--accent-soft)] text-[var(--accent)] font-semibold">
-                  {pub.venueShort}
-                </span>
-                <div class="flex items-center gap-3 text-[var(--muted)]">
-                  <span>{pub.authorPosition[locale]}</span>
-                  <span>·</span>
-                  <span>{pub.publishedOnlineDate || pub.year}</span>
-                </div>
-              </div>
-
-              <div class="space-y-3">
-                <h3 class="display-serif text-2xl md:text-3xl text-[var(--ink)] leading-snug">
-                  {pub.doiUrl ? (
-                    <a
-                      href={pub.doiUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="hover:text-[var(--accent)] transition-colors"
-                    >
-                      {pub.title}
-                    </a>
-                  ) : (
-                    pub.title
-                  )}
-                </h3>
-
-                <!-- Authors with self highlight -->
-                <p class="text-[0.95rem] text-[var(--muted)]">
-                  {pub.authors.map((a, i) => (
-                    <>
-                      {a.isSelf ? (
-                        <strong class="font-semibold text-[var(--ink)] underline decoration-[var(--accent)] decoration-2 underline-offset-4">
-                          {a.name}
-                        </strong>
-                      ) : (
-                        <span>{a.name}</span>
-                      )}
-                      {i < pub.authors.length - 1 ? ', ' : ''}
-                    </>
-                  ))}
-                </p>
-
-                <p class="text-sm italic text-[var(--ink-secondary)]">
-                  {pub.venue}
-                  {pub.pages ? `, pp. ${pub.pages}` : ''} · {pub.publisher}
-                </p>
-              </div>
-
-              <!-- Structured Contribution & Metadata Grid -->
-              <div class="grid grid-cols-1 md:grid-cols-12 gap-4 rounded-xl border border-[var(--hairline)] bg-[var(--bg)] p-5 text-sm">
-                <div class="md:col-span-7 space-y-2">
-                  <div class="font-mono text-[0.68rem] uppercase tracking-[0.12em] text-[var(--muted)]">
-                    {isZh ? '出版概览与说明' : 'Bibliographic Overview'}
-                  </div>
-                  <p class="text-[var(--ink-secondary)] leading-relaxed">{pub.summary[locale]}</p>
-                  {pub.abstractNote && (
-                    <p class="text-xs text-[var(--muted)] leading-relaxed pt-1">
-                      {pub.abstractNote[locale]}
-                    </p>
-                  )}
-                </div>
-
-                <div class="md:col-span-5 md:border-l border-[var(--hairline)] md:pl-5 space-y-3">
-                  <div>
-                    <div class="font-mono text-[0.68rem] uppercase tracking-[0.12em] text-[var(--muted)]">
-                      {isZh ? '我的具体贡献' : 'Author Contribution'}
-                    </div>
-                    <p class="text-[var(--ink)] font-medium mt-1 leading-relaxed">
-                      {pub.contribution[locale]}
-                    </p>
-                  </div>
-                  {pub.isbn && (
-                    <div class="font-mono text-[0.7rem] text-[var(--muted)]">
-                      ISBN: {pub.isbn.join(' / ')}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <!-- Keywords -->
-              <div class="flex flex-wrap gap-1.5">
-                {pub.keywords.map((kw) => (
-                  <span class="font-mono text-[0.7rem] px-2.5 py-1 rounded border border-[var(--hairline)] bg-[var(--bg)] text-[var(--muted)]">
-                    {kw}
-                  </span>
-                ))}
-              </div>
-
-              <!-- Verified Actions: Only render buttons for real existing links -->
-              <div class="pt-4 border-t border-[var(--hairline)] space-y-4">
-                <div class="flex flex-wrap items-center gap-2.5">
-                  {pub.doiUrl && pub.doi && (
-                    <a
-                      href={pub.doiUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-[var(--ink)] text-white font-mono text-xs hover:bg-[var(--accent)] transition-colors"
-                    >
-                      <span>DOI: {pub.doi}</span>
-                      <span aria-hidden="true">↗</span>
-                    </a>
-                  )}
-                  {!pub.doi && pub.openReviewUrl && (
-                    <a
-                      href={pub.openReviewUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-[var(--ink)] text-white font-mono text-xs hover:bg-[var(--accent)] transition-colors"
-                    >
-                      <span>OpenReview</span>
-                      <span aria-hidden="true">↗</span>
-                    </a>
-                  )}
-                  {pub.pdfUrl && (
-                    <a
-                      href={pub.pdfUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-[var(--hairline-strong)] font-mono text-xs text-[var(--ink)] hover:border-[var(--accent)]"
-                    >
-                      PDF ↗
-                    </a>
-                  )}
-                  {pub.codeUrl && (
-                    <a
-                      href={pub.codeUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-[var(--hairline-strong)] font-mono text-xs text-[var(--ink)] hover:border-[var(--accent)]"
-                    >
-                      Code ↗
-                    </a>
-                  )}
-                </div>
-
-                {pub.bibtex && <BibtexCopy client:load bibtex={pub.bibtex} locale={locale} />}
-              </div>
-            </article>
-          ))
-        }
-      </div>
-
-      <!-- Right Sidebar: Research Interests & Academic Contact -->
-      <aside class="lg:col-span-4 space-y-6">
-        <div class="rounded-2xl border border-[var(--hairline)] bg-[var(--surface)] p-6 space-y-4">
-          <p class="eyebrow">{isZh ? '研究方向' : 'RESEARCH INTERESTS'}</p>
-          <ul class="space-y-3 text-sm text-[var(--ink-secondary)]">
-            {
-              SITE_PROFILE.researchInterests.map((ri, i) => (
-                <li class="flex gap-3">
-                  <span class="font-mono text-xs text-[var(--accent)] pt-0.5">0{i + 1}</span>
-                  <span>{ri[locale]}</span>
-                </li>
-              ))
-            }
-          </ul>
-        </div>
-
-        <div class="rounded-2xl border border-[var(--hairline)] bg-[var(--surface)] p-6 space-y-2.5 text-sm">
-          <p class="eyebrow">{isZh ? '学术联系' : 'ACADEMIC CONTACT'}</p>
-          <p class="text-[var(--ink)] font-medium">{SITE_PROFILE.academicName[locale]}</p>
-          <p class="text-xs text-[var(--muted)]">{SITE_PROFILE.affiliation.institution[locale]}</p>
-          <div class="flex flex-col gap-1.5 pt-1 font-mono text-xs">
-            <a
-              href={`mailto:${SITE_PROFILE.contact.academicEmail}`}
-              class="text-[var(--accent)] hover:underline"
-            >
-              {SITE_PROFILE.contact.academicEmail}
-            </a>
-            <a
-              href={SITE_PROFILE.contact.scholarUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="text-[var(--muted)] hover:text-[var(--accent)]"
-            >
-              Google Scholar ↗
-            </a>
-          </div>
-        </div>
-      </aside>
-    </div>
-  </section>
+  <ResearchGallery
+    client:load
+    locale={locale}
+    publications={ALL_PUBLICATIONS}
+    readingNoteCount={READING_NOTES.length}
+  />
 </BaseLayout>

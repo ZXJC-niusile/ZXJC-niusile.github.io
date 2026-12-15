@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { SITE_PROFILE } from '../../data/profile';
-import { PUBLISHED_PUBLICATIONS } from '../../data/publications';
+import { ALL_PUBLICATIONS } from '../../data/publications';
 import { GITHUB_SNAPSHOT } from '../../data/github';
 import {
   RESEARCH_EXPERIENCES,
@@ -28,11 +28,11 @@ const description = isZh
   ? '扎西尖措 (Jiancuo Zhaxi) 个人简历：科研经历、学术论文、企业实习、开源经历、荣誉与奖项、校园经历。'
   : 'Curriculum Vitae of Jiancuo Zhaxi: Research Experience, Publications, Industry Experience, Open Source Experience, Honors & Awards, and Campus Experience.';
 
-const publishedPapers = PUBLISHED_PUBLICATIONS
+const publishedPapers = ALL_PUBLICATIONS
   .filter((p) => p.publicationState === 'published')
   .sort((a, b) => b.sortDate.localeCompare(a.sortDate));
 
-const underReviewPapers = PUBLISHED_PUBLICATIONS
+const underReviewPapers = ALL_PUBLICATIONS
   .filter((p) => p.publicationState === 'under-review')
   .sort((a, b) => b.sortDate.localeCompare(a.sortDate));
 

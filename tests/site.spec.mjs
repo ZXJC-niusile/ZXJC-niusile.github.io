@@ -117,14 +117,14 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    for (const route of ['/home/', '/research/', '/life/']) {
+    for (const route of ['/home/', '/life/']) {
       await page.goto(route, { waitUntil: 'networkidle' });
       const particleCanvas = page.locator('#particles-container canvas');
       await expect(particleCanvas, `Particles canvas on ${route}`).toHaveCount(1);
     }
 
-    // Formal Academic CV (/cv/) and precision Projects Studio (/projects/) stay clean without WebGL particle overlay
-    for (const cleanRoute of ['/cv/', '/projects/']) {
+    // Formal Academic CV (/cv/), Research Gallery (/research/), and Projects Studio (/projects/) stay clean without WebGL particle overlay
+    for (const cleanRoute of ['/cv/', '/research/', '/projects/']) {
       await page.goto(cleanRoute, { waitUntil: 'networkidle' });
       await expect(page.locator('#particles-container')).toHaveCount(0);
     }
@@ -176,25 +176,34 @@ test.describe('Site Integrity, Restored Smoke/Matrix Landing, Particles & Respon
     await expect(page.getByText(/XeLaTeX/i).first()).toBeVisible();
   });
 
-  test('Research strictly displays formally published Springer paper and excludes unverified SMC26 candidate', async ({
+  test('Research Gallery displays 3 authentic papers with accurate states, real figure, filter & kinetic controls', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/research/', { waitUntil: 'networkidle' });
-    await expect(
-      page.getByText('A Reward-Driven Decision Optimization Method for Biological Simulation')
-    ).toBeVisible();
-    await expect(page.locator('a[href="https://doi.org/10.1007/978-981-92-5712-6_28"]').first()).toBeVisible();
 
-    const text = await page.locator('main').innerText();
-    expect(text).not.toContain('TuA16.47');
-    expect(text).not.toContain('LLMPAFL');
+    // All 3 official paper links & titles
+    await expect(page.locator('a[href="https://openreview.net/forum?id=rEcjpz94qa"]')).toBeVisible();
+    await expect(page.locator('a[href="https://doi.org/10.1007/978-981-92-5712-6_28"]')).toBeVisible();
+    await expect(page.locator('a[href="https://doi.org/10.1109/SMC63593.2026.11788984"]')).toBeVisible();
 
-    await page
-      .locator('article', { hasText: 'A Reward-Driven Decision Optimization Method' })
-      .getByRole('button', { name: /BibTeX/i })
-      .click();
-    await expect(page.locator('pre code')).toContainText('@incollection{wang2026reward');
+    // Real AMMR-Bench main figure loads cleanly
+    const figImg = page.locator('img[src="/images/research/ammr-bench-execution.png"]');
+    await expect(figImg).toBeVisible();
+    expect(await figImg.evaluate((el) => el.naturalWidth)).toBeGreaterThan(0);
+
+    // Accurate counts: Published (2), Under Review (1); no empty Reading Notes tab
+    await expect(page.getByRole('button', { name: /已发表.*\(2\)/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /在投.*\(1\)/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /阅读笔记/ })).toHaveCount(0);
+
+    // Filter switching
+    await page.getByRole('button', { name: /已发表.*\(2\)/ }).click();
+    await expect(page.locator('[data-rg-id]')).toHaveCount(2);
+    await page.getByRole('button', { name: /在投.*\(1\)/ }).click();
+    await expect(page.locator('[data-rg-id]')).toHaveCount(1);
+    await page.getByRole('button', { name: /全部.*\(3\)/ }).click();
+    await expect(page.locator('[data-rg-id]')).toHaveCount(3);
   });
 
   test('Open Source 3D Constellation renders interactive sculptures, PR foldouts, and collapsible Observatory drawer', async ({
