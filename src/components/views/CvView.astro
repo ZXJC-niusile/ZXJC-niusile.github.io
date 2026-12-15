@@ -108,22 +108,24 @@ const regionalHonors = HONORS_LIST.filter((h) => h.level === 'regional');
       <!-- =================================================================
            2. 个人经历 (PERSONAL EXPERIENCE: RESEARCH & COMMUNITY)
            ================================================================= -->
-      <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 pb-12 border-b border-[var(--hairline)]">
-        <div class="lg:col-span-3 space-y-2 lg:sticky lg:top-24 self-start">
-          <p class="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[var(--accent)]">
-            01 // EXPERIENCE
-          </p>
-          <h2 class="display-serif text-3xl text-[var(--ink)]">
-            {isZh ? '个人经历' : 'Experience'}
-          </h2>
-          <p class="text-sm text-[var(--muted)] leading-relaxed">
-            {isZh ? '科研实验室经历与校园、开源社区实践。' : 'Research labs, campus leadership & open-source community.'}
-          </p>
+      <section class="space-y-8">
+        <div class="flex flex-wrap items-baseline justify-between gap-3 pb-3 border-b border-[var(--hairline-strong)]">
+          <div class="flex items-baseline gap-3">
+            <h2 class="display-serif text-2xl sm:text-3xl text-[var(--ink)]">
+              {isZh ? '个人经历' : 'Experience'}
+            </h2>
+            <span class="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">
+              01 // EXPERIENCE
+            </span>
+          </div>
+          <span class="text-xs sm:text-sm text-[var(--muted)]">
+            {isZh ? '科研实验室经历与校园、开源社区实践' : 'Research labs, campus leadership & open-source community'}
+          </span>
         </div>
 
-        <div class="lg:col-span-9 space-y-10">
+        <div class="space-y-10">
           <!-- Research Experiences -->
-          <div class="space-y-8">
+          <div class="space-y-9">
             {RESEARCH_EXPERIENCES.map((exp) => (
               <div class="flex items-start gap-4 sm:gap-5">
                 {exp.logo && (
@@ -276,26 +278,28 @@ const regionalHonors = HONORS_LIST.filter((h) => h.level === 'regional');
       <!-- =================================================================
            3. 文章 (PUBLICATIONS)
            ================================================================= -->
-      <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 pb-12 border-b border-[var(--hairline)]">
-        <div class="lg:col-span-3 space-y-2 lg:sticky lg:top-24 self-start">
-          <p class="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[var(--accent)]">
-            02 // PUBLICATIONS
-          </p>
-          <h2 class="display-serif text-3xl text-[var(--ink)]">
-            {isZh ? '文章' : 'Publications'}
-          </h2>
-          <p class="text-sm text-[var(--muted)]">
-            {isZh ? '† 表示共同第一作者' : '† Equal contribution'}
-          </p>
-          <a
-            href={localizePath('/research/', locale)}
-            class="no-print inline-block font-mono text-xs text-[var(--accent)] hover:underline pt-1"
-          >
-            {isZh ? '查看科研页与 BibTeX →' : 'Research & BibTeX →'}
-          </a>
+      <section class="space-y-7">
+        <div class="flex flex-wrap items-baseline justify-between gap-3 pb-3 border-b border-[var(--hairline-strong)]">
+          <div class="flex items-baseline gap-3">
+            <h2 class="display-serif text-2xl sm:text-3xl text-[var(--ink)]">
+              {isZh ? '文章' : 'Publications'}
+            </h2>
+            <span class="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">
+              02 // PUBLICATIONS
+            </span>
+          </div>
+          <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs sm:text-sm text-[var(--muted)]">
+            <span>{isZh ? '† 表示共同第一作者' : '† Equal contribution'}</span>
+            <a
+              href={localizePath('/research/', locale)}
+              class="no-print font-mono text-xs text-[var(--accent)] hover:underline"
+            >
+              {isZh ? '查看科研页与 BibTeX →' : 'Research & BibTeX →'}
+            </a>
+          </div>
         </div>
 
-        <div class="lg:col-span-9">
+        <div>
           <ol class="space-y-6 list-decimal pl-5">
             {PUBLISHED_PUBLICATIONS.map((pub) => (
               <li class="space-y-1.5 text-[var(--ink-secondary)]">
@@ -365,20 +369,22 @@ const regionalHonors = HONORS_LIST.filter((h) => h.level === 'regional');
       <!-- =================================================================
            4. 实习经历 (INDUSTRY INTERNSHIP EXPERIENCE)
            ================================================================= -->
-      <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 pb-12 border-b border-[var(--hairline)]">
-        <div class="lg:col-span-3 space-y-2 lg:sticky lg:top-24 self-start">
-          <p class="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[var(--accent)]">
-            03 // INTERNSHIP
-          </p>
-          <h2 class="display-serif text-3xl text-[var(--ink)]">
-            {isZh ? '实习经历' : 'Internship'}
-          </h2>
-          <p class="text-sm text-[var(--muted)] leading-relaxed">
-            {isZh ? '企业视觉算法与多模态工程落地。' : 'Industry computer vision & multimodal engineering.'}
-          </p>
+      <section class="space-y-7">
+        <div class="flex flex-wrap items-baseline justify-between gap-3 pb-3 border-b border-[var(--hairline-strong)]">
+          <div class="flex items-baseline gap-3">
+            <h2 class="display-serif text-2xl sm:text-3xl text-[var(--ink)]">
+              {isZh ? '实习经历' : 'Internship'}
+            </h2>
+            <span class="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">
+              03 // INTERNSHIP
+            </span>
+          </div>
+          <span class="text-xs sm:text-sm text-[var(--muted)]">
+            {isZh ? '企业视觉算法与多模态工程落地' : 'Industry computer vision & multimodal engineering'}
+          </span>
         </div>
 
-        <div class="lg:col-span-9 space-y-8">
+        <div class="space-y-8">
           {INTERNSHIP_EXPERIENCES.map((intern) => (
             <div class="space-y-3">
               <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1.5">
@@ -438,20 +444,22 @@ const regionalHonors = HONORS_LIST.filter((h) => h.level === 'regional');
       <!-- =================================================================
            5. 个人其他信息 (HONORS, SKILLS & OPEN SOURCE)
            ================================================================= -->
-      <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10">
-        <div class="lg:col-span-3 space-y-2 lg:sticky lg:top-24 self-start">
-          <p class="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[var(--accent)]">
-            04 // MORE
-          </p>
-          <h2 class="display-serif text-3xl text-[var(--ink)]">
-            {isZh ? '个人其他信息' : 'Honors & Skills'}
-          </h2>
-          <p class="text-sm text-[var(--muted)] leading-relaxed">
-            {isZh ? '竞赛获奖、技术栈与开源社区总览。' : 'Competition awards, technical stack & open source.'}
-          </p>
+      <section class="space-y-7">
+        <div class="flex flex-wrap items-baseline justify-between gap-3 pb-3 border-b border-[var(--hairline-strong)]">
+          <div class="flex items-baseline gap-3">
+            <h2 class="display-serif text-2xl sm:text-3xl text-[var(--ink)]">
+              {isZh ? '个人其他信息' : 'Honors & Skills'}
+            </h2>
+            <span class="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">
+              04 // MORE
+            </span>
+          </div>
+          <span class="text-xs sm:text-sm text-[var(--muted)]">
+            {isZh ? '竞赛获奖、技术栈与开源社区总览' : 'Competition awards, technical stack & open source'}
+          </span>
         </div>
 
-        <div class="lg:col-span-9 space-y-8">
+        <div class="space-y-8">
           <!-- Honors & Awards -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
             <div class="space-y-3">
