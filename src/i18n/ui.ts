@@ -4,7 +4,6 @@ export interface NavItem {
   id: 'projects' | 'research' | 'life' | 'cv';
   href: { zh: string; en: string };
   label: { zh: string; en: string };
-  shortLabel: { zh: string; en: string };
   index: string;
 }
 
@@ -13,35 +12,27 @@ export const NAV_ITEMS: NavItem[] = [
     id: 'projects',
     href: { zh: '/projects/', en: '/en/projects/' },
     label: { zh: '项目与开源', en: 'Projects' },
-    shortLabel: { zh: '项目', en: 'Projects' },
     index: '01',
   },
   {
     id: 'research',
     href: { zh: '/research/', en: '/en/research/' },
     label: { zh: '科研', en: 'Research' },
-    shortLabel: { zh: '科研', en: 'Research' },
     index: '02',
   },
   {
     id: 'life',
     href: { zh: '/life/', en: '/en/life/' },
     label: { zh: '生活', en: 'Life' },
-    shortLabel: { zh: '生活', en: 'Life' },
     index: '03',
   },
   {
     id: 'cv',
     href: { zh: '/en/cv/', en: '/en/cv/' },
     label: { zh: '个人简历', en: 'CV' },
-    shortLabel: { zh: 'CV', en: 'CV' },
     index: '04',
   },
 ];
-
-export function getLocaleFromPath(pathname: string): Locale {
-  return pathname === '/en' || pathname.startsWith('/en/') ? 'en' : 'zh';
-}
 
 export function getAlternateUrl(pathname: string, target: Locale): string {
   let clean = pathname || '/';

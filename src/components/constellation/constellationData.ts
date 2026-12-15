@@ -52,7 +52,7 @@ export interface ConstellationOrg {
   projects: ConstellationProject[];
 }
 
-export const PR_CATEGORY_ORDER: Array<{
+const PR_CATEGORY_ORDER: Array<{
   key: GitHubPullRequest['category'];
   zh: string;
   en: string;
@@ -69,7 +69,7 @@ export const PR_CATEGORY_ORDER: Array<{
  * Special signature color for Lead / Maintainer projects, and continuous
  * sky-cyan -> teal -> iris gradient for contributor projects by real PR count.
  */
-export function resolveProjectColor(role: ConstellationRole, prCount: number): string {
+function resolveProjectColor(role: ConstellationRole, prCount: number): string {
   if (role === 'lead' || role === 'maintainer') {
     return '#f59e0b'; // Warm sculptural amber-gold for Project Lead / Main Maintainer
   }

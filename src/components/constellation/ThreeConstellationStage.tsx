@@ -24,10 +24,7 @@ import {
   type ProjectParticleStreamHandle,
 } from './particles/particleProjectNodes';
 import type { ParticleSculptureHandle, ParticleSculptureStats } from './particles/types';
-import {
-  createProceduralOrgSculpture,
-  type ProceduralSculptureHandle,
-} from './proceduralOrgSculptures';
+import { type ProceduralSculptureHandle } from './proceduralOrgSculptures';
 
 declare global {
   interface Window {
@@ -353,7 +350,7 @@ export default function ThreeConstellationStage({
       orgMap.set(org.id, org);
       const heroSpec = HERO_SCULPTURE_SPECS[org.id];
       let sculpture: THREE.Group;
-      if (heroSpec && dwMode === 'particle') {
+      if (heroSpec) {
         const pHandle = createLivingOrgParticles(org.id, quality);
         if (pHandle) {
           orgParticleHandles.set(org.id, pHandle);
@@ -369,17 +366,7 @@ export default function ThreeConstellationStage({
           sculpture = buildFallbackOrgNode(org);
         }
       } else {
-        const handle = heroSpec
-          ? createProceduralOrgSculpture(org.id, quality, textureLoader)
-          : null;
-        if (heroSpec && handle) {
-          sculpture = buildProceduralOrgSlot(org, heroSpec, handle);
-          proceduralHandles.push(handle);
-          totalInitMs += handle.buildMs;
-          totalSculptureTriangles += handle.triangles;
-        } else {
-          sculpture = buildFallbackOrgNode(org);
-        }
+        sculpture = buildFallbackOrgNode(org);
       }
       // Subtle dignified float-in offset
       sculpture.position.set(org.position[0], org.position[1] - 0.32, org.position[2] - 0.45);

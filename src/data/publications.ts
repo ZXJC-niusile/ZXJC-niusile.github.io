@@ -27,14 +27,9 @@ export interface PublicationEntry {
   doiUrl?: string;
   openReviewUrl?: string;
   projectPageUrl?: string;
-  pdfUrl?: string;
-  codeUrl?: string;
-  isbn?: string[];
   contribution: BilingualText;
   summary: BilingualText;
-  abstractNote?: BilingualText;
   keywords: string[];
-  bibtex: string;
 }
 
 export const PUBLICATIONS: PublicationEntry[] = [
@@ -78,13 +73,6 @@ export const PUBLICATIONS: PublicationEntry[] = [
       en: 'Formalizes multimodal memory revision as an evidence-ledger and active-claim protocol M=(E, C) across 788 core cases and 6,280 evaluation units spanning Mem0, A-MEM, M3-Agent, and WorldMM.',
     },
     keywords: ['Multimodal Agent', 'Memory Revision', 'Benchmark', 'ACL ARR', 'OpenReview'],
-    bibtex: `@misc{li2026ammrbench,
-  author = {Li, Yufeng and Zhaxi, Jiancuo and Zeng, Peng and Liu, Qi and Kong, Dezhang and Lin, Changting and Zhang, Dongping and Zheng, Xu and Han, Meng},
-  title  = {AMMR-Bench: Beyond Correct Answers to Evidence-Grounded Multimodal Memory Revision},
-  year   = {2026},
-  note   = {ACL ARR 2026 Oct Submission, OpenReview: rEcjpz94qa},
-  url    = {https://openreview.net/forum?id=rEcjpz94qa}
-}`,
   },
   {
     id: 'wang-2026-reward-driven-biological-simulation',
@@ -124,17 +112,6 @@ export const PUBLICATIONS: PublicationEntry[] = [
       en: 'Applies multi-agent debate and hierarchical biological reward-driven offline DPO to single-cell RNA-seq annotation and biological simulation, improving 5-fold Macro F1 by +2.00% over SFT.',
     },
     keywords: ['Biological Simulation', 'Multi-Agent Debate', 'DPO', 'Springer CCIS'],
-    bibtex: `@incollection{wang2026reward,
-  author    = {Wang, Chenguang and Xia, Qing and Zhaxi, Jiancuo and Li, Shuai},
-  title     = {A Reward-Driven Decision Optimization Method for Biological Simulation},
-  booktitle = {Intelligent Simulation},
-  series    = {Communications in Computer and Information Science},
-  volume    = {3155},
-  pages     = {438--452},
-  year      = {2027},
-  publisher = {Springer Nature Singapore},
-  doi       = {10.1007/978-981-92-5712-6_28}
-}`,
   },
   {
     id: 'cui-2026-ieee-smc-llmpafl',
@@ -174,24 +151,12 @@ export const PUBLICATIONS: PublicationEntry[] = [
       en: 'Proposes a large language model prompt-augmentation approach for statement-level software fault localization, published in IEEE SMC 2026 (CCF-C), pp. 3440–3445.',
     },
     keywords: ['Fault Localization', 'LLM Prompt Augmentation', 'Software Engineering', 'IEEE SMC'],
-    bibtex: `@inproceedings{cui2026llmpafl,
-  author    = {Cui, Zhanqi and Zhang, Jiale and Xu, Weili and Zhaxi, Jiancuo and Chen, Jingjing},
-  title     = {Large Language Model Prompt Augmentation-Based Statement-Level Software Fault Localization},
-  booktitle = {2026 IEEE International Conference on Systems, Man, and Cybernetics (SMC)},
-  pages     = {3440--3445},
-  year      = {2026},
-  publisher = {IEEE},
-  doi       = {10.1109/SMC63593.2026.11788984}
-}`,
   },
 ];
 
 export const ALL_PUBLICATIONS = PUBLICATIONS;
 export const PUBLISHED_PUBLICATIONS = PUBLICATIONS.filter(
   (p) => p.publicationState === 'published'
-);
-export const UNDER_REVIEW_PUBLICATIONS = PUBLICATIONS.filter(
-  (p) => p.publicationState === 'under-review'
 );
 
 export function getOfficialPaperUrl(pub: PublicationEntry): string | undefined {

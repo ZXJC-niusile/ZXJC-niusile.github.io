@@ -86,11 +86,6 @@ function srgbToLinear(c: number): number {
   return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
 }
 
-function linearToSrgb(c: number): number {
-  const clamped = Math.max(0, Math.min(1, c));
-  return clamped <= 0.0031308 ? 12.92 * clamped : 1.055 * Math.pow(clamped, 1 / 2.4) - 0.055;
-}
-
 function linearRgbToOklab(r: number, g: number, b: number): [number, number, number] {
   const l = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b;
   const m = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b;
@@ -144,11 +139,4 @@ export function lerpColorOKLab(hexA: string, hexB: string, t: number, out = new 
 
 export function srgb255ToLinear(v: number): number {
   return srgbToLinear(Math.max(0, Math.min(1, v / 255)));
-}
-
-export function linearToHexString(r: number, g: number, b: number): string {
-  const sr = Math.round(linearToSrgb(r) * 255);
-  const sg = Math.round(linearToSrgb(g) * 255);
-  const sb = Math.round(linearToSrgb(b) * 255);
-  return `#${((1 << 24) + (sr << 16) + (sg << 8) + sb).toString(16).slice(1)}`;
 }

@@ -461,6 +461,4 @@ export const PROJECTS: ProjectEntry[] = [
   },
 ];
 
-export const FEATURED_PROJECTS = PROJECTS.filter((p) => p.tier === 'featured');
-export const OTHER_PROJECTS = PROJECTS.filter((p) => p.tier === 'other');
 export const HOME_PROJECTS = PROJECTS.filter((p) => p.featuredOnHome);

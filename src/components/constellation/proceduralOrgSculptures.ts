@@ -1,9 +1,6 @@
 import * as THREE from 'three';
 import { CONSTELLATION_THEME } from './constellationTheme';
-import {
-  createProceduralDatawhale,
-  type DatawhaleQuality,
-} from './proceduralDatawhale';
+import { type DatawhaleQuality } from './proceduralDatawhale';
 
 export interface ProceduralSculptureHandle {
   group: THREE.Group;
@@ -170,142 +167,6 @@ export function createProceduralStepFun(
     dispose: () => {
       geos.forEach((g) => g.dispose());
       mats.forEach((m) => m.dispose());
-    },
-  };
-}
-
-// =============================================================================
-// 2. ZXJC — Pine-Jade Resin Medallion + Champagne-Gold Bezel + Convex Enamel Avatar
-// =============================================================================
-
-export function createProceduralZXJC(
-  quality: DatawhaleQuality,
-  textureLoader: THREE.TextureLoader,
-  scale = 0.98
-): ProceduralSculptureHandle {
-  const t0 = performance.now();
-  const group = new THREE.Group();
-  group.name = 'ProceduralZXJCRoot';
-  group.scale.setScalar(scale);
-
-  const curveSegs = quality === 'high' ? 48 : quality === 'medium' ? 36 : 24;
-  const bevelSegs = quality === 'high' ? 6 : 4;
-  const geos: THREE.BufferGeometry[] = [];
-  const mats: THREE.Material[] = [];
-
-  const cZxjc = CONSTELLATION_THEME.sculptures.zxjc;
-  const matJade = new THREE.MeshPhysicalMaterial({
-    color: cZxjc.jadeResin,
-    metalness: 0.04,
-    roughness: 0.32,
-    clearcoat: 0.3,
-    clearcoatRoughness: 0.28,
-    envMapIntensity: 0.58,
-  });
-  const matGold = new THREE.MeshStandardMaterial({
-    color: cZxjc.champagneGold,
-    metalness: 0.58,
-    roughness: 0.36,
-    envMapIntensity: 0.78,
-  });
-
-  const avatarTex = textureLoader.load('/img/avatar.jpg');
-  avatarTex.colorSpace = THREE.SRGBColorSpace;
-  avatarTex.anisotropy = 4;
-
-  const matAvatar = new THREE.MeshPhysicalMaterial({
-    map: avatarTex,
-    roughness: 0.36,
-    metalness: 0.0,
-    clearcoat: 0.22,
-    clearcoatRoughness: 0.32,
-    envMapIntensity: 0.42,
-  });
-  mats.push(matJade, matGold, matAvatar);
-
-  // Clean slim ceramic housing (keeps original avatar center stage without loud double-border clutter)
-  const housingGeo = makeBeveledDiscGeometry(0.91, 0.15, 0.062, 0.058, curveSegs, bevelSegs);
-  geos.push(housingGeo);
-  group.add(new THREE.Mesh(housingGeo, matJade));
-
-  // Subtle hairline front bezel & equator trim
-  const frontBezelGeo = new THREE.TorusGeometry(0.835, 0.018, 14, curveSegs);
-  geos.push(frontBezelGeo);
-  const frontBezel = new THREE.Mesh(frontBezelGeo, matGold);
-  frontBezel.position.z = 0.14;
-  group.add(frontBezel);
-
-  const eqGeo = new THREE.TorusGeometry(0.912, 0.013, 12, curveSegs);
-  geos.push(eqGeo);
-  group.add(new THREE.Mesh(eqGeo, matGold));
-
-  // Gently convex enamel avatar disc (custom BufferGeometry with crisp planar circle UVs)
-  const rings = 6;
-  const rad = 0.805;
-  const pos: number[] = [0, 0, 0.195];
-  const uvs: number[] = [0.5, 0.5];
-  const idx: number[] = [];
-
-  for (let r = 1; r <= rings; r++) {
-    const t = r / rings;
-    const rr = rad * t;
-    const zz = 0.152 + 0.043 * Math.cos(t * Math.PI * 0.5);
-    for (let s = 0; s < curveSegs; s++) {
-      const ang = (Math.PI * 2 * s) / curveSegs;
-      const x = rr * Math.cos(ang);
-      const y = rr * Math.sin(ang);
-      pos.push(x, y, zz);
-      uvs.push(0.5 + x / (2 * rad), 0.5 + y / (2 * rad));
-    }
-  }
-  for (let s = 0; s < curveSegs; s++) {
-    const nxt = (s + 1) % curveSegs;
-    idx.push(0, 1 + s, 1 + nxt);
-  }
-  for (let r = 0; r < rings - 1; r++) {
-    const base0 = 1 + r * curveSegs;
-    const base1 = 1 + (r + 1) * curveSegs;
-    for (let s = 0; s < curveSegs; s++) {
-      const nxt = (s + 1) % curveSegs;
-      idx.push(base0 + s, base1 + s, base1 + nxt, base0 + s, base1 + nxt, base0 + nxt);
-    }
-  }
-  const avatarGeo = new THREE.BufferGeometry();
-  avatarGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  avatarGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  avatarGeo.setIndex(idx);
-  avatarGeo.computeVertexNormals();
-  geos.push(avatarGeo);
-  group.add(new THREE.Mesh(avatarGeo, matAvatar));
-
-  // Sculpted collector's coin reverse (gold ring + raised hex emblem + center gem)
-  const backRingGeo = new THREE.TorusGeometry(0.76, 0.028, 12, curveSegs);
-  const backHexGeo = new THREE.TorusGeometry(0.46, 0.036, 12, 6);
-  const backGemGeo = new THREE.SphereGeometry(0.14, 20, 14);
-  backGemGeo.scale(1, 1, 0.45);
-  geos.push(backRingGeo, backHexGeo, backGemGeo);
-
-  const backRing = new THREE.Mesh(backRingGeo, matGold);
-  backRing.position.z = -0.15;
-  group.add(backRing);
-
-  const backHex = new THREE.Mesh(backHexGeo, matGold);
-  backHex.position.z = -0.165;
-  backHex.rotation.z = Math.PI / 6;
-  group.add(backHex);
-
-  const backGem = new THREE.Mesh(backGemGeo, matGold);
-  backGem.position.z = -0.168;
-  group.add(backGem);
-
-  return {
-    group,
-    buildMs: Number((performance.now() - t0).toFixed(2)),
-    triangles: countGroupTriangles(group),
-    dispose: () => {
-      geos.forEach((g) => g.dispose());
-      mats.forEach((m) => m.dispose());
-      avatarTex.dispose();
     },
   };
 }
@@ -671,31 +532,4 @@ export function createProceduralTsinghuaC3I(
       mats.forEach((m) => m.dispose());
     },
   };
-}
-
-// =============================================================================
-// Unified Registry for All 6 Pure Three.js Organization Sculptures
-// =============================================================================
-
-export function createProceduralOrgSculpture(
-  orgId: string,
-  quality: DatawhaleQuality,
-  textureLoader: THREE.TextureLoader
-): ProceduralSculptureHandle | null {
-  switch (orgId) {
-    case 'datawhalechina':
-      return createProceduralDatawhale({ quality, scale: 1.08 });
-    case 'stepfun-ai':
-      return createProceduralStepFun(quality, 0.96);
-    case 'ZXJC':
-      return createProceduralZXJC(quality, textureLoader, 0.98);
-    case 'tensorlayer':
-      return createProceduralTensorLayer(quality, 0.95);
-    case 'BUPT-GAMMA':
-      return createProceduralBuptGamma(quality, 0.96);
-    case 'TsinghuaC3I':
-      return createProceduralTsinghuaC3I(quality, 0.96);
-    default:
-      return null;
-  }
 }
