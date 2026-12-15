@@ -56,7 +56,7 @@ function isNavActive(itemId: string, href: string): boolean {
         NAV_ITEMS.map((item) => {
           const href = item.href[locale];
           const active = isNavActive(item.id, href);
-          const label = item.id === 'cv' && locale === 'zh' ? '简历' : item.label[locale];
+          const label = item.label[locale];
           return (
             <a
               href={href}
@@ -129,7 +129,7 @@ function isNavActive(itemId: string, href: string): boolean {
         NAV_ITEMS.map((item) => {
           const href = item.href[locale];
           const active = isNavActive(item.id, href);
-          const label = item.id === 'cv' && locale === 'zh' ? '简历' : item.label[locale];
+          const label = item.label[locale];
           return (
             <a
               href={href}

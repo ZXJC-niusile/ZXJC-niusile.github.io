@@ -12,7 +12,7 @@ import {
   type EditorialActivityItem,
   type ExperienceItem,
 } from '../../data/cv';
-import { type Locale } from '../../i18n/ui';
+import { localizePath, type Locale } from '../../i18n/ui';
 
 interface Props {
   locale: Locale;
@@ -517,13 +517,21 @@ const renderExperienceList = (items: ExperienceItem[]) => items;
            04 / OPEN SOURCE EXPERIENCE — 开源经历
            ================================================================= -->
       <section class="space-y-6">
-        <div class="flex items-baseline gap-3 pb-2.5 border-b border-[var(--hairline-strong)]">
-          <span class="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">
-            {isZh ? '04 / Open Source Experience' : '04 /'}
-          </span>
-          <h2 class="display-serif text-2xl text-[var(--ink)]">
-            {isZh ? '开源经历' : 'Open Source Experience'}
-          </h2>
+        <div class="flex flex-wrap items-baseline justify-between gap-2 pb-2.5 border-b border-[var(--hairline-strong)]">
+          <div class="flex items-baseline gap-3">
+            <span class="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">
+              {isZh ? '04 / Open Source Experience' : '04 /'}
+            </span>
+            <h2 class="display-serif text-2xl text-[var(--ink)]">
+              {isZh ? '开源经历' : 'Open Source Experience'}
+            </h2>
+          </div>
+          <a
+            href={localizePath('/projects/', locale)}
+            class="font-mono text-xs text-[var(--accent)] hover:underline whitespace-nowrap"
+          >
+            {isZh ? '更多开源项目 →' : 'More Open Source →'}
+          </a>
         </div>
 
         <div class="space-y-5">

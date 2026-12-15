@@ -11,25 +11,25 @@ export const NAV_ITEMS: NavItem[] = [
   {
     id: 'projects',
     href: { zh: '/projects/', en: '/en/projects/' },
-    label: { zh: '项目与开源', en: 'Projects' },
+    label: { zh: 'Projects', en: 'Projects' },
     index: '01',
   },
   {
     id: 'research',
     href: { zh: '/research/', en: '/en/research/' },
-    label: { zh: '科研', en: 'Research' },
+    label: { zh: 'Research', en: 'Research' },
     index: '02',
   },
   {
     id: 'life',
     href: { zh: '/life/', en: '/en/life/' },
-    label: { zh: '生活', en: 'Life' },
+    label: { zh: 'Life', en: 'Life' },
     index: '03',
   },
   {
     id: 'cv',
     href: { zh: '/en/cv/', en: '/en/cv/' },
-    label: { zh: '个人简历', en: 'CV' },
+    label: { zh: 'CV', en: 'CV' },
     index: '04',
   },
 ];
