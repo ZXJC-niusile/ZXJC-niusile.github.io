@@ -216,10 +216,10 @@ export const CAMPUS_EXPERIENCES: EditorialActivityItem[] = [
       en: 'Open-Source Software Development Course',
     },
     role: { zh: '教学助理', en: 'Teaching Assistant' },
-    period: '2025 — 2026',
+    period: '2025、2026',
     detail: {
-      zh: '连续两年担任助教，负责课程实践讲授、Bistu-OSSDT-2025 组织仓库管理、作业评审及学生开源项目指导。',
-      en: 'Two-year TA leading hands-on labs, Bistu-OSSDT-2025 organization management, grading, and student open-source mentorship.',
+      zh: '2025 年负责课程三项实践教学（Hexo 博客部署讲授答疑、开源项目分析报告评审及 Bistu-OSSDT-2025 组织管理与小组指导）；2026 年继续协助开源项目建设实践。',
+      en: '2025: led all three course labs (Hexo blog deployment, open-source project report review, and Bistu-OSSDT-2025 org management & team mentoring); 2026: assisted with the open-source project building lab.',
     },
     url: 'https://github.com/Bistu-OSSDT-2025',
   },
@@ -287,7 +287,7 @@ export const HONORS_LIST: HonorItem[] = [
       zh: '中国大学生计算机设计大赛',
       en: 'Chinese Collegiate Computing Competition',
     },
-    award: { zh: '北京市级赛三等奖（另获校级奖项 10 余项）', en: 'Beijing 3rd Prize (+10 university awards)' },
+    award: { zh: '北京市级赛三等奖', en: 'Beijing 3rd Prize' },
   },
   {
     year: '2025',
