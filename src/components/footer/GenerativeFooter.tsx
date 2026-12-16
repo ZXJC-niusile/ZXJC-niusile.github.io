@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FOOTER_PALETTE } from '../../data/brandConfig';
+import { GALLERY_IVORY } from '../../data/theme';
 import {
   buildFooterStreamPlan,
   sampleLiveDistribution,
   type FooterStreamPlan,
+  type LiveDistributionSnapshot,
   type StreamToken,
 } from './tokenStreamEngine';
 import {
@@ -28,8 +30,10 @@ interface FlyingTokenChar {
   glyph: string;
   color: string;
   size: number;
-  startX: number;
-  startY: number;
+  bottomX: number;
+  bottomY: number;
+  mouthX: number;
+  mouthY: number;
   endX: number;
   endY: number;
   ctrlX: number;
@@ -37,6 +41,28 @@ interface FlyingTokenChar {
   age: number;
   duration: number;
   spin: number;
+}
+
+const MAX_BAR_HEIGHT = 110;
+const SLOT_COLORS = [
+  GALLERY_IVORY.ultramarine, // Slot 0: #2549BD
+  GALLERY_IVORY.vermilion,   // Slot 1: #DF5035
+  GALLERY_IVORY.glacierBlue, // Slot 2: #9ABFDB
+  GALLERY_IVORY.amberGold,   // Slot 3: #C99D46
+] as const;
+
+/** Largest-remainder integer rounding so 4 displayed percentages ALWAYS sum to exactly 100%. */
+function normalizePercentages(probs: readonly number[]): [number, number, number, number] {
+  const scaled = probs.map((p) => Math.max(0, p) * 100);
+  const floors = scaled.map((v) => Math.floor(v));
+  let remainder = 100 - floors.reduce((a, b) => a + b, 0);
+  const order = scaled
+    .map((v, i) => ({ i, frac: v - floors[i] }))
+    .sort((a, b) => b.frac - a.frac);
+  for (let k = 0; k < order.length && remainder > 0; k++, remainder--) {
+    floors[order[k].i] += 1;
+  }
+  return [floors[0], floors[1], floors[2], floors[3]];
 }
 
 export interface GenerativeFooterProps {
@@ -98,14 +124,16 @@ export default function GenerativeFooter({
   const tokenElRefs = useRef<Map<string, HTMLElement>>(new Map());
   const hoveredTokenIdRef = useRef<string | null>(null);
 
-  // Direct DOM refs for 60fps spring-animated probability bars + live Bezier focus curve (ZERO React re-renders!)
+  // Direct DOM refs for continuous damped probability bars + live Bezier focus curve (ZERO React re-renders!)
   const sparkWrapRef = useRef<HTMLDivElement | null>(null);
   const focusArcRef = useRef<SVGPathElement | null>(null);
+  const barColRefs = useRef<Array<HTMLDivElement | null>>([null, null, null, null]);
   const barFillRefs = useRef<Array<HTMLDivElement | null>>([null, null, null, null]);
   const barLabelRefs = useRef<Array<HTMLSpanElement | null>>([null, null, null, null]);
   const barProbRefs = useRef<Array<HTMLSpanElement | null>>([null, null, null, null]);
-  const barHeightsRef = useRef<number[]>([4, 4, 4, 4]);
-  const barVelsRef = useRef<number[]>([0, 0, 0, 0]);
+  const barProbsRef = useRef<number[]>([0.25, 0.25, 0.25, 0.25]);
+  const barOpacitiesRef = useRef<number[]>([1, 1, 1, 1]);
+  const activeBarTokenIdRef = useRef<string | null>(null);
   const arcCoordsRef = useRef<{ x1: number; y1: number; init: boolean }>({ x1: 0, y1: 0, init: false });
 
   // Minimalist cyclist & continuous road refs
@@ -152,6 +180,8 @@ export default function GenerativeFooter({
   const sparkAnchorRef = useRef<{ x: number; y: number } | null>(null);
   const bottleMouthRef = useRef<HTMLDivElement | null>(null);
   const bottleMouthPosRef = useRef<{ x: number; y: number } | null>(null);
+  const bottleBottomPosRef = useRef<{ x: number; y: number } | null>(null);
+  const extractedTokenIdsRef = useRef<Set<string>>(new Set());
   const consumedTokenIdsRef = useRef<Set<string>>(new Set());
   const flyingCharsRef = useRef<FlyingTokenChar[]>([]);
   const dropTimersRef = useRef<number[]>([]);
@@ -202,10 +232,10 @@ export default function GenerativeFooter({
     }
     if (bottleMouthRef.current) {
       const mRect = bottleMouthRef.current.getBoundingClientRect();
-      bottleMouthPosRef.current = {
-        x: mRect.left - rect.left + mRect.width * 0.5,
-        y: mRect.top - rect.top + mRect.height * 0.5,
-      };
+      const mx = mRect.left - rect.left + mRect.width * 0.5;
+      const my = mRect.top - rect.top + mRect.height * 0.5;
+      bottleMouthPosRef.current = { x: mx, y: my };
+      bottleBottomPosRef.current = { x: mx, y: my + 86 };
     }
   }, []);
 
@@ -259,7 +289,9 @@ export default function GenerativeFooter({
       impactFiredRef.current = false;
       settledFiredRef.current = false;
       tokensFinalizedRef.current = false;
+      extractedTokenIdsRef.current.clear();
       consumedTokenIdsRef.current.clear();
+      activeBarTokenIdRef.current = null;
       flyingCharsRef.current = [];
       // Only top up exact minimum deficit if reservoir has fewer chars than tokens in this run
       const readyPool = ensureMinChars(nextPlan.tokens.length);
@@ -273,8 +305,6 @@ export default function GenerativeFooter({
       ballRef.current = createInitialBall(19);
       cycleRef.current.bikeScreenX = 48;
       arcCoordsRef.current.init = false;
-      barHeightsRef.current = [4, 4, 4, 4];
-      barVelsRef.current = [0, 0, 0, 0];
 
       setSettled(false);
       setPeriodLanded(false);
@@ -374,9 +404,9 @@ export default function GenerativeFooter({
         setSettled(true);
       }
 
-      // --- 1. Direct-DOM Token Streaming & Synchronized 60fps Spring Logprobs Bars ---
+      // --- 1. Direct-DOM Token Streaming, Bottle Extraction & Continuous Logprobs Bars ---
       let focusToken: StreamToken | null = null;
-      let focusDist: ReturnType<typeof sampleLiveDistribution> | null = null;
+      let focusDist: LiveDistributionSnapshot | null = null;
       const hoveredId = hoveredTokenIdRef.current;
       const hoverChanged = hoveredId !== lastHoveredIdRef.current;
       lastHoveredIdRef.current = hoveredId;
@@ -395,36 +425,44 @@ export default function GenerativeFooter({
           let state: 'uncommitted' | 'active' | 'committed';
           let displayText = tk.text;
 
+          // Causal Step 1: When a new token round begins, lift a char from bottle bottom -> mouth -> probability bars
+          if (nextT >= tk.startSec && !extractedTokenIdsRef.current.has(tk.id)) {
+            extractedTokenIdsRef.current.add(tk.id);
+            const pool = getReservoirChars();
+            const peeked = pool.length > 0 ? pool[pool.length - 1] : null;
+            const mouth = bottleMouthPosRef.current;
+            const bottom = bottleBottomPosRef.current;
+            const spark = sparkAnchorRef.current;
+            if (peeked && mouth && bottom && spark) {
+              const targetX = spark.x + 68 + (Math.random() - 0.5) * 48;
+              const targetY = spark.y + (Math.random() - 0.5) * 24;
+              flyingCharsRef.current.push({
+                glyph: peeked.glyph,
+                color: peeked.color,
+                size: Math.min(17, Math.max(12, peeked.size * 0.85)),
+                bottomX: bottom.x + (Math.random() - 0.5) * 14,
+                bottomY: bottom.y - Math.random() * 14,
+                mouthX: mouth.x + (Math.random() - 0.5) * 4,
+                mouthY: mouth.y,
+                endX: targetX,
+                endY: targetY,
+                ctrlX: (mouth.x + targetX) * 0.5,
+                ctrlY: Math.min(mouth.y, targetY) - 28 - Math.random() * 12,
+                age: 0,
+                duration: 0.34,
+                spin: (Math.random() - 0.5) * 2.6,
+              });
+            }
+          }
+
           if (nextT >= tk.lockSec) {
             state = 'committed';
             displayText = tk.text;
-            // Consume exactly 1 character from glass bottle when this token formally locks
+            // Causal Step 2: Formally consume exactly 1 character from reservoir when this token locks
             if (!consumedTokenIdsRef.current.has(tk.id)) {
               consumedTokenIdsRef.current.add(tk.id);
               const popped = consumeOneChar();
-              if (popped) {
-                consumedThisFrame = true;
-                const mouth = bottleMouthPosRef.current;
-                const spark = sparkAnchorRef.current;
-                if (mouth && spark) {
-                  const targetX = spark.x + 56 + (Math.random() - 0.5) * 44;
-                  const targetY = spark.y + (Math.random() - 0.5) * 26;
-                  flyingCharsRef.current.push({
-                    glyph: popped.glyph,
-                    color: popped.color,
-                    size: Math.min(18, Math.max(12, popped.size * 0.85)),
-                    startX: mouth.x + (Math.random() - 0.5) * 8,
-                    startY: mouth.y,
-                    endX: targetX,
-                    endY: targetY,
-                    ctrlX: (mouth.x + targetX) * 0.5,
-                    ctrlY: Math.min(mouth.y, targetY) - 34 - Math.random() * 18,
-                    age: 0,
-                    duration: 0.34,
-                    spin: (Math.random() - 0.5) * 3.2,
-                  });
-                }
-              }
+              if (popped) consumedThisFrame = true;
             }
             if (isHovered) {
               focusToken = tk;
@@ -434,15 +472,15 @@ export default function GenerativeFooter({
             allCommitted = false;
             state = 'active';
             const dist = sampleLiveDistribution(tk, nextT, false);
-            displayText = dist[0]?.label ?? tk.text;
+            displayText = dist.isLocked ? tk.text : (dist.bars[dist.leaderSlot]?.label ?? tk.text);
             focusToken = tk;
             focusDist = dist;
           } else {
             allCommitted = false;
             state = 'uncommitted';
-            const q = Math.floor(nextT * 8.5);
-            const idx = Math.abs(q + tk.id.charCodeAt(0) + tk.id.charCodeAt(tk.id.length - 1)) % tk.pool.length;
-            displayText = tk.pool[idx];
+            const q = Math.floor(nextT * 7.5);
+            const idx = Math.abs(q + tk.id.charCodeAt(0) + tk.id.charCodeAt(tk.id.length - 1)) % tk.slots.length;
+            displayText = tk.slots[idx];
           }
 
           if (el.textContent !== displayText) {
@@ -481,49 +519,72 @@ export default function GenerativeFooter({
         if (allCommitted) tokensFinalizedRef.current = true;
       }
 
-      // Animate the 4 dynamic probability bars via GPU transform (zero height layout reflow!) & sleep when idle
+      // Continuous critically-damped probability bars (no spring overshoot, no reset-to-zero, height & % strictly locked!)
       const sparkWrap = sparkWrapRef.current;
       const targetSparkOp = focusToken && focusDist ? '1' : '0';
       if (sparkWrap && sparkWrap.style.opacity !== targetSparkOp) {
         sparkWrap.style.opacity = targetSparkOp;
       }
       if (focusToken && focusDist) {
-        const stiffness = 225;
-        const damping = 15.5;
-        for (let i = 0; i < 4; i++) {
-          const bar = focusDist[i];
-          const targetH = bar ? Math.min(82, Math.max(8, Math.pow(bar.prob, 0.78) * 96)) : 8;
-          const force = (targetH - barHeightsRef.current[i]) * stiffness;
-          barVelsRef.current[i] = (barVelsRef.current[i] + force * dt) * Math.exp(-damping * dt);
-          barHeightsRef.current[i] = Math.max(6, Math.min(84, barHeightsRef.current[i] + barVelsRef.current[i] * dt));
+        const roundChanged = activeBarTokenIdRef.current !== focusToken.id;
+        if (roundChanged) {
+          activeBarTokenIdRef.current = focusToken.id;
+          // Candidate labels update ONLY on round transition (never on per-frame probability ticks)
+          for (let i = 0; i < 4; i++) {
+            const lblEl = barLabelRefs.current[i];
+            if (lblEl) {
+              const shortLbl = focusDist.bars[i].label.slice(0, 5);
+              if (lblEl.textContent !== shortLbl) lblEl.textContent = shortLbl;
+            }
+          }
+        }
 
+        // Smooth exponential tracking (tau = 95ms -> 80–120ms continuous response, zero bounce/overshoot)
+        const trackAlpha = 1 - Math.exp(-dt / 0.095);
+        const curProbs = barProbsRef.current;
+        let pSum = 0;
+        for (let i = 0; i < 4; i++) {
+          const targetP = focusDist.bars[i].prob;
+          curProbs[i] += (targetP - curProbs[i]) * trackAlpha;
+          pSum += curProbs[i];
+        }
+        if (pSum > 0.0001) {
+          for (let i = 0; i < 4; i++) curProbs[i] /= pSum;
+        }
+
+        // Single source of truth: displayed integer % sums to 100% and strictly matches live bar heights
+        const pcts = normalizePercentages(curProbs);
+        const dimAlpha = 1 - Math.exp(-dt / 0.045); // ~100ms recovery / lock dimming
+
+        for (let i = 0; i < 4; i++) {
+          const curP = curProbs[i];
+          const curH = Math.max(3, curP * MAX_BAR_HEIGHT);
+          const isWinner = focusDist.isLocked && i === focusDist.targetSlot;
+          const targetOp = focusDist.isLocked && !isWinner ? 0.35 : 1.0;
+          barOpacitiesRef.current[i] += (targetOp - barOpacitiesRef.current[i]) * dimAlpha;
+
+          const colEl = barColRefs.current[i];
           const fillEl = barFillRefs.current[i];
           const lblEl = barLabelRefs.current[i];
           const probEl = barProbRefs.current[i];
-          const curH = barHeightsRef.current[i];
 
-          if (fillEl && bar) {
-            fillEl.style.transform = `scaleY(${(curH / 84).toFixed(4)})`;
-            const bg =
-              i === 0
-                ? FOOTER_PALETTE.cobalt
-                : i === 1
-                  ? FOOTER_PALETTE.vermilion
-                  : 'rgba(32, 33, 30, 0.22)';
-            if (fillEl.style.backgroundColor !== bg) fillEl.style.backgroundColor = bg;
+          if (colEl) {
+            colEl.style.opacity = barOpacitiesRef.current[i].toFixed(3);
           }
-          if (lblEl && bar) {
-            const shortLbl = bar.label.slice(0, 5);
-            if (lblEl.textContent !== shortLbl) lblEl.textContent = shortLbl;
-            const c = i === 0 ? FOOTER_PALETTE.cobalt : FOOTER_PALETTE.inkMuted;
-            if (lblEl.style.color !== c) lblEl.style.color = c;
-            const fw = i === 0 ? '700' : '400';
+          if (fillEl) {
+            fillEl.style.transform = `scaleY(${(curH / MAX_BAR_HEIGHT).toFixed(4)})`;
+          }
+          if (lblEl) {
+            const isLead = i === focusDist.leaderSlot;
+            const fw = isWinner || isLead ? '600' : '400';
             if (lblEl.style.fontWeight !== fw) lblEl.style.fontWeight = fw;
+            const lc = isWinner ? SLOT_COLORS[i] : isLead ? GALLERY_IVORY.ink : GALLERY_IVORY.muted;
+            if (lblEl.style.color !== lc) lblEl.style.color = lc;
           }
-          if (probEl && bar) {
-            const pText = `${Math.round(bar.prob * 100)}%`;
+          if (probEl) {
+            const pText = `${pcts[i]}%`;
             if (probEl.textContent !== pText) probEl.textContent = pText;
-            probEl.style.transform = `translateY(${(84 - curH).toFixed(1)}px)`;
+            probEl.style.transform = `translateY(${(MAX_BAR_HEIGHT - curH).toFixed(1)}px)`;
           }
         }
       }
@@ -783,18 +844,35 @@ export default function GenerativeFooter({
           }
         }
 
-        // Draw characters arcing from the open glass bottle mouth into the probability bars
+        // Draw 2-phase causal extraction: bottle bottom -> open bottle mouth -> short arc into probability bars
         for (const fl of flyers) {
           const u = Math.min(1, fl.age / fl.duration);
-          const ease = 1 - Math.pow(1 - u, 2.2);
-          const inv = 1 - ease;
-          const fx = inv * inv * fl.startX + 2 * inv * ease * fl.ctrlX + ease * ease * fl.endX;
-          const fy = inv * inv * fl.startY + 2 * inv * ease * fl.ctrlY + ease * ease * fl.endY;
-          const alpha = u < 0.72 ? 1 : Math.max(0, 1 - (u - 0.72) / 0.28);
+          let fx: number;
+          let fy: number;
+          let rot: number;
+          let alpha: number;
+          if (u < 0.34) {
+            // Phase 1: Lift smoothly from inside bottle pile up to the open mouth
+            const lift = u / 0.34;
+            const easeLift = lift * lift * (3 - 2 * lift);
+            fx = fl.bottomX + (fl.mouthX - fl.bottomX) * easeLift;
+            fy = fl.bottomY + (fl.mouthY - fl.bottomY) * easeLift;
+            rot = fl.spin * 0.25 * easeLift;
+            alpha = 0.85 + 0.15 * easeLift;
+          } else {
+            // Phase 2: Arc out of bottle mouth into probability bar zone & fade in cleanly
+            const arcU = (u - 0.34) / 0.66;
+            const ease = 1 - Math.pow(1 - arcU, 2.0);
+            const inv = 1 - ease;
+            fx = inv * inv * fl.mouthX + 2 * inv * ease * fl.ctrlX + ease * ease * fl.endX;
+            fy = inv * inv * fl.mouthY + 2 * inv * ease * fl.ctrlY + ease * ease * fl.endY;
+            rot = fl.spin * (0.25 + 0.75 * ease);
+            alpha = arcU < 0.68 ? 1 : Math.max(0, 1 - (arcU - 0.68) / 0.32);
+          }
           ctx.save();
           ctx.globalAlpha = alpha;
           ctx.translate(fx, fy);
-          ctx.rotate(fl.spin * ease);
+          ctx.rotate(rot);
           ctx.fillStyle = fl.color;
           ctx.font = `700 ${fl.size.toFixed(0)}px "Plus Jakarta Sans", system-ui, sans-serif`;
           ctx.textAlign = 'center';
@@ -1031,37 +1109,50 @@ export default function GenerativeFooter({
             </div>
           </div>
 
-          {/* 60fps Tall & Slender Spring-Animated Ephemeral Probability Bars + Laboratory Token Glass Bottle */}
+          {/* Continuous Flat-Ink Scientific Probability Bars (26px × 110px, 10px gap) + Laboratory Token Glass Bottle */}
           <div className="flex flex-col items-start md:items-end gap-2 pointer-events-auto shrink-0">
-            <div className="flex items-end gap-4">
+            <div className="flex items-end gap-5">
               <div
                 ref={sparkWrapRef}
-                className="h-[114px] flex items-end gap-2 transition-opacity duration-200"
+                data-token-bars
+                className="flex items-end gap-[10px] transition-opacity duration-150"
                 style={{ opacity: 0 }}
                 aria-hidden="true"
               >
                 {[0, 1, 2, 3].map((idx) => (
-                  <div key={idx} className="flex flex-col items-center gap-1 w-9">
-                    <div className="h-[98px] w-full flex flex-col items-center justify-end gap-1">
+                  <div
+                    key={idx}
+                    ref={(el) => {
+                      barColRefs.current[idx] = el;
+                    }}
+                    className="flex flex-col items-center gap-1.5 w-[26px]"
+                  >
+                    <div className="h-[126px] w-full flex flex-col items-center justify-end gap-1">
                       <span
                         ref={(el) => {
                           barProbRefs.current[idx] = el;
                         }}
-                        className="font-mono text-[0.58rem] tabular-nums text-[#6A6B65] leading-none"
+                        data-bar-prob={idx}
+                        className="font-mono text-[11px] tabular-nums text-[#6A6B65] leading-none whitespace-nowrap"
                       />
                       <div
                         ref={(el) => {
                           barFillRefs.current[idx] = el;
                         }}
-                        className="w-[13px] h-[84px] rounded-t-[3px] origin-bottom"
-                        style={{ transform: 'scaleY(0.1)', backgroundColor: 'rgba(32,33,30,0.18)' }}
+                        data-bar-fill={idx}
+                        className="w-[26px] h-[110px] rounded-t-[2px] rounded-b-none origin-bottom"
+                        style={{
+                          transform: 'scaleY(0.25)',
+                          backgroundColor: SLOT_COLORS[idx],
+                        }}
                       />
                     </div>
                     <span
                       ref={(el) => {
                         barLabelRefs.current[idx] = el;
                       }}
-                      className="font-mono text-[0.6rem] truncate max-w-full text-[#6A6B65] leading-tight"
+                      data-bar-label={idx}
+                      className="font-mono text-[11px] truncate max-w-[34px] text-[#6A6B65] leading-tight text-center"
                     />
                   </div>
                 ))}

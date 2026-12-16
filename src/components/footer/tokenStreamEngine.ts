@@ -1,14 +1,10 @@
 /**
- * Unified Dynamic Token-Streaming & Real-Time Logprobs Evolution Engine
+ * Unified Continuous Token-Streaming & Real-Time Logprobs Evolution Engine
  *
- * - Drives EVERY text token (ZXJC, 松鹤猫院, Tibetan, Motto, Utility links)
- * - Computes live competing probability distributions at 60fps so the histogram
- *   bars, candidate ordering, highlight state, and displayed token stay 100% locked together.
- * - Sequence:
- *     1. ZXJC (without ".") + 松鹤猫院 + Tibetan stream in
- *     2. Football flies in and stamps ZXJC.'s period "."
- *     3. Post-impact wave streams "I've got a long way to go." + Utility links
- *     4. Cyclist keeps cruising endlessly along the scrolling road
+ * - Drives EVERY text token (ZXJC, 松鹤猫院, Tibetan, Utility links, Motto)
+ * - Fixed 4 candidate slots per round (labels & slot colors stay stable throughout a round)
+ * - Smooth continuous logit competition with real lead overtakes (winner can occupy any slot 0..3)
+ * - Exact softmax normalization (probabilities always sum to 1.0, realistic winning share ~52–74%)
  */
 
 export function createRng(seed: number): () => number {
@@ -22,11 +18,19 @@ export function createRng(seed: number): () => number {
 }
 
 export interface LiveCandidateBar {
+  slotIndex: number;
   label: string;
   prob: number;
-  logprob: number;
   isTarget: boolean;
   isLeader: boolean;
+}
+
+export interface LiveDistributionSnapshot {
+  bars: LiveCandidateBar[];
+  leaderSlot: number;
+  targetSlot: number;
+  progress: number;
+  isLocked: boolean;
 }
 
 export interface StreamToken {
@@ -35,12 +39,17 @@ export interface StreamToken {
   text: string;
   startSec: number;
   lockSec: number;
-  /** Top-4 candidate pool: index 0 is always the true target, indices 1..3 are rivals */
-  pool: string[];
-  /** Per-candidate deterministic oscillation phases & frequencies for organic competition */
+  /** Fixed 4 candidate labels in stable slot order 0..3 */
+  slots: string[];
+  /** Which slot (0..3) holds the true target token for this round */
+  targetSlot: number;
+  /** Which rival slot surges early so a real lead overtake happens mid-round */
+  earlyRivalSlot: number;
+  /** Per-slot deterministic phase offsets for smooth continuous competition */
   phases: number[];
+  /** Per-slot continuous angular frequencies (rad/s) */
   freqs: number[];
-  /** Base target winning logit strength after convergence */
+  /** Target winning logit boost (calibrated so final winner lands realistically around 52–74%) */
   finalBoost: number;
 }
 
@@ -51,7 +60,7 @@ export interface FooterStreamPlan {
   footballLaunchSec: number;
   /** Time (sec) when football impacts ZXJC.'s period "." */
   footballImpactSec: number;
-  /** Time (sec) when "I've got a long way to go." + utility links finish streaming */
+  /** Time (sec) when "I've got a long way to go." finishes streaming */
   settledSec: number;
 }
 
@@ -90,19 +99,35 @@ function makeToken(
   decoys: string[],
   rng: () => number
 ): StreamToken {
-  const pool = [text, ...decoys.slice(0, 3)];
-  const phases = pool.map(() => rng() * Math.PI * 2);
-  const freqs = pool.map((_, i) => (i === 0 ? 10.2 : 11.5 + rng() * 6.5));
+  // Place target in any of the 4 slots (0..3) deterministically so winner isn't always bar #1
+  const targetSlot = Math.floor(rng() * 4);
+  const rivals = decoys.slice(0, 3);
+  const slots: string[] = new Array(4);
+  let rIdx = 0;
+  for (let i = 0; i < 4; i++) {
+    slots[i] = i === targetSlot ? text : rivals[rIdx++];
+  }
+
+  // Pick a distinct rival slot that leads early before target overtakes it
+  const rivalCandidates = [0, 1, 2, 3].filter((i) => i !== targetSlot);
+  const earlyRivalSlot = rivalCandidates[Math.floor(rng() * rivalCandidates.length)];
+
+  const phases = slots.map(() => rng() * Math.PI * 2);
+  const freqs = slots.map(() => 6.5 + rng() * 4.5);
+
   return {
     id,
     zone,
     text,
     startSec,
     lockSec,
-    pool,
+    slots,
+    targetSlot,
+    earlyRivalSlot,
     phases,
     freqs,
-    finalBoost: 2.3 + rng() * 0.9,
+    // Calibrated so softmax winner settles realistically around 54–74% (never artificially 100%)
+    finalBoost: 1.55 + rng() * 0.65,
   };
 }
 
@@ -117,29 +142,29 @@ export function buildFooterStreamPlan(
   const rng = createRng(seed);
   const tokens: StreamToken[] = [];
 
-  // STAGE 1: Brand Lockup (0.08s -> 1.82s) — brisk, fluid, zero sluggishness!
+  // STAGE 1: Brand Lockup (0.08s -> 1.82s), each round 280–360ms
   ['Z', 'X', 'J', 'C'].forEach((ch, idx) => {
     const decoys = UPPER_POOL.filter((c) => c !== ch)
       .sort(() => rng() - 0.5)
       .slice(0, 3);
-    const startSec = 0.08 + idx * 0.19;
-    tokens.push(makeToken(`en-${idx}`, 'brand-en', ch, startSec, startSec + 0.36, decoys, rng));
+    const startSec = 0.08 + idx * 0.2;
+    tokens.push(makeToken(`en-${idx}`, 'brand-en', ch, startSec, startSec + 0.34, decoys, rng));
   });
 
   ['松', '鹤', '猫', '院'].forEach((ch, idx) => {
     const decoys = [...(CJK_POOLS[ch] ?? ['云', '山', '风'])].sort(() => rng() - 0.5).slice(0, 3);
-    const startSec = 0.64 + idx * 0.21;
-    tokens.push(makeToken(`zh-${idx}`, 'brand-zh', ch, startSec, startSec + 0.38, decoys, rng));
+    const startSec = 0.66 + idx * 0.21;
+    tokens.push(makeToken(`zh-${idx}`, 'brand-zh', ch, startSec, startSec + 0.36, decoys, rng));
   });
 
   const tibParts = tibetanGreeting.includes('བདེ') ? ['བཀྲ་ཤིས་', 'བདེ་ལེགས'] : [tibetanGreeting];
   tibParts.forEach((seg, idx) => {
     const decoys = ['བཀྲ་ལེགས་', 'བདེ་ཤིས་', 'འགྲུལ་བཞུད་'];
-    const startSec = 1.32 + idx * 0.19;
+    const startSec = 1.32 + idx * 0.2;
     tokens.push(makeToken(`tib-${idx}`, 'tibetan', seg, startSec, startSec + 0.32, decoys, rng));
   });
 
-  // STAGE 2: Utility Links & Emails stream BEFORE the football impact & final motto! (1.68s -> 2.95s)
+  // STAGE 2: Utility Links & Emails stream BEFORE football impact & final motto (1.68s -> 2.95s)
   const topLabel = locale === 'zh' ? '返回顶部 ↑' : 'Top ↑';
   const copyLabel = `© ${year} 松鹤猫院 · ZXJC`;
   const utilities: Array<{ id: string; text: string }> = [
@@ -152,20 +177,20 @@ export function buildFooterStreamPlan(
   ];
   utilities.forEach((u, idx) => {
     const decoys = UTILITY_ALT[u.text] ?? ['link.io', 'open()', 'ref.sh'];
-    const startSec = 1.68 + idx * 0.17;
-    tokens.push(makeToken(u.id, 'utility', u.text, startSec, startSec + 0.32, decoys, rng));
+    const startSec = 1.68 + idx * 0.18;
+    tokens.push(makeToken(u.id, 'utility', u.text, startSec, startSec + 0.31, decoys, rng));
   });
 
-  // STAGE 3: Football launches at 2.62s and stamps ZXJC.'s period "." at 3.18s!
+  // STAGE 3: Football launches at 2.62s and stamps ZXJC.'s period "." at 3.18s
   const footballLaunchSec = 2.62;
   const footballImpactSec = 3.18;
 
-  // STAGE 4 (FINAL CLIMAX): Post-Impact -> "I've got a long way to go." streams LAST! (3.24s -> 4.78s)
+  // STAGE 4 (FINAL CLIMAX): Post-Impact -> "I've got a long way to go." streams LAST (3.24s -> 4.80s)
   const mottoWords = ["I've", 'got', 'a', 'long', 'way', 'to', 'go.'];
   mottoWords.forEach((word, idx) => {
     const decoys = [...(MOTTO_ALT[word] ?? ['open', 'road', 'path'])].sort(() => rng() - 0.5).slice(0, 3);
     const startSec = 3.24 + idx * 0.2;
-    tokens.push(makeToken(`motto-${idx}`, 'motto', word, startSec, startSec + 0.36, decoys, rng));
+    tokens.push(makeToken(`motto-${idx}`, 'motto', word, startSec, startSec + 0.35, decoys, rng));
   });
 
   return {
@@ -178,61 +203,74 @@ export function buildFooterStreamPlan(
 }
 
 /**
- * Evaluates a token's live competing probability distribution at time `tSec`.
- * - During active sampling (progress 0..0.72), rivals vigorously surge & trade #1 rank
- *   so the probability bars and the displayed character stay 100% locked in sync!
- * - During convergence (progress 0.72..1.0), target surges cleanly to #1 and settles.
+ * Evaluates a token's smooth, continuous probability distribution across its 4 FIXED slots.
+ * - Zero quantization stutter, zero per-frame random jitter, zero slot reordering.
+ * - Early rival leads first, then target smoothly overtakes and locks during the final ~70ms.
  */
 export function sampleLiveDistribution(
   token: StreamToken,
   tSec: number,
   isHoverPreview = false
-): LiveCandidateBar[] {
-  const duration = Math.max(0.08, token.lockSec - token.startSec);
+): LiveDistributionSnapshot {
+  const duration = Math.max(0.18, token.lockSec - token.startSec);
   const progress = isHoverPreview
     ? 1
     : Math.max(0, Math.min(1, (tSec - token.startSec) / duration));
 
-  // Fluid, energetic discrete sampling rhythm (~11 Hz — lively yet clear)
-  const qTime = Math.floor(tSec * 11) / 11;
+  // Smooth C1 S-curve for target overtaking rival (progress 0.35 -> 0.82)
+  const overtakeU = isHoverPreview ? 1 : Math.max(0, Math.min(1, (progress - 0.32) / 0.5));
+  const converge = overtakeU * overtakeU * (3 - 2 * overtakeU);
 
-  // Convergence ramp: 0 during early chaos, rapidly rises after progress > 0.62
-  const converge = isHoverPreview
-    ? 1
-    : progress < 0.58
-      ? 0
-      : Math.pow((progress - 0.58) / 0.42, 1.4);
+  // Early rival surge curve (peaks around progress 0.24, smoothly yields by 0.68)
+  const rivalBell = isHoverPreview ? 0 : Math.sin(Math.min(1, progress / 0.72) * Math.PI);
 
-  const logits = token.pool.map((_, i) => {
+  // Final ~70ms of each round enters lock feedback state
+  const isLocked = isHoverPreview || progress >= 0.8;
+
+  const logits = token.slots.map((_, i) => {
+    // Gentle continuous wave (damped to 0 as token locks — no jitter!)
     const wave =
-      Math.sin(qTime * token.freqs[i] + token.phases[i]) * 1.15 +
-      Math.cos(qTime * (token.freqs[i] * 0.63) + token.phases[i] * 1.7) * 0.75;
+      (Math.sin(tSec * token.freqs[i] + token.phases[i]) * 0.42 +
+        Math.cos(tSec * (token.freqs[i] * 0.58) + token.phases[i] * 1.4) * 0.24) *
+      (1 - converge * 0.88);
 
-    if (i === 0) {
-      // Target competes early, then surges decisively to #1
-      return wave * (1 - converge * 0.85) + converge * token.finalBoost;
+    if (i === token.targetSlot) {
+      return wave + converge * token.finalBoost - (1 - converge) * 0.15;
     }
-    // Rivals spike aggressively early, then decay as target locks
-    return wave * (1 - converge * 0.78) + (1 - converge) * 0.35 - converge * (0.45 + i * 0.25);
+    if (i === token.earlyRivalSlot) {
+      return wave + rivalBell * 0.92 - converge * 0.18;
+    }
+    return wave - 0.12 - converge * (0.28 + (i % 2) * 0.18);
   });
 
   const maxL = Math.max(...logits);
   const exps = logits.map((l) => Math.exp(l - maxL));
   const sum = exps.reduce((a, b) => a + b, 0);
 
-  const bars: LiveCandidateBar[] = token.pool.map((label, i) => {
-    const prob = Math.max(0.01, exps[i] / sum);
+  let leaderSlot = token.targetSlot;
+  let maxProb = -1;
+  const bars: LiveCandidateBar[] = token.slots.map((label, i) => {
+    const prob = exps[i] / sum;
+    if (prob > maxProb) {
+      maxProb = prob;
+      leaderSlot = i;
+    }
     return {
+      slotIndex: i,
       label,
       prob,
-      logprob: Math.log(prob),
-      isTarget: i === 0,
+      isTarget: i === token.targetSlot,
       isLeader: false,
     };
   });
 
-  // Sort dynamically by live probability so bars actively reorder during competition!
-  bars.sort((a, b) => b.prob - a.prob);
-  if (bars.length > 0) bars[0].isLeader = true;
-  return bars;
+  if (bars[leaderSlot]) bars[leaderSlot].isLeader = true;
+
+  return {
+    bars,
+    leaderSlot,
+    targetSlot: token.targetSlot,
+    progress,
+    isLocked,
+  };
 }
