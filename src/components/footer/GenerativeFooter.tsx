@@ -539,8 +539,8 @@ export default function GenerativeFooter({
           }
         }
 
-        // Smooth exponential tracking (tau = 95ms -> 80–120ms continuous response, zero bounce/overshoot)
-        const trackAlpha = 1 - Math.exp(-dt / 0.095);
+        // Smooth exponential tracking (tau = 56ms -> reaches 90% in ~120ms, crisp & decisive without overshoot)
+        const trackAlpha = 1 - Math.exp(-dt / 0.056);
         const curProbs = barProbsRef.current;
         let pSum = 0;
         for (let i = 0; i < 4; i++) {
@@ -554,7 +554,7 @@ export default function GenerativeFooter({
 
         // Single source of truth: displayed integer % sums to 100% and strictly matches live bar heights
         const pcts = normalizePercentages(curProbs);
-        const dimAlpha = 1 - Math.exp(-dt / 0.045); // ~100ms recovery / lock dimming
+        const dimAlpha = 1 - Math.exp(-dt / 0.026); // crisp ~65ms lock dim to 35% & ~95ms recovery
 
         for (let i = 0; i < 4; i++) {
           const curP = curProbs[i];
