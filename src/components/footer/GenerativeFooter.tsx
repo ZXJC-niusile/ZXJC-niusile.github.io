@@ -539,12 +539,13 @@ export default function GenerativeFooter({
           }
         }
 
-        // Smooth exponential tracking (tau = 56ms -> reaches 90% in ~120ms, crisp & decisive without overshoot)
-        const trackAlpha = 1 - Math.exp(-dt / 0.056);
+        // Slightly staggered critically-damped tracking per slot (64–88ms) so the 4 bars ripple organically like liquid ink
+        const slotTaus = [0.064, 0.078, 0.088, 0.072];
         const curProbs = barProbsRef.current;
         let pSum = 0;
         for (let i = 0; i < 4; i++) {
           const targetP = focusDist.bars[i].prob;
+          const trackAlpha = 1 - Math.exp(-dt / slotTaus[i]);
           curProbs[i] += (targetP - curProbs[i]) * trackAlpha;
           pSum += curProbs[i];
         }
@@ -554,7 +555,7 @@ export default function GenerativeFooter({
 
         // Single source of truth: displayed integer % sums to 100% and strictly matches live bar heights
         const pcts = normalizePercentages(curProbs);
-        const dimAlpha = 1 - Math.exp(-dt / 0.026); // crisp ~65ms lock dim to 35% & ~95ms recovery
+        const dimAlpha = 1 - Math.exp(-dt / 0.036); // fluid ~75–100ms lock emphasis & recovery
 
         for (let i = 0; i < 4; i++) {
           const curP = curProbs[i];
