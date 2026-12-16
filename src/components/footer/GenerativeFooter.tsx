@@ -43,7 +43,7 @@ interface FlyingTokenChar {
   spin: number;
 }
 
-const MAX_BAR_HEIGHT = 110;
+const MAX_BAR_HEIGHT = 156;
 const SLOT_COLORS = [
   GALLERY_IVORY.ultramarine, // Slot 0: #2549BD
   GALLERY_IVORY.vermilion,   // Slot 1: #DF5035
@@ -539,8 +539,8 @@ export default function GenerativeFooter({
           }
         }
 
-        // Slightly staggered critically-damped tracking per slot (64–88ms) so the 4 bars ripple organically like liquid ink
-        const slotTaus = [0.064, 0.078, 0.088, 0.072];
+        // Snappy staggered critically-damped tracking per slot (44–58ms) for intense, fluid competition with zero bounce
+        const slotTaus = [0.044, 0.052, 0.058, 0.048];
         const curProbs = barProbsRef.current;
         let pSum = 0;
         for (let i = 0; i < 4; i++) {
@@ -1128,7 +1128,7 @@ export default function GenerativeFooter({
                     }}
                     className="flex flex-col items-center gap-1.5 w-[26px]"
                   >
-                    <div className="h-[126px] w-full flex flex-col items-center justify-end gap-1">
+                    <div className="h-[172px] w-full flex flex-col items-center justify-end gap-1">
                       <span
                         ref={(el) => {
                           barProbRefs.current[idx] = el;
@@ -1141,7 +1141,7 @@ export default function GenerativeFooter({
                           barFillRefs.current[idx] = el;
                         }}
                         data-bar-fill={idx}
-                        className="w-[26px] h-[110px] rounded-t-[2px] rounded-b-none origin-bottom"
+                        className="w-[26px] h-[156px] rounded-t-[2px] rounded-b-none origin-bottom"
                         style={{
                           transform: 'scaleY(0.25)',
                           backgroundColor: SLOT_COLORS[idx],

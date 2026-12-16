@@ -120,22 +120,22 @@ function makeToken(
   const earlyRivalSlot = otherSlots[earlyIdx];
   const runnerUpSlot = otherSlots[(earlyIdx + 1) % otherSlots.length];
 
-  // Realistic entropy archetype per token (never the same robotic 85/5/5/5 every round!)
+  // Intense, realistic LLM decoding archetypes — high vertical drama!
   const archetype = rng();
   let finalBoost: number;
   let runnerUpFinal: number;
-  if (archetype < 0.42) {
-    // High-confidence token (~68–80% winner)
-    finalBoost = 2.35 + rng() * 0.55;
+  if (archetype < 0.55) {
+    // High-confidence decisive surge (~78–91% winner towering to top!)
+    finalBoost = 3.05 + rng() * 0.85;
     runnerUpFinal = 0.25 + rng() * 0.35;
-  } else if (archetype < 0.78) {
-    // Close 2-way race (~48–60% winner vs ~24–34% runner-up)
-    finalBoost = 1.65 + rng() * 0.45;
-    runnerUpFinal = 0.95 + rng() * 0.35;
+  } else if (archetype < 0.85) {
+    // Fierce 2-way duel (~62–74% winner vs ~20–30% runner-up)
+    finalBoost = 2.45 + rng() * 0.55;
+    runnerUpFinal = 1.25 + rng() * 0.35;
   } else {
-    // Tight 3-way split (~40–50% winner)
-    finalBoost = 1.35 + rng() * 0.35;
-    runnerUpFinal = 0.85 + rng() * 0.3;
+    // Tense 3-way clash (~52–64% winner)
+    finalBoost = 2.05 + rng() * 0.45;
+    runnerUpFinal = 1.1 + rng() * 0.3;
   }
 
   return {
@@ -150,9 +150,10 @@ function makeToken(
     runnerUpSlot,
     finalBoost,
     runnerUpFinal,
-    rivalPeak: 1.25 + rng() * 0.75,
+    // Strong early rival spike (~60–76%) so the overtake feels genuinely fierce!
+    rivalPeak: 2.35 + rng() * 0.85,
     phases: slots.map(() => rng() * Math.PI * 2),
-    freqs: slots.map(() => 5.2 + rng() * 3.8),
+    freqs: slots.map(() => 7.5 + rng() * 4.5),
   };
 }
 
@@ -262,26 +263,28 @@ export function sampleLiveDistribution(
 
   const earlySurge = isHoverPreview
     ? 0
-    : Math.sin(Math.min(1, progress / 0.62) * Math.PI);
-  const targetSurge = isHoverPreview ? 1 : smoothstep(0.16, 0.66, progress);
+    : Math.sin(Math.min(1, progress / 0.54) * Math.PI);
+  const midChallenge = isHoverPreview
+    ? 0
+    : smoothstep(0.14, 0.32, progress) * (1 - smoothstep(0.40, 0.62, progress));
+  const targetSurge = isHoverPreview ? 1 : smoothstep(0.18, 0.58, progress);
   const isLocked = isHoverPreview || progress >= 0.78;
 
   const logits = token.slots.map((_, i) => {
-    // Subtle continuous organic breath during competition so bars feel alive, never piston-stiff
     const breath = isHoverPreview
       ? 0
-      : Math.sin(tSec * token.freqs[i] + token.phases[i]) * 0.22 * (1 - targetSurge * 0.75);
+      : Math.sin(tSec * token.freqs[i] + token.phases[i]) * 0.34 * (1 - targetSurge * 0.8);
 
     if (i === token.targetSlot) {
-      return -0.15 + targetSurge * token.finalBoost + breath;
+      return -0.2 + targetSurge * token.finalBoost + breath;
     }
     if (i === token.earlyRivalSlot) {
-      return earlySurge * token.rivalPeak - targetSurge * 0.28 + breath;
+      return earlySurge * token.rivalPeak - targetSurge * 0.5 + breath;
     }
     if (i === token.runnerUpSlot) {
-      return targetSurge * token.runnerUpFinal + (1 - targetSurge) * 0.25 + breath;
+      return midChallenge * 1.45 + targetSurge * token.runnerUpFinal + breath;
     }
-    return -0.22 - targetSurge * 0.42 + breath;
+    return -0.35 - targetSurge * 0.65 + breath;
   });
 
   const maxL = Math.max(...logits);
